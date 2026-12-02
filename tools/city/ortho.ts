@@ -47,6 +47,29 @@ export async function downloadOrtho(box: Box, z = ZOOM, concurrency = 6, onProgr
   const r = tileRange(box, z);
   const list: Array<[number, number]> = [];
   for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) list.push([x, y]);
+  return downloadOrthoTiles(list, z, concurrency, onProgress);
+}
+
+/** The z-level tiles covering the given lat/lon boxes, without duplicates. */
+export function orthoTilesFor(boxes: Box[], z = ZOOM): Array<[number, number]> {
+  const seen = new Set<string>();
+  const list: Array<[number, number]> = [];
+  for (const box of boxes) {
+    const r = tileRange(box, z);
+    for (let y = r.y0; y <= r.y1; y++) {
+      for (let x = r.x0; x <= r.x1; x++) {
+        const k = `${x}_${y}`;
+        if (!seen.has(k)) {
+          seen.add(k);
+          list.push([x, y]);
+        }
+      }
+    }
+  }
+  return list;
+}
+
+export async function downloadOrthoTiles(list: Array<[number, number]>, z = ZOOM, concurrency = 6, onProgress?: (done: number, total: number) => void): Promise<number> {
   let done = 0;
   await pool(list, concurrency, async ([x, y]) => {
     await download(x, y, z);

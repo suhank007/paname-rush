@@ -61,7 +61,7 @@
     "flat": 1473,
     "triangles": 88043
   },
-  "roadSegments": 1575,
+  "roadSegments": 2932,
   "areas": 166,
   "props": {
     "tree": 900,
@@ -83,8 +83,8 @@
   ],
   "chunks": {
     "count": 75,
-    "totalBytes": 2436472,
-    "largestBytes": 105548
+    "totalBytes": 2501640,
+    "largestBytes": 106412
   },
   "elevation": {
     "source": "IGN RGE ALTI",

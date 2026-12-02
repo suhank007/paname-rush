@@ -17,6 +17,12 @@ export interface GameConfig {
   /** Track id, an arrondissement number such as "08", or null for the saved/default choice. */
   track: string | null;
   help: boolean;
+  /** Look around a city map with a fly camera instead of driving (URL `fly=1`). */
+  fly: boolean;
+  /** Show the old arrondissement routes and race setup (URL `classic=1`). The default is the single Paris stage. */
+  classic: boolean;
+  /** Play the Bivonix Studios ident at the start. Off for links that go straight into a drive or a race (`start=1`, `fly=1`) and with `splash=0`. */
+  splash: boolean;
   /** Skip the setup menu and start a race immediately (used by tests and quick restarts). */
   start: boolean;
   laps: 1 | 3 | 5;
@@ -55,6 +61,9 @@ export function readConfig(): GameConfig {
     camera: Number(p.get('camera') ?? 0) || 0,
     track: p.get('track'),
     help: p.get('help') !== '0',
+    fly: p.get('fly') === '1',
+    classic: p.get('classic') === '1',
+    splash: p.get('splash') !== '0' && p.get('start') !== '1' && p.get('fly') !== '1',
     start: p.get('start') === '1',
     laps: ((): 1 | 3 | 5 => {
       const n = Number(p.get('laps') ?? 3);

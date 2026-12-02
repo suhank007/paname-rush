@@ -35,7 +35,6 @@ export class Hud {
   private readonly fps = el('fpsText');
   private readonly toastEl = el('toast');
   private readonly countEl = el('countdown');
-  private readonly help = el('help');
   private readonly loading = el('loading');
   private last = { speed: -1, nitro: -1, drift: -1, lap: '', time: '', best: '', pos: '', total: '', standings: '', fps: '' };
   private toastTimer = 0;
@@ -163,14 +162,6 @@ export class Hud {
 
   setTrackLoading(on: boolean): void {
     el('trackload').classList.toggle('show', on);
-  }
-
-  hideHelpSoon(ms = 9000): void {
-    window.setTimeout(() => this.help.classList.add('hidden'), ms);
-  }
-
-  hideHelp(): void {
-    this.help.classList.add('hidden');
   }
 
   hideLoading(): void {

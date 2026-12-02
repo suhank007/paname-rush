@@ -6,16 +6,16 @@
     <meta name="theme-color" content="#2f4f3e" />
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png" />
-    <title>Paname Rush: free tuk-tuk racing across Paris in your browser</title>
-    <meta name="description" content="Race electric tuk-tuks around the real streets of all 20 Paris arrondissements. Free, no install: drift, nitro, cartoon action, day, night and rain. In English and French." />
+    <title>Fast and Notorious: street racing, drifts and police chases across Paris in your browser</title>
+    <meta name="description" content="Race muscle cars and tuners through a miniature Paris built from real maps: drift, shoot, outrun the police and their mounted patrol. Free, no install, in English and French. By Bivonix Studios." />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Paname Rush" />
-    <meta property="og:description" content="Free browser racing across the real streets of Paris: 20 arrondissements, drift, nitro, rain and night." />
+    <meta property="og:title" content="Fast and Notorious" />
+    <meta property="og:description" content="Drive anywhere in a miniature Paris built from real maps. Free in your browser. By Bivonix Studios." />
     <meta property="og:image" content="__SITE_URL__/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Paname Rush" />
+    <meta name="twitter:title" content="Fast and Notorious" />
     <meta name="twitter:description" content="Free browser racing across the real streets of Paris." />
     <meta name="twitter:image" content="__SITE_URL__/og.png" />
     <!--canonical-->
@@ -31,7 +31,13 @@
         --drift: #ff7a1a;
         --ink: #141a1f;
         --you: #f2c230;
+        /* the left-hand stack (lap, position, minimap) positions itself from these, so each part moves with the others */
+        --hud-top: max(14px, env(safe-area-inset-top));
+        --pos-top: calc(var(--hud-top) + 118px);
+        --mini-top: calc(var(--hud-top) + 204px);
+        --mini-size: 176px;
       }
+      @media (max-width: 720px), (max-height: 560px) { :root { --pos-top: calc(var(--hud-top) + 92px); --mini-top: calc(var(--hud-top) + 156px); --mini-size: 108px; } }
       * { box-sizing: border-box; }
       html, body { margin: 0; height: 100%; background: var(--ink); overflow: hidden; touch-action: none; overscroll-behavior: none; }
       body { font-family: ui-rounded, 'Avenir Next', system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--cream); user-select: none; -webkit-user-select: none; }
@@ -52,12 +58,14 @@
       #driftBar > i { background: linear-gradient(90deg, #ffb347, var(--drift)); }
       .meter .tick { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(0,0,0,.5); }
       .meter label { position: absolute; left: 8px; top: -1px; font-size: 10px; font-weight: 800; letter-spacing: .12em; line-height: 16px; mix-blend-mode: difference; color: #fff; }
-      #lapinfo { left: max(16px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); display: grid; gap: 2px; }
-      #lapinfo b { font-size: 22px; font-weight: 800; }
-      #lapinfo small { font-size: 13px; opacity: .8; }
-      #posbox { left: max(16px, env(safe-area-inset-left)); top: calc(max(14px, env(safe-area-inset-top)) + 104px); display: flex; align-items: baseline; gap: 4px; }
-      #posbox b { font-size: 44px; line-height: 1; font-weight: 800; color: var(--you); }
-      #posbox span { font-size: 16px; opacity: .8; font-weight: 700; }
+      #lapinfo, #posbox { background: rgba(14, 19, 24, .74); }
+      #lapinfo { left: max(16px, env(safe-area-inset-left)); top: var(--hud-top); display: grid; gap: 3px; min-width: 128px; }
+      #lapinfo b { font-size: 27px; line-height: 1.1; font-weight: 800; letter-spacing: .02em; }
+      #lapinfo small { font-size: 17px; line-height: 1.2; font-weight: 700; opacity: .96; }
+      #lapinfo small#bestText { color: var(--you); }
+      #posbox { left: max(16px, env(safe-area-inset-left)); top: var(--pos-top); display: flex; align-items: baseline; gap: 5px; }
+      #posbox b { font-size: 50px; line-height: 1; font-weight: 800; color: var(--you); }
+      #posbox span { font-size: 19px; opacity: .92; font-weight: 700; }
       #sys { right: max(16px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); font-size: 13px; text-align: right; display: grid; gap: 4px; pointer-events: auto; }
       #sys .lang { display: flex; gap: 4px; justify-content: flex-end; }
       .langbtn { background: rgba(255,255,255,.12); border: 0; border-radius: 8px; padding: 2px 9px; font-size: 12px; font-weight: 800; letter-spacing: .06em; }
@@ -72,10 +80,6 @@
       #countdown.pop { animation: pop .9s ease-out forwards; }
       #countdown.go { color: var(--yellow); }
       @keyframes pop { 0% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(.9); } }
-      #help { left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: min(560px, 92vw); transition: opacity .6s; line-height: 1.7; font-size: 14px; }
-      #help h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: .06em; }
-      #help kbd { background: rgba(255,255,255,.18); padding: 1px 7px; border-radius: 6px; font: inherit; font-weight: 700; margin-right: 2px; }
-      #help.hidden { opacity: 0; }
 
       /* ---------- Overlays (setup / pause / finish) ---------- */
       .overlay { position: fixed; inset: 0; display: none; place-items: center; background: rgba(10, 14, 18, .62); backdrop-filter: blur(6px); z-index: 5; padding: 16px; }
@@ -107,6 +111,15 @@
       #trackName { font-size: 15px; font-weight: 800; letter-spacing: .04em; min-height: 1.3em; color: var(--yellow); }
       .btn { background: var(--yellow); color: var(--ink); border: 0; border-radius: 14px; padding: 12px 20px; font-size: 18px; font-weight: 900; letter-spacing: .06em; }
       .btn:hover { filter: brightness(1.08); }
+      /* the stage screen is the default; the classic arrondissement routes (laps, difficulty, rivals) are behind ?classic=1 */
+      body:not(.classic) #setup .classic:not(.race-only), body.classic #setup .stage { display: none !important; }
+      /* the stage screen has two modes: free roam (start points) and the Grand Prix (a route, laps, rivals, action) */
+      body:not(.classic) #setup[data-mode=roam] .race-only, body:not(.classic) #setup[data-mode=race] .roam-only { display: none !important; }
+      body:not(.classic) #setup[data-mode=roam] #btnStart, body:not(.classic) #setup[data-mode=race] #btnRoam { display: none !important; }
+      body.classic #btnStart { display: block; }
+      body:not(.classic) #pDaily { display: none; }
+      body:not(.classic) #setup .btns { position: sticky; bottom: -16px; padding: 10px 0 2px; background: linear-gradient(rgba(28,36,42,0), rgba(28,36,42,.96) 30%); }
+      body.classic #btnRoam { background: #2f7aa3; color: var(--cream); }
       .btn.secondary { background: rgba(255,255,255,.12); color: var(--cream); }
       .btns { display: grid; gap: 10px; }
       .btns.row { grid-auto-flow: column; grid-auto-columns: 1fr; }
@@ -127,6 +140,12 @@
       #osm.show { display: block; }
       #trackload { position: absolute; left: 50%; top: 45%; transform: translate(-50%,-50%); font-size: 22px; font-weight: 800; letter-spacing: .1em; display: none; }
       #trackload.show { display: block; }
+      /* fly-around preview of a city map (?fly=1): no race HUD, just a hint */
+      body.fly #hud, body.fly #combat, body.fly #touch { display: none !important; }
+      /* free roam: speed and nitro only; there is no lap, no position and no race line to show on the minimap */
+      body.roam #lapinfo, body.roam #posbox, body.roam #standings, body.roam #sys, body.roam #combat { display: none !important; }
+      #flyHint { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 6; padding: 8px 16px; border-radius: 12px; background: rgba(14,19,24,.7); font-size: 14px; letter-spacing: .03em; display: none; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+      body.fly #flyHint { display: block; }
       #loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--green); color: var(--cream); font-size: 22px; font-weight: 800; letter-spacing: .12em; transition: opacity .5s; z-index: 9; }
       #loading.done { opacity: 0; pointer-events: none; }
       #fatal { position: fixed; inset: 0; display: none; place-items: center; padding: 24px; background: #3a1414; color: #ffd9d9; text-align: center; z-index: 10; }
@@ -136,7 +155,70 @@
       body.touch #speed { left: 50%; bottom: 74px; transform: translateX(-50%); padding: 2px 12px; }
       body.touch #speed b { font-size: 34px; }
       body.touch #meters { width: 30vw; }
+      @media (max-width: 720px), (max-height: 560px) { #lapinfo b { font-size: 21px; } #lapinfo small { font-size: 14px; } #lapinfo { min-width: 104px; padding: 8px 12px; } #posbox b { font-size: 38px; } #posbox span { font-size: 16px; } }
       @media (max-width: 640px) { #speed b { font-size: 40px; } #meters { width: 40vw; } #standings { display: none; } .card { padding: 18px; } .card h1 { font-size: 26px; } }
+
+      /* ---------- Bivonix Studios splash ---------- */
+      #splash { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; align-content: center; gap: 28px; background: #151412; color: #f2eee5; transition: opacity .7s ease, transform .7s ease; }
+      #splash.out { opacity: 0; transform: scale(1.04); pointer-events: none; }
+      #splash.off { display: none; }
+      .sp-stage { display: grid; justify-items: center; gap: 26px; }
+      .sp-logo { position: relative; width: min(46vmin, 340px); aspect-ratio: 1; overflow: hidden; opacity: 0; transform: scale(.84); -webkit-mask-image: radial-gradient(circle closest-side, #000 62%, transparent 90%); mask-image: radial-gradient(circle closest-side, #000 62%, transparent 90%); }
+      .sp-logo img { display: block; width: 100%; height: 100%; }
+      .sp-sweep { position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.34) 50%, transparent 62%); transform: translateX(-120%); mix-blend-mode: soft-light; }
+      .sp-name { display: flex; gap: .9em; font-weight: 900; font-size: clamp(16px, 3.2vmin, 26px); letter-spacing: .5em; opacity: 0; text-indent: .5em; }
+      .sp-name span:last-child { color: #c9f13e; }
+      #splash.go .sp-logo { animation: spLogo 1.1s cubic-bezier(.16,.9,.24,1) .05s forwards; }
+      #splash.go .sp-sweep { animation: spSweep 1.1s ease-in-out .75s forwards; }
+      #splash.go .sp-name { animation: spName 1.2s cubic-bezier(.16,.9,.24,1) .85s forwards; }
+      @keyframes spLogo { 0% { opacity: 0; transform: scale(.84); filter: blur(10px); } 100% { opacity: 1; transform: scale(1); filter: blur(0); } }
+      @keyframes spSweep { to { transform: translateX(120%); } }
+      @keyframes spName { 0% { opacity: 0; letter-spacing: .9em; } 100% { opacity: 1; letter-spacing: .5em; } }
+      #spGate { font-size: 13px; font-weight: 800; letter-spacing: .22em; opacity: 0; text-align: center; padding: 0 24px; }
+      #splash.gate:not(.go) .sp-logo { opacity: 1; transform: none; }
+      #splash.gate:not(.go) #spGate { animation: spPulse 1.6s ease-in-out infinite; }
+      @keyframes spPulse { 0%, 100% { opacity: .25; } 50% { opacity: .9; } }
+      .studio { display: flex; align-items: center; gap: 9px; margin-top: 8px; font-size: 12px; font-weight: 800; letter-spacing: .12em; opacity: .85; text-transform: uppercase; }
+      .studio img { border-radius: 7px; -webkit-mask-image: radial-gradient(circle closest-side, #000 62%, transparent 92%); mask-image: radial-gradient(circle closest-side, #000 62%, transparent 92%); }
+
+      /* ---------- motion graphics over the 3D view ---------- */
+      #speedFx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
+      #boostVignette { position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .2s; background: radial-gradient(ellipse at 50% 55%, transparent 52%, rgba(25,211,255,.16) 78%, rgba(25,211,255,.42) 100%); }
+      #speed.boost b { color: var(--nitro); text-shadow: 0 0 14px rgba(25,211,255,.65); animation: boostPulse .5s ease-in-out infinite alternate; }
+      @keyframes boostPulse { to { transform: scale(1.06); } }
+      #titleCard { position: fixed; inset: 0; z-index: 6; pointer-events: none; display: none; place-content: center; justify-items: center; gap: 14px; text-align: center; }
+      #titleCard.show { display: grid; animation: tcOut .7s ease-in 1.95s forwards; }
+      .tc-name { display: flex; font-size: clamp(54px, 13vw, 150px); font-weight: 900; letter-spacing: .08em; text-shadow: 0 6px 30px rgba(0,0,0,.55); }
+      .tc-name span { display: inline-block; opacity: 0; transform: translateY(46px) scale(1.15); filter: blur(14px); animation: tcLetter .75s cubic-bezier(.16,.9,.24,1) forwards; animation-delay: calc(var(--i) * 70ms + 80ms); }
+      .tc-rule { height: 4px; width: 0; border-radius: 2px; background: var(--yellow); animation: tcRule .8s cubic-bezier(.6,0,.2,1) .55s forwards; box-shadow: 0 0 18px rgba(242,194,48,.7); }
+      .tc-sub { font-size: clamp(14px, 2.4vw, 24px); font-weight: 800; letter-spacing: .5em; text-indent: .5em; opacity: 0; text-transform: uppercase; text-shadow: 0 2px 10px rgba(0,0,0,.6); animation: tcSub .7s ease-out 1.05s forwards; }
+      @keyframes tcLetter { to { opacity: 1; transform: none; filter: blur(0); } }
+      @keyframes tcRule { to { width: min(62vw, 520px); } }
+      @keyframes tcSub { to { opacity: .95; } }
+      @keyframes tcOut { to { opacity: 0; transform: translateY(-26px) scale(1.04); filter: blur(6px); } }
+      #landmarkBanner { position: fixed; left: 0; bottom: 18%; z-index: 6; pointer-events: none; display: grid; gap: 2px; padding: 12px 36px 12px max(22px, env(safe-area-inset-left)); background: linear-gradient(90deg, rgba(14,19,24,.86) 70%, rgba(14,19,24,0)); border-left: 6px solid var(--yellow); transform: translateX(-110%); opacity: 0; }
+      #landmarkBanner small { font-size: 12px; font-weight: 800; letter-spacing: .3em; color: var(--yellow); }
+      #landmarkBanner b { font-size: clamp(22px, 3.4vw, 36px); font-weight: 900; letter-spacing: .04em; }
+      #landmarkBanner.show { animation: bnIn .55s cubic-bezier(.16,.9,.24,1) forwards, bnOut .5s ease-in 2.9s forwards; }
+      @keyframes bnIn { to { transform: none; opacity: 1; } }
+      @keyframes bnOut { from { transform: none; opacity: 1; } to { transform: translateX(-110%); opacity: 0; } }
+      /* menus: the card rises in and its groups follow one after the other */
+      #setup.show .card { animation: cardIn .55s cubic-bezier(.16,.9,.24,1) both; }
+      #setup.show .card > * { animation: groupIn .5s cubic-bezier(.16,.9,.24,1) both; }
+      #setup.show .card > *:nth-child(1) { animation-delay: .05s; } #setup.show .card > *:nth-child(2) { animation-delay: .1s; } #setup.show .card > *:nth-child(3) { animation-delay: .15s; }
+      #setup.show .card > *:nth-child(4) { animation-delay: .2s; } #setup.show .card > *:nth-child(5) { animation-delay: .25s; } #setup.show .card > *:nth-child(6) { animation-delay: .3s; }
+      #setup.show .card > *:nth-child(7) { animation-delay: .35s; } #setup.show .card > *:nth-child(8) { animation-delay: .4s; } #setup.show .card > *:nth-child(n+9) { animation-delay: .45s; }
+      @keyframes cardIn { from { opacity: 0; transform: translateY(22px) scale(.97); } }
+      @keyframes groupIn { from { opacity: 0; transform: translateY(12px); } }
+      #btnRoam { animation: drivePulse 2.4s ease-in-out infinite; }
+      @keyframes drivePulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(242,194,48,.0); } 50% { box-shadow: 0 0 0 7px rgba(242,194,48,.22); } }
+      .chip { transition: transform .12s ease, background .15s ease; }
+      .chip:hover { transform: translateY(-2px); }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+        #speedFx, #boostVignette { display: none; }
+        .sp-logo, .sp-name { opacity: 1 !important; transform: none !important; }
+      }
     </style>
   </head>
   <body>
@@ -148,7 +230,7 @@
       <div id="sys" class="panel">
         <span id="camText">CHASE</span>
         <span id="fpsText"></span>
-        <span class="lang"><button class="langbtn" id="langEn" type="button">EN</button><button class="langbtn" id="langFr" type="button">FR</button></span>
+        <span class="lang"><button class="langbtn" id="btnHelp" type="button">?</button><button class="langbtn" id="langEn" type="button">EN</button><button class="langbtn" id="langFr" type="button">FR</button></span>
       </div>
       <div id="standings" class="panel"></div>
       <div id="speed" class="panel"><b id="speedText">0</b><span data-i18n="hud.kmh">KM/H</span></div>
@@ -160,30 +242,26 @@
       <div id="trackload" data-i18n="loading.track">LOADING TRACK…</div>
       <div id="osm" data-i18n="credits.osm">Map data © OpenStreetMap contributors (ODbL)</div>
       <div id="countdown"></div>
-      <div id="help" class="panel">
-        <h1>PANAME RUSH</h1>
-        <div><kbd>W</kbd><kbd>S</kbd> <span data-i18n="help.gas">gas / brake</span> · <kbd>A</kbd><kbd>D</kbd> <span data-i18n="help.steer">steer</span></div>
-        <div><kbd>Shift</kbd> <span data-i18n="help.drift">drift (hold in corners)</span> · <kbd>Space</kbd> <span data-i18n="help.nitro">nitro</span> · <kbd>H</kbd> <span data-i18n="help.horn">horn</span></div>
-        <div><kbd>C</kbd> <span data-i18n="help.camera">camera</span> · <kbd>B</kbd> <span data-i18n="help.back">look back</span> · <kbd>R</kbd> <span data-i18n="help.reset">reset to road</span></div>
-        <div><kbd>F</kbd> <span data-i18n="help.fire">fire</span> · <kbd>Q</kbd> <span data-i18n="help.swap">swap weapon</span> · <kbd>J</kbd><kbd>K</kbd> <span data-i18n="help.fight">punch · kick</span></div>
-        <div><kbd>P</kbd> / <kbd>Esc</kbd> <span data-i18n="help.pause">pause</span> · <kbd>M</kbd> <span data-i18n="help.mute">mute</span> · <kbd>F3</kbd> <span data-i18n="help.stats">stats</span></div>
-      </div>
     </div>
 
     <!-- race setup -->
     <div id="setup" class="overlay" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
       <div class="card">
-        <div><h1 id="setupTitle" data-i18n="setup.title">PANAME RUSH</h1><p data-i18n="setup.tagline">Electric tuk-tuk racing across Paris</p></div>
-        <div id="profileBar"><div id="pDaily"></div><div class="pRow"><b id="pPoints"></b><span><button class="chip" id="btnSettings" type="button" data-i18n="settings.open">SETTINGS</button> <button class="chip" id="btnGarage" type="button" data-i18n="garage.open">GARAGE</button></span></div></div>
-        <div class="group"><label data-i18n="setup.track">TRACK</label><div class="chips grid" id="optTrack"></div><div id="trackName"></div></div>
-        <div class="group"><label data-i18n="setup.laps">LAPS</label><div class="chips" id="optLaps"></div></div>
-        <div class="group"><label data-i18n="setup.difficulty">DIFFICULTY</label><div class="chips" id="optDiff"></div></div>
+        <div><h1 id="setupTitle" data-i18n="setup.title">FAST AND NOTORIOUS</h1><p data-i18n="setup.tagline">Arcade street racing across Paris</p><div class="studio"><img src="brand/bivonix-192.png" width="26" height="26" alt="" /><span data-i18n="studio.by">A game by Bivonix Studios</span></div></div>
+        <div id="profileBar"><div id="pDaily"></div><div class="pRow"><b id="pPoints"></b><span><button class="chip" id="btnControls" type="button" data-i18n="guide.open">CONTROLS</button> <button class="chip" id="btnSettings" type="button" data-i18n="settings.open">SETTINGS</button> <button class="chip" id="btnGarage" type="button" data-i18n="garage.open">GARAGE</button></span></div></div>
+        <div class="group stage"><label data-i18n="setup.stage">STAGE</label><div class="chips" id="optStage"></div></div>
+        <div class="group stage"><label data-i18n="setup.mode">MODE</label><div class="chips" id="optMode"></div></div>
+        <div class="group stage race-only"><label data-i18n="setup.route">ROUTE</label><div class="chips" id="optRoute"></div><div id="routeName"></div></div>
+        <div class="group stage roam-only"><label data-i18n="setup.spawn">START AT</label><div class="chips" id="optSpawn"></div></div>
+        <div class="group classic"><label data-i18n="setup.track">TRACK</label><div class="chips grid" id="optTrack"></div><div id="trackName"></div></div>
+        <div class="group classic race-only"><label data-i18n="setup.laps">LAPS</label><div class="chips" id="optLaps"></div></div>
+        <div class="group classic race-only"><label data-i18n="setup.difficulty">DIFFICULTY</label><div class="chips" id="optDiff"></div></div>
         <div class="group"><label data-i18n="setup.time">TIME OF DAY</label><div class="chips" id="optTod"></div></div>
         <div class="group"><label data-i18n="setup.weather">WEATHER</label><div class="chips" id="optWeather"></div><div id="weatherHint"></div></div>
-        <div class="group"><label data-i18n="setup.action">ACTION</label><div class="chips" id="optAction"></div></div>
-        <div class="group"><label data-i18n="setup.insults">INSULTS</label><div class="chips" id="optInsults"></div><div id="insultHint"></div></div>
+        <div class="group classic race-only"><label data-i18n="setup.action">ACTION</label><div class="chips" id="optAction"></div></div>
+        <div class="group classic race-only"><label data-i18n="setup.insults">INSULTS</label><div class="chips" id="optInsults"></div><div id="insultHint"></div></div>
         <div class="group"><label data-i18n="setup.language">LANGUAGE</label><div class="chips" data-langswitch></div></div>
-        <div class="btns"><button class="btn" id="btnStart" type="button" data-i18n="setup.start">START RACE</button></div>
+        <div class="btns"><button class="btn" id="btnRoam" type="button" data-i18n="setup.roam" hidden>DRIVE IN PARIS</button><button class="btn" id="btnStart" type="button" data-i18n="setup.start">START RACE</button></div>
         <div class="foot">
           <button class="chip" id="btnCredits" type="button" data-i18n="credits.open">CREDITS</button>
           <a class="credit" href="privacy.html" target="_blank" rel="noopener" data-i18n="footer.privacy">Privacy</a>
@@ -200,6 +278,7 @@
           <button class="btn" id="btnResume" type="button" data-i18n="pause.resume">RESUME</button>
           <button class="btn secondary" id="btnRestart" type="button" data-i18n="pause.restart">RESTART RACE</button>
           <button class="btn secondary" id="btnPauseSetup" type="button" data-i18n="pause.setup">RACE SETUP</button>
+          <button class="btn secondary" id="btnPauseControls" type="button" data-i18n="guide.open">CONTROLS</button>
           <button class="btn secondary" id="btnPauseSettings" type="button" data-i18n="settings.open">SETTINGS</button>
         </div>
         <div class="group"><label data-i18n="setup.language">LANGUAGE</label><div class="chips" data-langswitch></div></div>
@@ -221,8 +300,16 @@
       </div>
     </div>
 
-    <div id="loading" data-i18n="loading.text">PANAME RUSH</div>
-    <div id="fatal"><div><h2 data-i18n="fatal.title">Paname Rush could not start</h2><p id="fatalMsg"></p></div></div>
+    <div id="flyHint" data-i18n="fly.hint">Drag to look · W A S D fly · Space up · F down · Shift fast · wheel speed</div>
+    <div id="splash" role="img" aria-label="Bivonix Studios">
+      <div class="sp-stage">
+        <div class="sp-logo"><img src="brand/bivonix-512.png" width="512" height="512" alt="" /><i class="sp-sweep"></i></div>
+        <div class="sp-name"><span>BIVONIX</span><span>STUDIOS</span></div>
+      </div>
+      <div id="spGate" data-i18n="splash.gate">PRESS ANY KEY OR TAP</div>
+    </div>
+    <div id="loading" data-i18n="loading.text">FAST AND NOTORIOUS</div>
+    <div id="fatal"><div><h2 data-i18n="fatal.title">Fast and Notorious could not start</h2><p id="fatalMsg"></p></div></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

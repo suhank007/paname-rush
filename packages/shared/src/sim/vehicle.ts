@@ -91,7 +91,7 @@ export function driftTierOf(charge: number): number {
 }
 
 /** Advances one vehicle by `dt` seconds. Pure function of (state, input, track, params): fully deterministic. */
-const STUNNED: InputFrame = { steer: 0, throttle: 0, brake: 0, drift: false, nitro: false, fire: false, punch: false, kick: false, swap: false };
+const STUNNED: InputFrame = { steer: 0, throttle: 0, brake: 0, drift: false, nitro: false, fire: false, punch: false, kick: false, swap: false, rocket: false };
 
 export function stepVehicle(
   v: VehicleState,
@@ -131,7 +131,10 @@ export function stepVehicle(
   v.steer += clamp(steerIn - v.steer, -rate * dt, rate * dt);
 
   // --- surface ---
-  v.surface = track.surfaceAt(v.s);
+  const ground = track.ground;
+  // a car far from the player (a rival, a police car) may be outside the streamed part of the city: there the route's own slope stands in for the ground's
+  const onGround = ground !== null && (!track.routeRace || ground.covers(v.x, v.z));
+  v.surface = ground ? ground.surfaceAt(v.x, v.z) : track.surfaceAt(v.s);
   const grip = SURFACE_GRIP[v.surface] * weatherGrip;
 
   // --- drift state machine ---
@@ -201,8 +204,13 @@ export function stepVehicle(
   u -= P.drag * u * Math.abs(u) * dt;
   // hills: gravity along the road's grade, resolved onto the car's heading (zero on flat tracks)
   const cl = track.centerline;
-  const grade = cl.slope[v.segIndex]!;
-  if (grade !== 0) u -= P.slopeGravity * grade * Math.cos(v.h - cl.h[v.segIndex]!) * dt;
+  if (onGround) {
+    const grade = ground!.gradeAt(v.x, v.z, v.h);
+    if (grade !== 0) u -= P.slopeGravity * grade * dt;
+  } else {
+    const grade = cl.slope[v.segIndex]!;
+    if (grade !== 0) u -= P.slopeGravity * grade * Math.cos(v.h - cl.h[v.segIndex]!) * dt;
+  }
   if (u > uMax) u -= (u - uMax) * P.overspeedDecay * dt;
 
   // --- lateral grip ---
@@ -230,13 +238,15 @@ export function stepVehicle(
   // --- walls / obstacles ---
   collideWalls(v, track, P, events, tick);
 
-  // --- track progress ---
-  track.centerline.project(v.x, v.z, v.segIndex, proj);
-  v.segIndex = proj.index;
-  v.progress += track.deltaS(v.s, proj.s);
-  v.s = proj.s;
-  v.lat = proj.lat;
-  containToCorridor(v, track);
+  // --- track progress (a free-roam city has no race line: nothing to measure along, nothing to be kept inside) ---
+  if (!ground || track.routeRace) {
+    track.centerline.project(v.x, v.z, v.segIndex, proj);
+    v.segIndex = proj.index;
+    v.progress += track.deltaS(v.s, proj.s);
+    v.s = proj.s;
+    v.lat = proj.lat;
+    if (!ground) containToCorridor(v, track); // a race on the open city has no corridor: its buildings are the walls
+  }
 
   // --- derived telemetry ---
   sinH = Math.sin(v.h);

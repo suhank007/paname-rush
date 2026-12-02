@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp, lerpAngle, type VehicleState } from '@paname/shared';
-import type { TukTukRig } from '../vehicle/tuktuk';
+import type { CarRig } from '../vehicle/car';
 
 export const CAMERA_MODES = ['CHASE', 'FAR CHASE', 'HOOD', 'TOP-DOWN'] as const;
 
@@ -48,7 +48,7 @@ export class CameraRig {
   }
 
   /** `carPos`/`carHeading` are the interpolated render pose of the player's car. */
-  update(v: VehicleState, carPos: THREE.Vector3, carHeading: number, rig: TukTukRig, dt: number): void {
+  update(v: VehicleState, carPos: THREE.Vector3, carHeading: number, rig: CarRig, dt: number): void {
     const speed = Math.max(v.u, 0);
     const boosting = v.nitroOn || v.boostTime > 0;
     const velDir = speed > 4 ? Math.atan2(v.vx, v.vz) : carHeading;
@@ -63,16 +63,18 @@ export class CameraRig {
     const hz = Math.cos(this.heading);
     const dir = this.lookBack ? -1 : 1;
 
-    let dist = 6.6;
-    let height = 2.9;
+    // the chase camera keeps a car's length in frame: a 5.8 m Wingback sits further back than a 4.3 m Rally Four
+    const size = clamp(rig.spec.length / 4.4, 0.92, 1.4);
+    let dist = 6.6 * size;
+    let height = 2.9 + (size - 1) * 1.5;
     let ahead = 7;
     let fovTarget = 62 + clamp(speed / 34, 0, 1.2) * 12 + (boosting ? 8 : 0);
     let stiff = 8;
 
     switch (this.mode) {
       case 1:
-        dist = 12;
-        height = 5.6;
+        dist = 12 * size;
+        height = 5.6 + (size - 1) * 2;
         ahead = 10;
         break;
       case 2: {

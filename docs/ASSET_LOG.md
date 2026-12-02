@@ -65,6 +65,11 @@ All generated with Higgsfield MCP, model `gpt_image_2_6` (OpenAI GPT Image 2.6 a
 | Dataset | Where | Source | Licence | Notes |
 |---|---|---|---|---|
 | All 21 districts (streets, buildings, parks, water, furniture) | `data/derived/<id>/` (01–20 plus 08b) | OpenStreetMap via Overpass, data timestamps 2026-12-01 (recorded per district in `track.json` provenance) | ODbL 1.0 | derived database: publish under ODbL; attribution in game and CREDITS.md |
+| Open Paris city model (Phase 9): buildings, roads, water, vegetation, 20 arrondissement outlines | `data/city/raw/` (cache), `data/city/glb/<area>/` (tiles), not in the repository | IGN BD TOPO® via Géoplateforme WFS (`data.geopf.fr/wfs/ows`, layers `BDTOPO_V3:batiment`, `troncon_de_route`, `surface_hydrographique`, `zone_de_vegetation`, `construction_surfacique`, `arrondissement_municipal`), fetched 2026-12-02 | Licence Ouverte 2.0 (attribution required) | `tools/city/fetch.ts`, `build.ts`; no Google data |
+| Aerial photographs for the model | `data/city/ortho/18/` (cache), baked into each tile GLB, not in the repository | IGN BD ORTHO® via Géoplateforme WMTS (`data.geopf.fr/wmts`, `ORTHOIMAGERY.ORTHOPHOTOS`, zoom 18), fetched 2026-12-02 | Licence Ouverte 2.0 (attribution required) | the photographs are a texture of the model, not a map to trace |
+| Ground heights for the model (25 m grid) | `data/city/elevation_<area>.json` | IGN RGE ALTI® via the Géoplateforme altimetry service | Licence Ouverte 2.0 | same service as the district tracks |
+| Paris Open Data "Volumes bâtis" | not used | opendata.paris.fr | licence not yet confirmed (appears to be ODbL), so not used until checked | BD TOPO already covers buildings |
+
 
 The hand-authored test circuit contains no map data.
 
@@ -78,3 +83,33 @@ Derived files that ship (built by `npm run assets:facade-kit`, `tools/art/slice-
 
 Derived files from the logo (built by `npx tsx tools/art/make-icons.ts` and `tools/art/make-og.ts`): `apps/game/public/icons/{icon-512,icon-192,apple-touch-icon,favicon-64,favicon-32,logo-flat}.png`, and `apps/game/public/og.png` (1200 x 630 social preview: a gameplay screenshot, the logo and the title, composed in Chrome). The facade atlases ship as WebP (`facade_kit.webp` 341 kB lossy 0.92, `facade_kit_emissive.webp` 36 kB lossy 0.85), re-encoded from the PNGs above by `tools/art/to-webp.ts`.
 
+## Studio ident (2026-12-02)
+
+| Asset | Where | Made with | Author | Licence | Notes |
+|---|---|---|---|---|---|
+| Bivonix Studios logo (the "B" with a play button and a green dot) | `assets/brand/bivonix-logo.png` (original, 1080 x 1080); `apps/game/public/brand/bivonix-512.png` and `bivonix-192.png` (resized, 40-colour palette) | supplied by the project owner | the project owner (Bivonix Studios) | the owner's own trademark and artwork; all rights reserved; not under the repository's MIT licence | shown in the opening ident, on the stage screen, in the credits note |
+| Studio voice line, "Bivonix Studios." (2.3 s, male American) | `assets/brand/bivonix-voice.mp3`, copied to `apps/game/public/audio/bivonix-voice.mp3` | ElevenLabs text to speech, model `eleven_v4`, voice "Mike W" (`PeBp0Rr6ERdGp7q7ZHZI`), 1 take, 59 credits (about 2 US cents), flow `LeJnzspJSfDNHnXZhAs5`, prompt `[confident, deep, low and cinematic, slow] Bivonix Studios.` (the owner first asked for a female voice, then asked for the male one only: the studio ident stays male) | generated for this game | covered by the owner's ElevenLabs plan (confirm that plan allows commercial use and that the chosen voice may be used commercially, as with the Higgsfield plan) | the pronunciation of "Bivonix" was not listened to by Claude; the owner should play it and say if it needs a phonetic respelling |
+| Boom, whoosh and shimmer under the voice | `AudioEngine.playIdent` in `apps/game/src/audio/engine.ts` | synthesised in code (Web Audio) | this project | MIT | no sample used |
+
+## Spoken French lines (2026-12-02)
+
+72 lines (`apps/game/src/i18n/shouts.ts`: six categories, each with six family and six strong lines) spoken by six French voices and shipped as `apps/game/public/audio/shouts/<category>.<family|strong>.<0-5>.mp3` (mono, 64 kbit/s, 1.0 MB in all). Made with ElevenLabs text to speech, model `eleven_v4`, flow `w5p81b0zu9ZskDSvQfm6`, 24 takes of three lines each (about 2,480 characters of the owner's monthly allowance), cut line by line at the word timestamps the service returns (`tools/voices/cut-shouts.py`, cut times in `assets/voices/cuts.json`, raw takes in `assets/voices/raw/`, session ids in `assets/voices/sessions.json`). Each category has a male voice for lines 0-2 and a female voice for lines 3-5:
+
+| Category | Lines 0-2 (male) | Lines 3-5 (female) |
+|---|---|---|
+| bystander, wrongWay | Romain (`IcwCKufwWtWEBFbnNWbF`) | Léa (`wfDtV888aGZ8ogLCfmeT`) for bystander, Aurélie (`qaBJ6hBx6hjpiLFDX16U`) for wrongWay |
+| near | Julien (`5iqSFfrXyOVzS8uFpMB7`) | Aurélie |
+| rival | Julien | Léa |
+| police, busted (the officers) | Benoît (`Om0Rk6FnvoV02akbMPq4`) | Camille (`hDH6b8TXNUAEmwSgWIz5`) |
+
+All six are library voices of the owner's workspace; licence follows the owner's ElevenLabs plan (confirm that it allows commercial use and the use of these library voices in a shipped game). Delivery tags such as `[shouting, angry]` were set per category. The strong lines contain French profanity (putain, connard, abruti, crétin, merde, bordel) and no slurs, as agreed in Phase 5; the recordings need the native French review in `docs/FRENCH_REVIEW.md` like the text does.
+
+
+## Cars, patrol cars and the mounted officer (2026-12-03)
+
+| Asset | File | Made with | By | Licence | Notes |
+|---|---|---|---|---|---|
+| Nine garage cars and three patrol cars | `assets/generated/cars/car_*.glb` (source `tools/blender/build_cars.py`, `tools/blender/extract_profiles.py`, `tools/blender/car_profiles.json`) | Blender 5.1 (procedural: silhouettes traced from the owner's reference sheets, lofted bodies, projected decals) | generated for this game from the project owner's own reference sheets in `Cars models/` and `Cars models/Blender images/` | all rights reserved by the owner; not under the repository's MIT licence | The sheets show real cars (Dodge, Chevrolet, Mitsubishi, Nissan, Toyota, Peugeot, Renault shapes). No badges, logos or lettering are modelled and the in-game names are generic, but the shapes are close to real cars: confirm the legal position before commercial use. |
+| Mounted officer on a horse | `assets/generated/police/mounted.glb` (source `tools/blender/build_mounted.py`) | Blender 5.1 (procedural) | generated for this game from the owner's "Paris Mounted Patrol" sheet | all rights reserved by the owner | cartoon: a stunned officer sits dazed with stars; nobody is hurt |
+| Machine-gun turret and rocket pod | part of every car GLB (`turret`, `launcher`) | Blender | generated for this game from the owner's concept picture | all rights reserved by the owner | the picture shows a roof gun, a hazard-striped rocket pod, star-trail rockets and explosions |
+| Gun, hit, police shot and horse sounds | `AudioEngine.play` (`gun`, `ping`, `hit`, `copshot`, `neigh`) | synthesised in code (Web Audio) | this project | MIT | no sample used |

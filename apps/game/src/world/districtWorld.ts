@@ -1,13 +1,15 @@
 import * as THREE from 'three';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { decodeChunk, HeightField, WorldManifestSchema, type Track, type WorldManifest } from '@paname/shared';
+import { decodeChunk, HeightField, WorldManifestSchema, type ChunkData, type FreeGround, type Track, type WorldManifest } from '@paname/shared';
 import type { Quality } from '../core/config';
 import { buildLandmarkPlaceholder } from './landmarks';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mergeParts } from './merge';
 import { placeKiosks } from './kiosks';
-import { loadPropGeometries } from './props';
+import { loadPropGeometries, loadStreetGeometries } from './props';
+import { buildStreetLife, type StreetLife } from './streetLife';
+import { buildBoats, type BoatSpot, type Boats } from './boats';
 import { facadeKit, KIT, loadFacadeKitImages, paverTexture } from './textures';
 import { buildTerrainGeometry } from './terrain';
 
@@ -64,6 +66,20 @@ vec4 facadeSample(sampler2D tex, vec2 uv, bool emissive) {
 }
 `;
 
+/** The material every wall, roof and ground piece of a baked world shares: the facade atlas, drawn per bay by the shader. */
+export function createFacadeMaterial(quality: Quality, aniso: number, kitImages: Awaited<ReturnType<typeof loadFacadeKitImages>>): { mat: THREE.MeshStandardMaterial; disposables: Array<{ dispose(): void }> } {
+  const fac = facadeKit(aniso, kitImages, quality);
+  const mat = new THREE.MeshStandardMaterial({ map: fac.map, emissiveMap: fac.emissive, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0, vertexColors: true, roughness: 0.9 });
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${FACADE_GLSL}`)
+      .replace('#include <map_fragment>', '#ifdef USE_MAP\n  vec4 sampledDiffuseColor = facadeSample(map, vMapUv, false);\n  diffuseColor *= sampledDiffuseColor;\n#endif')
+      .replace('#include <emissivemap_fragment>', '#ifdef USE_EMISSIVEMAP\n  vec4 emissiveColor = facadeSample(emissiveMap, vMapUv, true);\n  totalEmissiveRadiance *= emissiveColor.rgb;\n#endif');
+  };
+  mat.customProgramCacheKey = () => 'paname-facade-kit';
+  return { mat, disposables: [fac.map, fac.emissive, mat] };
+}
+
 /** Chunk centres farther than the view radius from the camera are not drawn; only the nearest cast shadows. */
 const SHADOW_RADIUS = 110;
 
@@ -71,8 +87,27 @@ export interface DistrictWorld {
   group: THREE.Group;
   /** Ground heights of the district (null = flat). The ground mesh is part of `group`. */
   terrain: HeightField | null;
+  /** The composed showcase street (bookstalls, officers, a scooter), when this district has one. */
+  street: StreetLife | null;
+  /** A city world: where its manifest lives, so a second track on the same city (a race route) can share the loaded world. */
+  key?: string;
+  /** A free-roam city only: the walls, bridges and heights a car drives on (kept in step with the chunks that are loaded). */
+  city?: CityHandle;
   update(night: number, focus: THREE.Vector3): void;
   dispose(): void;
+}
+
+/** What the game needs from a streamed city world, beyond drawing it. */
+export interface CityHandle {
+  ground: FreeGround;
+  /** Where a car can start: points on real streets, facing along them. */
+  spawns: Array<{ label: string; x: number; z: number; h: number }>;
+  /** True when every chunk within one chunk of (x, z) is loaded, so the walls around a car there are real. */
+  loadedAround(x: number, z: number): boolean;
+  /** Loads (and builds) the chunks within `radius` metres of (x, z); resolves when they are in. */
+  preload(x: number, z: number, radius: number): Promise<void>;
+  /** Chunks drawn right now (a debug and performance read-out). */
+  stats(): { loaded: number; inFlight: number; queued: number; triangles: number };
 }
 
 const SRGB_TO_LINEAR = new Float32Array(256).map((_, i) => {
@@ -80,32 +115,17 @@ const SRGB_TO_LINEAR = new Float32Array(256).map((_, i) => {
   return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
 });
 
-interface Merge {
+export interface Merge {
   pos: number[];
   uv: number[];
   col: number[];
   idx: number[];
 }
 
-const newMerge = (): Merge => ({ pos: [], uv: [], col: [], idx: [] });
+export const newMerge = (): Merge => ({ pos: [], uv: [], col: [], idx: [] });
 
-/** One mesh for all the river water of a district, lit like any surface but with a moving ripple normal. */
-function buildWater(manifest: WorldManifest, chunks: ReturnType<typeof decodeChunk>[]): { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial; time: { value: number } } | null {
-  const pos: number[] = [];
-  const idx: number[] = [];
-  manifest.chunks.forEach((c, i) => {
-    for (const mesh of chunks[i]!.meshes) {
-      if (mesh.kind !== 'water') continue;
-      const base = pos.length / 3;
-      for (let v = 0; v < mesh.positions.length; v += 3) pos.push(mesh.positions[v]! + c.x, mesh.positions[v + 1]!, mesh.positions[v + 2]! + c.z);
-      for (let v = 0; v < mesh.indices.length; v++) idx.push(mesh.indices[v]! + base);
-    }
-  });
-  if (idx.length === 0) return null;
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
+/** The river's material: lit like any surface but with a moving ripple normal. `time.value` is the clock in seconds. */
+export function createWaterMaterial(): { mat: THREE.MeshStandardMaterial; time: { value: number } } {
   const time = { value: 0 };
   const mat = new THREE.MeshStandardMaterial({ color: 0x3f7898, roughness: 0.16, metalness: 0.05 });
   mat.onBeforeCompile = (shader) => {
@@ -123,7 +143,27 @@ function buildWater(manifest: WorldManifest, chunks: ReturnType<typeof decodeChu
       .replace('#include <color_fragment>', `#include <color_fragment>
         diffuseColor.rgb *= 0.86 + 0.14 * sin(vWPos.x * 0.21 + vWPos.z * 0.13 + uTime * 0.5);`);
   };
-  return { geo, mat, time };
+  return { mat, time };
+}
+
+/** One mesh for all the river water of a district. */
+function buildWater(manifest: WorldManifest, chunks: ReturnType<typeof decodeChunk>[]): { geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial; time: { value: number } } | null {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  manifest.chunks.forEach((c, i) => {
+    for (const mesh of chunks[i]!.meshes) {
+      if (mesh.kind !== 'water') continue;
+      const base = pos.length / 3;
+      for (let v = 0; v < mesh.positions.length; v += 3) pos.push(mesh.positions[v]! + c.x, mesh.positions[v + 1]!, mesh.positions[v + 2]! + c.z);
+      for (let v = 0; v < mesh.indices.length; v++) idx.push(mesh.indices[v]! + base);
+    }
+  });
+  if (idx.length === 0) return null;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return { geo, ...createWaterMaterial() };
 }
 
 interface Block {
@@ -141,32 +181,32 @@ const FLAT_UV: readonly [number, number] = [20 / 144, 1 - 60 / 256];
  * One mesh per 160 m chunk. Roofs and ground use the SAME textured material as the facades: their UVs point at a plain
  * wall texel and their vertex colours are divided by that texel's colour, so they still come out as authored.
  */
-function mergeChunks(manifest: WorldManifest, chunks: ReturnType<typeof decodeChunk>[]): Block[] {
-  const out: Block[] = [];
-  manifest.chunks.forEach((c, i) => {
-    const m = newMerge();
-    for (const mesh of chunks[i]!.meshes) {
-      if (mesh.kind === 'water') continue; // drawn separately (one animated mesh for the whole district)
-      const flat = mesh.kind !== 'facade';
-      const base = m.pos.length / 3;
-      for (let v = 0; v < mesh.positions.length; v += 3) m.pos.push(mesh.positions[v]!, mesh.positions[v + 1]!, mesh.positions[v + 2]!);
-      for (let v = 0; v < mesh.colors.length; v += 3) {
-        const r = SRGB_TO_LINEAR[mesh.colors[v]!]!;
-        const g = SRGB_TO_LINEAR[mesh.colors[v + 1]!]!;
-        const b = SRGB_TO_LINEAR[mesh.colors[v + 2]!]!;
-        if (flat) m.col.push(Math.min(1, r / WALL[0]), Math.min(1, g / WALL[1]), Math.min(1, b / WALL[2]));
-        else m.col.push(r, g, b);
-      }
-      if (flat) for (let v = 0; v < mesh.positions.length / 3; v++) m.uv.push(FLAT_UV[0], FLAT_UV[1]);
-      else for (let v = 0; v < mesh.uvs!.length; v++) m.uv.push(mesh.uvs![v]!);
-      for (let v = 0; v < mesh.indices.length; v++) m.idx.push(mesh.indices[v]! + base);
+export function mergeChunk(data: ChunkData): Merge {
+  const m = newMerge();
+  for (const mesh of data.meshes) {
+    if (mesh.kind === 'water') continue; // drawn separately (one animated mesh for the whole district)
+    const flat = mesh.kind !== 'facade';
+    const base = m.pos.length / 3;
+    for (let v = 0; v < mesh.positions.length; v += 3) m.pos.push(mesh.positions[v]!, mesh.positions[v + 1]!, mesh.positions[v + 2]!);
+    for (let v = 0; v < mesh.colors.length; v += 3) {
+      const r = SRGB_TO_LINEAR[mesh.colors[v]!]!;
+      const g = SRGB_TO_LINEAR[mesh.colors[v + 1]!]!;
+      const b = SRGB_TO_LINEAR[mesh.colors[v + 2]!]!;
+      if (flat) m.col.push(Math.min(1, r / WALL[0]), Math.min(1, g / WALL[1]), Math.min(1, b / WALL[2]));
+      else m.col.push(r, g, b);
     }
-    out.push({ cx: c.x, cz: c.z, merge: m });
-  });
-  return out;
+    if (flat) for (let v = 0; v < mesh.positions.length / 3; v++) m.uv.push(FLAT_UV[0], FLAT_UV[1]);
+    else for (let v = 0; v < mesh.uvs!.length; v++) m.uv.push(mesh.uvs![v]!);
+    for (let v = 0; v < mesh.indices.length; v++) m.idx.push(mesh.indices[v]! + base);
+  }
+  return m;
 }
 
-function toGeometry(m: Merge): THREE.BufferGeometry {
+function mergeChunks(manifest: WorldManifest, chunks: ReturnType<typeof decodeChunk>[]): Block[] {
+  return manifest.chunks.map((c, i) => ({ cx: c.x, cz: c.z, merge: mergeChunk(chunks[i]!) }));
+}
+
+export function toGeometry(m: Merge): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(m.pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(m.col, 3));
@@ -184,6 +224,63 @@ function loader(): GLTFLoader {
     gltfLoader = new GLTFLoader().setDRACOLoader(draco);
   }
   return gltfLoader;
+}
+
+/** Hero landmarks: the owner's model when one exists, otherwise the code-built stand-in. On a city map they are the skyline, drawn through the haze. */
+export async function addLandmarks(
+  group: THREE.Group,
+  track: Track,
+  o: { landmarkModels: ReadonlySet<string>; shadows: boolean; isWorld: boolean; terrain: HeightField | null; keep: <T extends { dispose(): void }>(x: T) => T },
+): Promise<void> {
+  const { landmarkModels, shadows, isWorld, terrain, keep } = o;
+  for (const lm of track.data.landmarks) {
+    const size = lm.size ?? [20, 20, 20];
+    const holder = new THREE.Group();
+    holder.position.set(lm.pos[0], lm.pos[1], lm.pos[2]);
+    holder.rotation.y = lm.rotY;
+    holder.scale.setScalar(lm.scale);
+    group.add(holder);
+    let usedModel = false;
+    if (landmarkModels.has(lm.id)) {
+      try {
+        const gltf = await loader().loadAsync(new URL(`models/landmarks/lm_${lm.id}.glb`, document.baseURI).href);
+        gltf.scene.traverse((o) => {
+          if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = shadows;
+          if (o.name === 'collider') o.visible = false;
+        });
+        // on a city map the landmarks are the skyline: they stay clear through the haze like the Eiffel Tower in the picture
+        if (isWorld) {
+          // far from the baked area a landmark is a silhouette in the haze: tinted towards the haze colour, in proportion to how far away it is
+          const mid = terrain ? [terrain.meta.x0 + (terrain.meta.nx * terrain.meta.step) / 2, terrain.meta.z0 + (terrain.meta.nz * terrain.meta.step) / 2] : [0, 0];
+          const far = Math.hypot(lm.pos[0] - mid[0]!, lm.pos[2] - mid[1]!);
+          const tint = Math.min(0.62, Math.max(0, (far - 1200) / 4500));
+          const haze = new THREE.Color(0xf0cfa8);
+          gltf.scene.traverse((o) => {
+            const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+            if (m && 'fog' in m) {
+              m.fog = false;
+              if (tint > 0) {
+                m.color.lerp(haze, tint * 0.5);
+                m.emissive.copy(haze);
+                m.emissiveIntensity = tint * 0.75; // lifts the dark silhouette into the haze
+              }
+            }
+          });
+        }
+        holder.add(gltf.scene);
+        usedModel = true;
+      } catch (err) {
+        console.warn(`[landmark] lm_${lm.id}.glb failed to load, using the placeholder:`, err instanceof Error ? err.message : err);
+      }
+    }
+    if (!usedModel) {
+      const ph = buildLandmarkPlaceholder(lm.id, size);
+      ph.castShadow = shadows;
+      keep(ph.geometry);
+      holder.add(ph);
+    }
+  }
+
 }
 
 /** Loads the baked world of one district (chunks, street furniture, landmarks) and returns renderable objects. */
@@ -215,32 +312,34 @@ export async function loadDistrictWorld(track: Track, districtId: string, qualit
     return o;
   };
   const aniso = Math.min(maxAniso, quality === 'high' ? 8 : 4);
-  const fac = facadeKit(aniso, kitImages, quality);
-  keep(fac.map);
-  keep(fac.emissive);
-  const facadeMat = keep(new THREE.MeshStandardMaterial({ map: fac.map, emissiveMap: fac.emissive, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0, vertexColors: true, roughness: 0.9 }));
-  facadeMat.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${FACADE_GLSL}`)
-      .replace('#include <map_fragment>', '#ifdef USE_MAP\n  vec4 sampledDiffuseColor = facadeSample(map, vMapUv, false);\n  diffuseColor *= sampledDiffuseColor;\n#endif')
-      .replace('#include <emissivemap_fragment>', '#ifdef USE_EMISSIVEMAP\n  vec4 emissiveColor = facadeSample(emissiveMap, vMapUv, true);\n  totalEmissiveRadiance *= emissiveColor.rgb;\n#endif');
-  };
-  facadeMat.customProgramCacheKey = () => 'paname-facade-kit';
+  const fm = createFacadeMaterial(quality, aniso, kitImages);
+  fm.disposables.forEach((d) => keep(d));
+  const facadeMat = fm.mat;
   const shadows = quality === 'high';
+  const isWorld = districtId.startsWith('world-');
   if (terrain) {
     const paver = keep(paverTexture(aniso));
-    const ground = new THREE.Mesh(keep(buildTerrainGeometry(terrain)), keep(new THREE.MeshStandardMaterial({ map: paver, roughness: 0.95 })));
+    const ground = new THREE.Mesh(keep(buildTerrainGeometry(terrain, track.centerline)), keep(new THREE.MeshStandardMaterial({ map: paver, roughness: 0.95 })));
     ground.name = 'terrain';
+    if (isWorld) ground.renderOrder = -2;
     ground.receiveShadow = shadows;
     group.add(ground);
   }
-  const viewRadius = quality === 'high' ? 360 : 215;
+  // a city map shows farther: its haze is thinner and a streamed chunk is cheap (the ground and the sky carry the distance)
+  const viewRadius = isWorld ? (quality === 'high' ? 640 : 340) : quality === 'high' ? 360 : 215;
   const water = buildWater(manifest, decoded);
   if (water) {
     keep(water.geo);
     keep(water.mat);
     const wm = new THREE.Mesh(water.geo, water.mat);
     wm.name = 'water';
+    if (isWorld) {
+      // on a city map the river is drawn right after the ground and ignores its depth, so the water always fills its outline exactly
+      // (the coarse ground lattice would otherwise poke through at the banks); everything else, quay walls and bridges included, draws after it
+      wm.renderOrder = -1;
+      water.mat.depthTest = false;
+      water.mat.depthWrite = false;
+    }
     group.add(wm);
   }
 
@@ -417,43 +516,33 @@ export async function loadDistrictWorld(track: Track, districtId: string, qualit
   }
   [treeT, morrisT, metroT, fountainT, lampT, kKiosk].forEach((g) => g?.dispose());
 
-  // ---- hero landmarks: the owner's model when one exists, otherwise the code-built stand-in
-  for (const lm of track.data.landmarks) {
-    const size = lm.size ?? [20, 20, 20];
-    const holder = new THREE.Group();
-    holder.position.set(lm.pos[0], lm.pos[1], lm.pos[2]);
-    holder.rotation.y = lm.rotY;
-    holder.scale.setScalar(lm.scale);
-    group.add(holder);
-    let usedModel = false;
-    if (landmarkModels.has(lm.id)) {
-      try {
-        const gltf = await loader().loadAsync(new URL(`models/landmarks/lm_${lm.id}.glb`, document.baseURI).href);
-        gltf.scene.traverse((o) => {
-          if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = shadows;
-          if (o.name === 'collider') o.visible = false;
-        });
-        holder.add(gltf.scene);
-        usedModel = true;
-      } catch (err) {
-        console.warn(`[landmark] lm_${lm.id}.glb failed to load, using the placeholder:`, err instanceof Error ? err.message : err);
+  await addLandmarks(group, track, { landmarkModels, shadows, isWorld, terrain, keep });
+
+  // city maps carry a scene.json (boats on the river, more to come)
+  let boats: Boats | null = null;
+  if (isWorld) {
+    try {
+      const res = await fetch(new URL('scene.json', base).href);
+      if (res.ok) {
+        boats = buildBoats(((await res.json()) as { boats?: BoatSpot[] }).boats ?? []);
+        if (boats) group.add(boats.group);
       }
-    }
-    if (!usedModel) {
-      const ph = buildLandmarkPlaceholder(lm.id, size);
-      ph.castShadow = shadows;
-      keep(ph.geometry);
-      holder.add(ph);
+    } catch {
+      /* no scene file: no boats */
     }
   }
+  const street = buildStreetLife(districtId, track.centerline, terrain, await loadStreetGeometries().catch(() => ({})), quality === 'low');
+  if (street) group.add(street.group);
 
   return {
     group,
     terrain,
+    street,
     update(night: number, focus: THREE.Vector3): void {
       facadeMat.emissiveIntensity = night * 0.95;
       lampMat.emissiveIntensity = night * 1.9;
       if (water) water.time.value = performance.now() / 1000;
+      boats?.update(performance.now() / 1000);
       if (pools && poolMat) {
         pools.visible = night > 0.02;
         poolMat.opacity = Math.min(1, night) * 0.8;
@@ -465,6 +554,8 @@ export async function loadDistrictWorld(track: Track, districtId: string, qualit
       }
     },
     dispose(): void {
+      street?.dispose();
+      boats?.dispose();
       for (const d of disposables) d.dispose();
     },
   };

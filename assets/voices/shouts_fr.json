@@ -1,0 +1,98 @@
+{
+ "bystander.family": [
+  "Aïe ! Mais ça va pas la tête ?!",
+  "Non mais oh ! Doucement !",
+  "Au secours ! Un fou du volant !",
+  "Mon Dieu, mes lunettes !",
+  "Quel malotru !",
+  "Je vais appeler la police !"
+ ],
+ "bystander.strong": [
+  "Putain, t’es malade, toi !",
+  "Connard ! Regarde où tu vas !",
+  "Bordel de merde !",
+  "T’as perdu la tête, espèce de crétin ?!",
+  "Mais fous le camp d’ici !",
+  "Quel abruti, ce chauffeur !"
+ ],
+ "near.family": [
+  "Doucement, bon sang !",
+  "Ce n’est pas une piste de course !",
+  "Vous êtes fou !",
+  "Attention aux piétons !",
+  "Ralentissez un peu !",
+  "Quel chauffard !"
+ ],
+ "near.strong": [
+  "Putain, ralentis !",
+  "Tu veux me tuer, connard ?!",
+  "Dégage de la route, crétin !",
+  "Merde, tu conduis comme un pied !",
+  "Va te faire voir !",
+  "Ferme-la et conduis !"
+ ],
+ "police.family": [
+  "Police ! Arrêtez-vous immédiatement !",
+  "Rangez-vous sur le côté !",
+  "Vous êtes en état d’arrestation !",
+  "Stop ! Contrôle de police !",
+  "Coupez le moteur !",
+  "Vous ne m’échapperez pas !"
+ ],
+ "police.strong": [
+  "Arrête-toi, petit con !",
+  "Range-toi, abruti !",
+  "Putain, arrête-toi !",
+  "Stop, bordel !",
+  "Coupe le moteur, crétin !",
+  "Tu ne m’échapperas pas, connard !"
+ ],
+ "rival.family": [
+  "Hé ! C’est pas du jeu !",
+  "T’es dingue ou quoi ?!",
+  "Je t’ai vu, tricheur !",
+  "Espèce de brigand !",
+  "On se retrouve à l’arrivée !",
+  "Mes roues !"
+ ],
+ "rival.strong": [
+  "Putain, mais t’es con !",
+  "Connard, je te le rendrai !",
+  "Merde, mes roues !",
+  "Espèce de crétin !",
+  "Bordel, tu m’as eu !",
+  "T’es qu’un tricheur de merde !"
+ ],
+ "busted.family": [
+  "Haut les mains !",
+  "Je vous tiens !",
+  "Vous avez le droit de rouler en silence !",
+  "Pris la main dans le sac !",
+  "Cette fois, c’est fini !",
+  "Contravention maximale !"
+ ],
+ "busted.strong": [
+  "Tu fais moins le malin, hein, abruti ?",
+  "Je t’ai eu, petit con !",
+  "Fini de rigoler, crétin !",
+  "Pris, bordel !",
+  "Cette fois, tu n’y coupes pas, connard !",
+  "Contravention maximale, merde !"
+ ],
+ "wrongWay.family": [
+  "Mais c’est à contresens, malheureux !",
+  "Sens interdit ! Vous êtes fou ?!",
+  "Demi-tour, vite !",
+  "Vous allez dans le mauvais sens !",
+  "Klaxon ! Klaxon !",
+  "Attention, ça vient en face !"
+ ],
+ "wrongWay.strong": [
+  "Putain, mais tu roules à l’envers !",
+  "T’es complètement con, c’est le sens inverse !",
+  "Demi-tour, crétin !",
+  "Merde, ça arrive en face !",
+  "Bordel, t’as vu les panneaux ?!",
+  "Mais t’es aveugle, connard ?!"
+ ]
+}

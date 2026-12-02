@@ -42,6 +42,47 @@ export interface GroundStats {
   areas: number;
 }
 
+/** A strip is split in two where the ground at its middle is further than this from the straight line between its ends. */
+const STRIP_TOLERANCE = 0.04;
+const STRIP_MIN_LENGTH = 6;
+const STRIP_MAX_DEPTH = 5;
+
+/**
+ * One street segment as a flat strip draped on the ground. A segment is one quad, so its four corners are the only height samples:
+ * over a dip or a crest in the road (an underpass, a hump) that quad is a straight chord and can float well above the real surface,
+ * burying the race car. The strip is therefore halved wherever the ground at its middle departs from the chord, down to 6 m pieces.
+ */
+function emitStrip(wb: WorldBuilder, a: Pt, b: Pt, width: number, y: number, color: RGB, depth: number): number {
+  const len = dist(a, b);
+  if (len < 0.05) return 0;
+  const ground = wb.terrain;
+  if (ground && depth < STRIP_MAX_DEPTH && len > STRIP_MIN_LENGTH) {
+    const m: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const chord = (ground(a[0], a[1]) + ground(b[0], b[1])) / 2;
+    if (Math.abs(ground(m[0], m[1]) - chord) > STRIP_TOLERANCE) return emitStrip(wb, a, m, width, y, color, depth + 1) + emitStrip(wb, m, b, width, y, color, depth + 1);
+  }
+  const dx = (b[0] - a[0]) / len;
+  const dz = (b[1] - a[1]) / len;
+  const ex = dx * 0.4; // slight overlap hides gaps at joints
+  const ez = dz * 0.4;
+  const hx = (-dz * width) / 2;
+  const hz = (dx * width) / 2;
+  wb.quad(
+    wb.acc('ground', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2),
+    [
+      [a[0] - ex + hx, y, a[1] - ez + hz],
+      [b[0] + ex + hx, y, b[1] + ez + hz],
+      [b[0] + ex - hx, y, b[1] + ez - hz],
+      [a[0] - ex - hx, y, a[1] - ez - hz],
+    ],
+    null,
+    color,
+    [0, 1, 0],
+    true,
+  );
+  return 1;
+}
+
 /** Streets other than the race route, drawn as flat vertex-coloured strips just above the ground plane. */
 export function buildRoads(wb: WorldBuilder, highways: OsmElement[], proj: Projection, route: RouteIndex, maxDistance: number): number {
   let segs = 0;
@@ -59,28 +100,7 @@ export function buildRoads(wb: WorldBuilder, highways: OsmElement[], proj: Proje
       const mx = (a[0] + b[0]) / 2;
       const mz = (a[1] + b[1]) / 2;
       if (!route.nearest(mx, mz, maxDistance)) continue;
-      const len = dist(a, b);
-      if (len < 0.05) continue;
-      const dx = (b[0] - a[0]) / len;
-      const dz = (b[1] - a[1]) / len;
-      const ex = dx * 0.4; // slight overlap hides gaps at joints
-      const ez = dz * 0.4;
-      const hx = (-dz * width) / 2;
-      const hz = (dx * width) / 2;
-      wb.quad(
-        wb.acc('ground', mx, mz),
-        [
-          [a[0] - ex + hx, y, a[1] - ez + hz],
-          [b[0] + ex + hx, y, b[1] + ez + hz],
-          [b[0] + ex - hx, y, b[1] + ez - hz],
-          [a[0] - ex - hx, y, a[1] - ez - hz],
-        ],
-        null,
-        color,
-        [0, 1, 0],
-        true,
-      );
-      segs++;
+      segs += emitStrip(wb, a, b, width, y, color, 0);
     }
   }
   return segs;

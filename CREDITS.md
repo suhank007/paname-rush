@@ -1,6 +1,6 @@
 # Credits
 
-**Paname Rush** is an original game. It does not use the name, art, models, music, UI layout or text of any existing game.
+**Fast and Notorious** is an original game by **Bivonix Studios**. The Bivonix Studios name and logo belong to Bivonix Studios; the studio voice line was generated with ElevenLabs text to speech (see `docs/ASSET_LOG.md`). It does not use the name, art, models, music, UI layout or text of any existing game.
 
 ## Map data
 
@@ -18,6 +18,16 @@ Géoplateforme altimetry service: https://geoservices.ign.fr/rgealti. Where that
 Copernicus DEM GLO-90 through Open-Meteo (contains modified Copernicus data, https://open-meteo.com); the data source of each district
 is recorded in its `world.manifest.json` attribution.
 
+## Open Paris city model (Phase 9, not in the game yet)
+
+A whole-city 3D model of Paris is built by `tools/city/` and `tools/blender/assemble_city.py` from French national open data, all under the **Licence Ouverte / Open Licence 2.0** (free reuse, including commercial, with attribution):
+
+- **IGN BD TOPO®** (buildings with heights, roads, water, vegetation, arrondissement outlines), © IGN, via the Géoplateforme WFS: https://geoservices.ign.fr/bdtopo
+- **IGN BD ORTHO®** (aerial photographs, about 0.4 m per pixel, draped over the ground and the roofs), © IGN, via the Géoplateforme WMTS: https://geoservices.ign.fr/bdortho
+- **IGN RGE ALTI®** (ground heights), © IGN, as above.
+
+Source: IGN, BD TOPO®, BD ORTHO® and RGE ALTI®, Licence Ouverte 2.0. No Google data (Maps, Earth, Street View, satellite imagery) is used anywhere in this project, because its terms do not allow building models from it. The downloaded data and the built model files live in `data/city/` and are not part of the repository (they are large and can be rebuilt with `npx tsx tools/city/fetch.ts --area paris` then `npx tsx tools/city/build.ts --area paris`).
+
 ## Open-source software
 
 - three.js (MIT), https://threejs.org
@@ -26,7 +36,7 @@ is recorded in its `world.manifest.json` attribution.
 
 ## Art and audio
 
-All 3D models were made for this game in Blender (`tools/blender/*.py`): the tuk-tuk, the four toy racers, the ten stylised landmarks, the street props and the eight pedestrians. Some **reference sheets were generated with AI image tools** (Higgsfield, model GPT Image 2.6) and then rebuilt by hand: the facade kit atlas (shopfronts and upper floors, cut from two sheets), and the props, cars and people (used only as drawings to model from). The logo mark was also generated that way. Every generation (date, model, prompt, job ID) is in `docs/ASSET_LOG.md`, and the project owner confirmed their plan permits commercial use.
+All 3D models were made for this game in Blender (`tools/blender/*.py`): the nine cars and three patrol cars (built from the project owner's reference sheets), the mounted police officer on a horse, the ten stylised landmarks, the street props and the eight pedestrians. Some **reference sheets were generated with AI image tools** (Higgsfield, model GPT Image 2.6) and then rebuilt by hand: the facade kit atlas (shopfronts and upper floors, cut from two sheets), and the props, cars and people (used only as drawings to model from). The logo mark was also generated that way. Every generation (date, model, prompt, job ID) is in `docs/ASSET_LOG.md`, and the project owner confirmed their plan permits commercial use.
 
 All sound is synthesised in the browser (Web Audio); there are no audio files. The game uses the system fonts, no web fonts.
 
@@ -38,4 +48,4 @@ The Credits screen (Setup, "Credits") shows the map, elevation, software and art
 
 ## Not affiliated
 
-Paname Rush is an independent game. It is not affiliated with or endorsed by the City of Paris, the RATP, any car or toy maker, or any real company. Landmarks are stylised. The toy racers are original designs.
+Fast and Notorious is an independent game. It is not affiliated with or endorsed by the City of Paris, the RATP, any car or toy maker, or any real company. Landmarks are stylised. The toy racers are original designs.

@@ -13,11 +13,13 @@ export interface InputFrame {
   /** Melee: held keys; the systems act on the press (rising edge). */
   punch: boolean;
   kick: boolean;
-  /** Cycle the weapon (rising edge). */
+  /** Cycle the primary weapon: machine gun / stun blaster (rising edge). */
   swap: boolean;
+  /** Fire a rocket from the launcher (its own button, so the gun and a rocket can go off together). */
+  rocket: boolean;
 }
 
-export const makeInput = (): InputFrame => ({ steer: 0, throttle: 0, brake: 0, drift: false, nitro: false, fire: false, punch: false, kick: false, swap: false });
+export const makeInput = (): InputFrame => ({ steer: 0, throttle: 0, brake: 0, drift: false, nitro: false, fire: false, punch: false, kick: false, swap: false, rocket: false });
 
 export interface VehicleParams {
   wheelbase: number;

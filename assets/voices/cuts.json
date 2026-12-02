@@ -1,0 +1,98 @@
+{
+ "bystander.family.0": [
+  2.07,
+  3.7
+ ],
+ "bystander.family.1": [
+  1.7,
+  2.98
+ ],
+ "bystander.strong.0": [
+  1.8,
+  3.62
+ ],
+ "bystander.strong.1": [
+  2.36,
+  3.7
+ ],
+ "near.family.0": [
+  1.62,
+  3.19
+ ],
+ "near.family.1": [
+  1.46,
+  2.9
+ ],
+ "near.strong.0": [
+  1.62,
+  3.27
+ ],
+ "near.strong.1": [
+  2.12,
+  3.3
+ ],
+ "police.family.0": [
+  2.52,
+  3.8
+ ],
+ "police.family.1": [
+  1.99,
+  3.0
+ ],
+ "police.strong.0": [
+  1.7,
+  3.08
+ ],
+ "police.strong.1": [
+  1.46,
+  3.11
+ ],
+ "rival.family.0": [
+  1.62,
+  2.82
+ ],
+ "rival.family.1": [
+  1.38,
+  2.79
+ ],
+ "rival.strong.0": [
+  1.64,
+  3.24
+ ],
+ "rival.strong.1": [
+  1.7,
+  3.08
+ ],
+ "busted.family.0": [
+  0.95,
+  1.86
+ ],
+ "busted.family.1": [
+  1.48,
+  3.32
+ ],
+ "busted.strong.0": [
+  2.04,
+  3.4
+ ],
+ "busted.strong.1": [
+  1.32,
+  3.32
+ ],
+ "wrongWay.family.0": [
+  1.94,
+  3.88
+ ],
+ "wrongWay.family.1": [
+  1.56,
+  3.46
+ ],
+ "wrongWay.strong.0": [
+  1.88,
+  4.16
+ ],
+ "wrongWay.strong.1": [
+  1.94,
+  3.46
+ ]
+}

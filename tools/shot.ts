@@ -4,6 +4,7 @@
  *   npx tsx tools/shot.ts <track> <out.png> [--advance 20 | --s 530] [--look x,y,z,tx,ty,tz] [--camera 0|1|2|3] [--tod morning|sunset|night] [--weather rain] [--url http://127.0.0.1:5173] [--quality high|low] [--vehicle montmartre_mini|paname_rocket|metro_muscle|seine_streak] [--ped] [--ped-look k] [--nohud] [--car-look k] [--query 'action=0&x=1']
  * --car-look k puts the camera 3.2 m behind and above the k-th racer (0..7; the player is 7), looking at the driver.
  * --nohud hides the HUD and overlays (clean shots for the social preview).
+ * --size 1366x768 sets the viewport; --touch emulates a phone (touch events, touch controls).
  * --ped-look k puts the camera 3 m from the k-th nearest pedestrian (0 = nearest), looking at them.
  * --ped parks the player at rest on the road beside the next walking pedestrian (to look at the crowd up close).
  */
@@ -19,7 +20,9 @@ if (!track || !out) {
 }
 const url = opt('--url', 'http://127.0.0.1:5173');
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-gl=angle', '--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const size = opt('--size', '1280x720').split('x').map(Number) as [number, number];
+const touch = args.includes('--touch');
+const page = await browser.newPage({ viewport: { width: size[0], height: size[1] }, ...(touch ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}) });
 const errors: string[] = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));

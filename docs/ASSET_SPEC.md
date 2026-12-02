@@ -221,3 +221,34 @@ Rules for every prop:
 - **Drivers** are built in code, not in Blender, because the player's driver is animated (arms on the handlebar, the punch and kick poses): `apps/game/src/vehicle/driver.ts`. The three characters on the people sheet (docs/CITY_KIT_PROMPTS.md "E2") are `SIGNATURE_STYLES`: a flat cap and Breton-striped shirt; a ponytail, round sunglasses and a red jacket; a beard, a beanie with a pom-pom and a long scarf. Half the rival drivers are one of these (in a random skin tone and jacket colour), the other half are mixed from beret, cap, moustache and shirt colours. The player stays the red beret and striped shirt.
 - **Shopfronts**: each 7.2 m ground-floor bay draws its cell from a weighted list of 20 slots in the facade shader (`SHOP_SLOTS` in `apps/game/src/world/districtWorld.ts`): café 4, residential door 4, bakery 3, arcade 3, bistro 2, greengrocer 2, pharmacy 1, florist 1. A street therefore changes shop along a building, mostly ordinary ground floors with a few specialist shops, and the bake did not need to change.
 
+
+
+## 5. Cars (car spec v3, 2026-12-03)
+
+The tuk-tuk (section 2) and the toy racers (section 4) are retired: the game's cars are the nine garage cars and three patrol cars below, built by
+`tools/blender/build_cars.py` from the owner's reference sheets (`Cars models/`, patrol sheets in `Cars models/Blender images/Police `, with the trailing space).
+`tools/blender/extract_profiles.py` traces the clay six-view sheets into `tools/blender/car_profiles.json` (side and plan silhouettes, scaled to the real
+car's length, width and height); the body is a loft of cross-sections along that profile, the glasshouse is a second loft on the belt line, lamps, grilles,
+stripes and the patrol livery are projected onto the surface, wings and scoops are primitives.
+
+Ids: `chevelle`, `charger` (1970 Charger R/T), `eclipse`, `evo`, `supra`, `r34`, `daytona`, `offroad`, `ice` (Ice Charger) and the patrol cars `patrol_hatch`,
+`patrol_estate`, `patrol_suv`. File: `car_<id>.glb` (about 8,000-9,000 triangles, 220-290 kB).
+
+Axes: Blender front = -Y, +X = left, +Z = up, 1 unit = 1 m, origin on the ground at the middle of the wheelbase; glTF export (+Y up, front = +Z).
+
+Nodes (exact names, all children of `car`): `body`; `steer_pivot_L` / `steer_pivot_R` > `wheel_front_L` / `wheel_front_R`; `wheel_rear_L`, `wheel_rear_R`;
+`glove_L`, `glove_R` (punch / kick, hidden in the game until used); `turret` > `muzzle_gun` (the roof machine gun, yaws to its target);
+`launcher` > `muzzle_rocket` (the rocket pod); patrol cars also `siren_L`, `siren_R` (the two blue halves of the light bar, flashed in turn);
+markers `light_head`, `cam_hood`, `fx_exhaust_L/R`, `fx_smoke_L/R`.
+
+Materials: `mat_body` (paint, tinted at runtime), `mat_accent` (stripes, the patrol band), `mat_trim` (plastics, tyres, rims, interior, weapons: vertex
+colours), `mat_chrome`, `mat_glass` (blended), `mat_light_head`, `mat_light_tail`, and on patrol cars `mat_siren_a` / `mat_siren_b`. Vertex colours are exported
+by name (`export_vertex_color="NAME"`, attribute `Col`): the glTF exporter otherwise writes a white default as COLOR_0 and puts the real colours in COLOR_1.
+
+No badges, logos or manufacturer lettering are modelled; the patrol cars carry the block lettering POLICE as geometry. The in-game names are generic
+(`CAR_NAMES` in `packages/shared/src/sim/cars.ts`).
+
+### 5.1 Mounted officer
+
+`tools/blender/build_mounted.py` > `assets/generated/police/mounted.glb`: nodes `mounted` > `body` (horse, saddle, rider), `head_bob` (neck and head),
+`leg_FL`, `leg_FR`, `leg_BL`, `leg_BR` (pivots at the shoulder and hip), `tail`, `arm_R` (the gun arm; the game raises it to aim). About 1,700 triangles, one material.

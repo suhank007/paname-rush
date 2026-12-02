@@ -1,6 +1,7 @@
 import { mod } from '../math';
 import { Centerline, makeSample, type CenterSample } from './centerline';
 import type { SurfaceType, TrackData } from './schema';
+import type { FreeGround } from '../world/ground';
 
 export interface Contact {
   nx: number;
@@ -33,6 +34,13 @@ export class Track {
   readonly closed: boolean;
   readonly checkpoints: readonly number[];
   readonly pickups: readonly PickupSpot[];
+  /**
+   * Set on a free-roam city: the car then drives on the world's own ground (heights, walls, bridges) and has no race line to follow, so
+   * progress, the corridor and the centreline grade are not used.
+   */
+  ground: FreeGround | null = null;
+  /** With `ground`: this track is also a race route, so progress along it is still measured (a free-roam map has no route: false). */
+  routeRace = false;
 
   private readonly segs: Float64Array; // x1,z1,x2,z2 per wall segment
   private readonly circles: Float64Array; // x,z,r per obstacle
@@ -132,6 +140,8 @@ export class Track {
     const cx1 = Math.floor((x + r) / CELL);
     const cz0 = Math.floor((z - r) / CELL);
     const cz1 = Math.floor((z + r) / CELL);
+    // a free-roam city has its own walls (buildings, quays); the stub loop's rings must never block it
+    if (this.ground) return this.ground.queryCircle(x, z, r, out);
     let best = 0;
     for (let cx = cx0; cx <= cx1; cx++) {
       for (let cz = cz0; cz <= cz1; cz++) {

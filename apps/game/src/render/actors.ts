@@ -3,6 +3,7 @@ import { makeSample, type Systems, type Track, type VehicleState } from '@paname
 import type { Quality } from '../core/config';
 import { mergeParts } from '../world/merge';
 import type { PedId, PedKit } from '../world/props';
+import { Particles } from './particles';
 
 const PED_TINTS = [0xffd0d0, 0xd0e4ff, 0xfff1b8, 0xd7f2c8, 0xf3d0ff, 0xffe0c0, 0xcfd8dc, 0xffb8a8];
 /** Character models drawn on each quality level: each is one more draw call, so phones get four with clearly different shapes. */
@@ -10,6 +11,7 @@ const PED_HIGH: PedId[] = ['businessman', 'grandma', 'tourist', 'jogger', 'stude
 const PED_LOW: PedId[] = ['businessman', 'grandma', 'jogger', 'child'];
 const WHITE = new THREE.Color(0xffffff);
 const MAX_BOLTS = 24;
+const MAX_TRACERS = 64;
 const MAX_ROCKETS = 6;
 const MAX_STARS = 60;
 const MAX_BOOMS = 6;
@@ -35,6 +37,14 @@ export class Actors {
   private readonly pedCap: number;
   private readonly bolts: THREE.InstancedMesh;
   private readonly rockets: THREE.InstancedMesh;
+  private readonly copRockets: THREE.InstancedMesh;
+  private readonly rivalRockets: THREE.InstancedMesh;
+  /** Smoke, fire, sparks, stars and debris of the weapons. */
+  readonly fx: Particles;
+  private frameNo = 0;
+  /** Machine-gun tracers (the player's, warm yellow) and the police's (orange-red): thin streaks along the bullet's flight. */
+  private readonly tracers: THREE.InstancedMesh;
+  private readonly copTracers: THREE.InstancedMesh;
   private readonly crates: THREE.InstancedMesh;
   private readonly booms: THREE.InstancedMesh;
   private readonly sirens: THREE.InstancedMesh;
@@ -85,17 +95,45 @@ export class Actors {
     this.bolts.count = 0;
     this.group.add(this.bolts);
 
-    const rocketGeo = own(
-      mergeParts([
-        { geo: new THREE.CylinderGeometry(0.13, 0.13, 0.7, 8), color: 0xd9262f, at: [0, 0, 0], rot: [Math.PI / 2, 0, 0] },
-        { geo: new THREE.ConeGeometry(0.13, 0.28, 8), color: 0xfff1c9, at: [0, 0, 0.49], rot: [Math.PI / 2, 0, 0] },
-        { geo: new THREE.SphereGeometry(0.16, 6, 4), color: 0xffa31a, at: [0, 0, -0.45] },
-      ]),
-    );
-    this.rockets = new THREE.InstancedMesh(rocketGeo, own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, emissive: 0xff7a1a, emissiveIntensity: 0.6 })), MAX_ROCKETS);
+    const tracerGeo = own(new THREE.BoxGeometry(0.06, 0.06, 2.2));
+    this.tracers = new THREE.InstancedMesh(tracerGeo, own(new THREE.MeshBasicMaterial({ color: 0xffe27a })), MAX_TRACERS);
+    this.tracers.frustumCulled = false;
+    this.tracers.count = 0;
+    this.group.add(this.tracers);
+    this.copTracers = new THREE.InstancedMesh(tracerGeo, own(new THREE.MeshBasicMaterial({ color: 0xff5a2e })), MAX_TRACERS);
+    this.copTracers.frustumCulled = false;
+    this.copTracers.count = 0;
+    this.group.add(this.copTracers);
+
+    // cartoon rockets: a fat body, a bright nose, three fins, a star on each side and a glowing tail (orange: the player's; blue: the police's)
+    const rocketGeo = (body: number, nose: number, ring: number): THREE.BufferGeometry =>
+      own(
+        mergeParts([
+          { geo: new THREE.CylinderGeometry(0.17, 0.17, 0.78, 10), color: body, at: [0, 0, 0], rot: [Math.PI / 2, 0, 0] },
+          { geo: new THREE.ConeGeometry(0.17, 0.34, 10), color: nose, at: [0, 0, 0.56], rot: [Math.PI / 2, 0, 0] },
+          { geo: new THREE.CylinderGeometry(0.175, 0.175, 0.1, 10), color: ring, at: [0, 0, 0.16], rot: [Math.PI / 2, 0, 0] },
+          { geo: new THREE.CylinderGeometry(0.075, 0.075, 0.02, 5), color: 0xffd23a, at: [0.17, 0, -0.1], rot: [0, 0, Math.PI / 2] },
+          { geo: new THREE.CylinderGeometry(0.075, 0.075, 0.02, 5), color: 0xffd23a, at: [-0.17, 0, -0.1], rot: [0, 0, Math.PI / 2] },
+          { geo: new THREE.BoxGeometry(0.46, 0.04, 0.2), color: nose, at: [0, 0, -0.34] },
+          { geo: new THREE.BoxGeometry(0.04, 0.46, 0.2), color: nose, at: [0, 0, -0.34] },
+          { geo: new THREE.SphereGeometry(0.15, 6, 4), color: 0xffa31a, at: [0, 0, -0.5] },
+        ]),
+      );
+    const rocketMat = (): THREE.MeshStandardMaterial => own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, emissive: 0xff7a1a, emissiveIntensity: 0.55 }));
+    this.rockets = new THREE.InstancedMesh(rocketGeo(0xe8742a, 0xfff0c8, 0xffffff), rocketMat(), MAX_ROCKETS);
     this.rockets.frustumCulled = false;
     this.rockets.count = 0;
     this.group.add(this.rockets);
+    this.copRockets = new THREE.InstancedMesh(rocketGeo(0x2a52d6, 0x2a52d6, 0xffffff), rocketMat(), MAX_ROCKETS);
+    this.copRockets.frustumCulled = false;
+    this.copRockets.count = 0;
+    this.group.add(this.copRockets);
+    this.rivalRockets = new THREE.InstancedMesh(rocketGeo(0x2aa84a, 0xffd23a, 0xffffff), rocketMat(), MAX_ROCKETS);
+    this.rivalRockets.frustumCulled = false;
+    this.rivalRockets.count = 0;
+    this.group.add(this.rivalRockets);
+    this.fx = new Particles(lo);
+    this.group.add(this.fx.group);
 
     this.crates = new THREE.InstancedMesh(
       own(new THREE.BoxGeometry(0.9, 0.9, 0.9)),
@@ -109,7 +147,7 @@ export class Actors {
     // firework burst: an expanding additive sphere
     this.booms = new THREE.InstancedMesh(
       own(new THREE.SphereGeometry(1, 10, 8)),
-      own(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false })),
+      own(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false })),
       MAX_BOOMS,
     );
     this.booms.frustumCulled = false;
@@ -174,6 +212,7 @@ export class Actors {
     for (const m of this.peds) m.count = 0;
     this.crates.count = this.crateCount;
     this.burst.length = 0;
+    this.fx.clear();
   }
 
   /** A firework burst at a world position (from a `boom` event). */
@@ -193,10 +232,12 @@ export class Actors {
     }
     if (this.burst.length >= MAX_BOOMS) this.burst.shift();
     this.burst.push({ x, y, z, age: 0 });
+    this.fx.explosion(x, y, z);
   }
 
   /** `lift` is the road offset above the centreline (0.14 in districts). */
   update(sys: Systems, timeS: number, dt: number, lift: number, cars: readonly VehicleState[], playerY: number): void {
+    this.fx.update(dt);
     const track = this.track;
     if (!track) return;
     const cl = track.centerline;
@@ -253,20 +294,45 @@ export class Actors {
     // projectiles
     let nb = 0;
     let nr = 0;
+    let nt = 0;
+    let nc = 0;
+    let ncr = 0;
+    let nrr = 0;
+    this.frameNo++;
     for (const b of sys.projectiles) {
-      const y = playerY + 1.1;
+      const y = playerY + (b.kind === 'bullet' || b.kind === 'copBullet' ? 0.95 : 1.2);
       e.set(0, Math.atan2(b.vx, b.vz), 0);
       q.setFromEuler(e);
       p.set(b.x, y, b.z);
       m.compose(p, q, s.set(1, 1, 1));
       if (b.kind === 'blaster') {
         if (nb < MAX_BOLTS) this.bolts.setMatrixAt(nb++, m);
-      } else if (nr < MAX_ROCKETS) this.rockets.setMatrixAt(nr++, m);
+      } else if (b.kind === 'bullet') {
+        if (nt < MAX_TRACERS) this.tracers.setMatrixAt(nt++, m);
+      } else if (b.kind === 'copBullet') {
+        if (nc < MAX_TRACERS) this.copTracers.setMatrixAt(nc++, m);
+      } else if (b.kind === 'copRocket') {
+        if (b.rival) {
+          if (nrr < MAX_ROCKETS) this.rivalRockets.setMatrixAt(nrr++, m);
+        } else if (ncr < MAX_ROCKETS) this.copRockets.setMatrixAt(ncr++, m);
+        this.fx.trail(b.x, y, b.z, b.vx, b.vz, b.rival ? 'rival' : 'police', this.frameNo);
+      } else if (nr < MAX_ROCKETS) {
+        this.rockets.setMatrixAt(nr++, m);
+        this.fx.trail(b.x, y, b.z, b.vx, b.vz, 'player', this.frameNo);
+      }
     }
     this.bolts.count = nb;
     this.rockets.count = nr;
+    this.copRockets.count = ncr;
+    this.copRockets.instanceMatrix.needsUpdate = true;
+    this.rivalRockets.count = nrr;
+    this.rivalRockets.instanceMatrix.needsUpdate = true;
+    this.tracers.count = nt;
+    this.copTracers.count = nc;
     this.bolts.instanceMatrix.needsUpdate = true;
     this.rockets.instanceMatrix.needsUpdate = true;
+    this.tracers.instanceMatrix.needsUpdate = true;
+    this.copTracers.instanceMatrix.needsUpdate = true;
 
     // crates
     for (let i = 0; i < this.crateCount; i++) {

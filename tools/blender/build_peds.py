@@ -1,5 +1,5 @@
 """
-Builds the eight Paris pedestrians for Paname Rush in Blender (headless) from the reference sheet
+Builds the eight Paris pedestrians (and three street-life figures: a police officer standing and whistling, a scooter rider) for Paname Rush in Blender (headless) from the reference sheet
 assets/incoming/higgsfield/concept/people_pedestrians.png (see docs/CITY_KIT_PROMPTS.md "E1"):
   ped_businessman, ped_grandma, ped_tourist, ped_jogger, ped_student, ped_artist, ped_waiter, ped_child
 One small vertex-coloured mesh each, no materials or textures, frozen in a walking pose (the game bobs them along the pavement
@@ -69,7 +69,7 @@ def head(p, z, r, hair, hair_style="short", face=True, skin=SKIN):
 
 
 def person(p, scale=1.0, shirt="#3a5f9e", trousers="#2f3a4f", shoes=SHOE, hair="#4a3426", hair_style="short", skin=SKIN,
-           stride=0.22, arm_swing=0.25, torso_len=0.56, garment_to=None, garment=None, short_legs=False, hood=None, face=True):
+           stride=0.22, arm_swing=0.25, torso_len=0.56, garment_to=None, garment=None, short_legs=False, hood=None, face=True, arm_pose=None):
     """Shared body: legs, torso (optionally with a longer coat or smock), arms with hands, neck and head. Returns anchor points."""
     s = scale
     hip = 0.86 * s
@@ -94,7 +94,8 @@ def person(p, scale=1.0, shirt="#3a5f9e", trousers="#2f3a4f", shoes=SHOE, hair="
         p.lathe([(0.23 * s, hip + 0.12 * s), (0.3 * s, garment_to + 0.15 * s), (0.33 * s, garment_to)], 8, c, sxy=(1.0, 0.8))
     # arms
     hands = []
-    for side, sw in ((1, -arm_swing), (-1, arm_swing)):
+    swings = arm_pose if arm_pose is not None else (-arm_swing, arm_swing)  # (side +1, side -1); forward is positive
+    for side, sw in ((1, swings[0]), (-1, swings[1])):
         x = side * 0.295 * s
         hand = limb(p, x, 0.0, shoulder - 0.04 * s, 0.52 * s, 0.11 * s, 0.12 * s, shirt, sw)
         p.box(hand[0], hand[1], hand[2] - 0.02 * s, 0.09 * s, 0.09 * s, 0.09 * s, skin)
@@ -211,7 +212,56 @@ def child():
     return p.to_object(smooth_angle=45)
 
 
-BUILDERS = [businessman, grandma, tourist, jogger, student, artist, waiter, child]
+NAVY = "#1f2f55"
+NAVY_DK = "#16213d"
+SKY = "#8fb4dc"
+
+
+def officer(whistle=False):
+    """A municipal police officer (agent de police): navy tunic and trousers, sky-blue collar, white belt, a navy kepi with a peak and a
+    silver badge. Two poses share the build: standing at ease, and `whistle` (one hand up, a whistle between the lips) for the moment
+    the player cuts the corner right beside them. No lettering, no real force's crest."""
+    p = Prop("officer_whistle" if whistle else "officer")
+    a = person(p, shirt=NAVY, trousers=NAVY_DK, shoes="#101216", hair="#3a2a20", hair_style="short", stride=0.06,
+               arm_swing=0.0, arm_pose=((2.35, -0.12) if whistle else (-0.1, -0.1)))
+    hz = a["head_z"]
+    hip = a["hip"]
+    p.box(0, -0.165, a["shoulder"] - 0.05, 0.2, 0.02, 0.09, SKY)                      # open shirt collar
+    p.box(0, -0.172, hip + 0.04, 0.5, 0.06, 0.07, WHITE)                              # white belt
+    p.box(0, -0.2, hip + 0.04, 0.07, 0.02, 0.06, "#c9ccd2")                           # buckle
+    p.box(0, -0.178, hip + 0.38, 0.1, 0.015, 0.1, "#c9ccd2")                          # chest badge
+    p.lathe([(0.2, hz + 0.1), (0.215, hz + 0.14), (0.2, hz + 0.21), (0.12, hz + 0.27), (0.0, hz + 0.285)], 10, NAVY)  # kepi crown
+    p.lathe([(0.2, hz + 0.1), (0.2, hz + 0.145)], 10, WHITE)                          # white hat band
+    p.box(0, -0.235, hz + 0.115, 0.3, 0.13, 0.025, "#101216", tilt=-0.15)             # peak
+    p.box(0, -0.205, hz + 0.18, 0.05, 0.02, 0.05, "#d9dde3")                          # cap badge
+    if whistle:
+        p.box(0, -0.2, hz - 0.075, 0.075, 0.06, 0.04, "#d9dde3")                      # the whistle
+        p.tube([(0.0, -0.18, hz - 0.08), (-0.05, -0.13, hz - 0.3), (-0.08, -0.17, hip + 0.35)], 0.008, "#d9dde3", sides=3)
+    return p.to_object(smooth_angle=45)
+
+
+def officer_whistle():
+    return officer(True)
+
+
+def scooter():
+    """A rider standing on an electric kick scooter (trottinette), the Paris pavement classic: orange hoodie, jeans, white trainers,
+    both hands on the bars. Built to be ridden along a path, so the pose is frozen and slightly leaning forward."""
+    p = Prop("scooter")
+    a = person(p, shirt="#e0692f", trousers="#2c3a56", shoes=SNEAKER, hair="#2a1d16", hair_style="short", stride=0.0,
+               arm_swing=0.0, arm_pose=(0.95, 0.95))
+    teal = "#2f9c93"
+    p.box(0, 0.0, 0.07, 0.24, 0.9, 0.05, teal)                                        # deck
+    p.box(0, 0.5, 0.1, 0.2, 0.16, 0.04, "#2a2d34", tilt=0.25)                         # rear mudguard
+    p.box(0, -0.48, 0.58, 0.05, 0.05, 1.04, "#8a949e", tilt=0.1)                      # stem
+    p.box(0, -0.54, 1.1, 0.5, 0.04, 0.04, "#2a2d34")                                  # handlebar
+    p.box(0, -0.545, 1.14, 0.06, 0.04, 0.04, "#fff3c4")                               # headlight
+    for y in (-0.52, 0.5):
+        p.blob(0, y, 0.1, 0.035, 0.1, 0.1, 6, 3, "#1d2026")                           # wheels
+    return p.to_object(smooth_angle=45)
+
+
+BUILDERS = [businessman, grandma, tourist, jogger, student, artist, waiter, child, officer, officer_whistle, scooter]
 
 for build in BUILDERS:
     bpy.ops.wm.read_factory_settings(use_empty=True)

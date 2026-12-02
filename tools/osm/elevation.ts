@@ -44,7 +44,7 @@ async function getJson(url: string, tries = 5): Promise<unknown> {
   let lastErr = '';
   for (let k = 0; k < tries; k++) {
     try {
-      const res = await fetch(url, { headers: { 'User-Agent': 'paname-rush-bake/0.1 (open-source browser game build tool)' } });
+      const res = await fetch(url, { headers: { 'User-Agent': 'paname-rush-bake/0.1 (open-source browser game build tool)' }, signal: AbortSignal.timeout(30_000) });
       if (res.ok) return await res.json();
       lastErr = `HTTP ${res.status}`;
       if (res.status !== 429 && res.status < 500) break;

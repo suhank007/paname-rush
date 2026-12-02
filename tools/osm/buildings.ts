@@ -63,7 +63,7 @@ interface Info {
   zinc: RGB;
 }
 
-function describe(tags: Record<string, string>, area: number, rng: Rng, hasHoles: boolean): Info {
+function describe(tags: Record<string, string>, area: number, rng: Rng, hasHoles: boolean, mansardMaxArea = 1800, mansardMinHeight = 15): Info {
   let total = parseFloat((tags['height'] ?? '').replace(',', '.'));
   let levels = parseFloat(tags['building:levels'] ?? '');
   if (!Number.isFinite(total) || total <= 0) {
@@ -76,8 +76,8 @@ function describe(tags: Record<string, string>, area: number, rng: Rng, hasHoles
   total = Math.min(Math.max(total, 3), 70);
   const kind = tags['building'] ?? 'yes';
   const commercial = ['commercial', 'retail', 'office', 'industrial', 'warehouse', 'garage', 'garages', 'service', 'kiosk', 'shed', 'hut'].includes(kind);
-  const haussmann = !commercial && !hasHoles && levels >= 5 && area >= 60 && area <= 1800 && total >= 15;
-  const wallH = haussmann ? Math.max(total - MANSARD_H, 12) : total;
+  const haussmann = !commercial && !hasHoles && levels >= (mansardMinHeight >= 15 ? 5 : 3) && area >= 60 && area <= mansardMaxArea && total >= mansardMinHeight;
+  const wallH = haussmann ? Math.max(total - MANSARD_H, Math.min(12, mansardMinHeight * 0.8)) : total;
   const palette = haussmann || kind === 'apartments' || kind === 'residential' || kind === 'house' || kind === 'yes' ? TINT_HAUSSMANN : TINT_PLAIN;
   return { wallH, levels, haussmann, tint: rng.pick(palette), zinc: rng.pick(ZINC) };
 }
@@ -178,12 +178,46 @@ function addWalls(wb: WorldBuilder, ring: Pt[], hole: boolean, h: number, tint: 
  * Extrudes every footprint near the route into Haussmann-style masses (cream walls with window tiles, zinc mansard
  * roofs or flat roofs), clipped so nothing intrudes into the playable corridor.
  */
+/** Options for the whole-city bake. The district bake passes none, so its output does not change. */
+export interface BuildOptions {
+  /** Courtyards smaller than this share of the footprint are filled in, so a city block gets a mansard like a single building (default: keep them). */
+  solidCourtyards?: number;
+  /** Largest footprint that still gets a mansard (default 1800 m2). */
+  mansardMaxArea?: number;
+  /** Lowest building that still gets a mansard (default 15 m). */
+  mansardMinHeight?: number;
+  /** Brick chimneys on mansard roofs. */
+  chimneys?: boolean;
+  /** Narrow or irregular footprints retry the mansard with a smaller inset (a steeper roof) instead of falling back to a flat one. */
+  softInset?: boolean;
+}
+
+const BRICK: RGB = [188, 96, 66];
+const BRICK_DK: RGB = [128, 70, 52];
+const CAP: RGB = [78, 74, 72];
+
+/** A square brick chimney with a dark cap: four walls and a top (the bottom is never seen). */
+function chimney(wb: WorldBuilder, acc: ReturnType<WorldBuilder['acc']>, x: number, y: number, z: number, h: number): number {
+  const r = 0.45;
+  const c: Array<[number, number]> = [[-r, -r], [r, -r], [r, r], [-r, r]];
+  for (let i = 0; i < 4; i++) {
+    const a = c[i]!;
+    const b = c[(i + 1) % 4]!;
+    const nx = (a[1] + b[1]) / 2;
+    const nz = -(a[0] + b[0]) / 2;
+    wb.quad(acc, [[x + a[0], y, z + a[1]], [x + b[0], y, z + b[1]], [x + b[0], y + h, z + b[1]], [x + a[0], y + h, z + a[1]]], null, i % 2 ? BRICK_DK : BRICK, [nz * -1, 0, nx * -1]);
+  }
+  wb.quad(acc, [[x - r - 0.08, y + h, z - r - 0.08], [x + r + 0.08, y + h, z - r - 0.08], [x + r + 0.08, y + h + 0.12, z + r + 0.08], [x - r - 0.08, y + h + 0.12, z + r + 0.08]], null, CAP, [0, 1, 0]);
+  return 10;
+}
+
 export function buildBuildings(
   polys: Poly[],
   route: RouteIndex,
   spots: LandmarkSpot[],
   wb: WorldBuilder,
   maxDistance: number,
+  opts: BuildOptions = {},
 ): { stats: BuildingStats; landmarks: Map<string, LandmarkFootprint> } {
   const stats: BuildingStats = { total: 0, built: 0, clipped: 0, dropped: 0, mansard: 0, flat: 0, triangles: 0 };
   const landmarks = new Map<string, LandmarkFootprint>();
@@ -248,13 +282,20 @@ export function buildBuildings(
     }
 
     const rng = new Rng(hashSeed(`b${poly.id}`));
+    if (opts.solidCourtyards !== undefined) {
+      pieces = pieces.map((pc) => {
+        const outerArea = ringArea(pc.outer);
+        const holesArea = pc.holes.reduce((a, h) => a + Math.abs(ringArea(h)), 0);
+        return holesArea < opts.solidCourtyards! * outerArea ? { ...pc, holes: [] } : pc;
+      });
+    }
     for (const piece of pieces) {
       const area = ringArea(piece.outer) + piece.holes.reduce((a, h) => a + ringArea(h), 0);
       if (area < 14 || piece.outer.length < 3) {
         stats.dropped++;
         continue;
       }
-      const info = describe(poly.tags, area, rng, piece.holes.length > 0);
+      const info = describe(poly.tags, area, rng, piece.holes.length > 0, opts.mansardMaxArea, opts.mansardMinHeight);
       // a building stands on the lowest ground under its footprint; the higher side sinks into the slope
       wb.yBase = wb.terrain ? Math.min(...piece.outer.map(([x, z]) => wb.terrain!(x, z))) : 0;
       const variant = rng.int(0, FACADE_VARIANTS);
@@ -264,7 +305,8 @@ export function buildBuildings(
       const cx = piece.outer[0]![0];
       const cz = piece.outer[0]![1];
       const roofAcc = wb.acc('roof', cx, cz);
-      const inset = info.haussmann ? insetRing(piece.outer, MANSARD_INSET) : null;
+      let inset = info.haussmann ? insetRing(piece.outer, MANSARD_INSET) : null;
+      if (!inset && info.haussmann && opts.softInset) for (const d of [1.7, 1.1, 0.6]) inset ??= insetRing(piece.outer, d);
       if (inset) {
         // sloped zinc band from the wall top to the inset ring, then a flat cap
         const bandColor: RGB = [info.zinc[0] * 0.85, info.zinc[1] * 0.85, info.zinc[2] * 0.85];
@@ -293,6 +335,16 @@ export function buildBuildings(
         }
         wb.polygon(roofAcc, inset, [], info.wallH + MANSARD_H, info.zinc);
         tris += 2 * n + (inset.length - 2);
+        if (opts.chimneys) {
+          // one or two chimneys, set well in from the edge of the cap
+          const gx = inset.reduce((a, q) => a + q[0], 0) / inset.length;
+          const gz = inset.reduce((a, q) => a + q[1], 0) / inset.length;
+          const count = 1 + rng.int(0, 2);
+          for (let k = 0; k < count; k++) {
+            const q = inset[(k * Math.max(1, Math.floor(inset.length / (count + 1))) + 1) % inset.length]!;
+            tris += chimney(wb, roofAcc, q[0] + (gx - q[0]) * 0.18, info.wallH + MANSARD_H, q[1] + (gz - q[1]) * 0.18, 1.5 + rng.next() * 0.9);
+          }
+        }
         stats.mansard++;
       } else {
         wb.polygon(roofAcc, piece.outer, piece.holes, info.wallH, FLAT_ROOF);

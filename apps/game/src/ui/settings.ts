@@ -7,6 +7,8 @@ export interface SettingsHooks {
   /** Touch mode or reduce-motion changed. */
   onInput(): void;
   onClose(): void;
+  /** Opens the controls guide (the key list lives there, built from the real bindings). */
+  onControls(): void;
 }
 
 const CSS = `
@@ -21,11 +23,10 @@ const CSS = `
 #settings .note { font-size: 12px; opacity: .65; min-height: 1.2em; }
 `;
 
-/** Volume sliders, graphics and touch options, and a controls cheat-sheet whose key labels follow the keyboard layout (AZERTY). */
+/** Volume sliders, graphics and touch options, and a way into the controls guide. */
 export class SettingsPanel {
   private readonly root: HTMLElement;
   private open = false;
-  private keys = 'W A S D';
 
   constructor(private readonly hooks: SettingsHooks) {
     const style = document.createElement('style');
@@ -43,12 +44,6 @@ export class SettingsPanel {
         this.close();
       }
     });
-    // Chrome reports what the physical W/A/S/D keys print on this layout (Z/Q/S/D on a French keyboard)
-    const kb = (navigator as unknown as { keyboard?: { getLayoutMap(): Promise<Map<string, string>> } }).keyboard;
-    void kb?.getLayoutMap().then((m) => {
-      this.keys = ['KeyW', 'KeyA', 'KeyS', 'KeyD'].map((c) => (m.get(c) ?? c.slice(3)).toUpperCase()).join(' ');
-      this.render();
-    }).catch(() => undefined);
   }
 
   get isOpen(): boolean {
@@ -146,7 +141,13 @@ export class SettingsPanel {
     hl.textContent = t('settings.controls');
     const hb = document.createElement('div');
     hb.className = 'help';
-    for (const line of [t('controls.keyboard', { keys: this.keys }), t('controls.pad'), t('controls.touch')]) {
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'chip';
+    open.textContent = t('guide.open');
+    open.addEventListener('click', () => this.hooks.onControls());
+    hb.appendChild(open);
+    for (const line of [t('controls.pad'), t('controls.touch')]) {
       const d = document.createElement('div');
       d.textContent = line;
       hb.appendChild(d);

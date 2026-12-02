@@ -167,10 +167,13 @@ export function carveTerrain(field: HeightField, route: RouteForCarving, ramp = 
           bi = i;
         }
       }
-      if (bi < 0 || route.deck[bi]) continue;
+      if (bi < 0) continue;
       const w = carveWeight(Math.sqrt(best), route.half[bi]!, ramp);
       if (w === 0) continue;
       const k = iz * nx + ix;
+      // on a bridge or in a tunnel the ground is left alone where it is BELOW the deck (the river), but ground ABOVE the road
+      // (a tunnel's roof, a bridge approach) is cut down to it, or it would bury the road and the car
+      if (route.deck[bi] && out[k]! <= route.y[bi]!) continue;
       out[k] = out[k]! + (route.y[bi]! - out[k]!) * w;
     }
   }

@@ -2,6 +2,7 @@
  * Copies game assets into apps/game/public. Prefers the user's files in assets/incoming/, falls back to generated placeholders.
  * Run: npm run assets:sync
  */
+import { gzipSync } from 'node:zlib';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,17 +11,6 @@ import { buildTestTrack } from '@paname/shared';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const pub = join(root, 'apps/game/public');
 
-const LIVERIES: Array<{ id: string; name: string; color: string }> = [
-  { id: 'default_cobalt', name: 'Starter Cobalt', color: '#2E5AAC' },
-  { id: 'haussmann_cream', name: 'Haussmann Cream', color: '#E9DFC6' },
-  { id: 'metro_green', name: 'Métro Green', color: '#1E6B48' },
-  { id: 'eiffel_bronze', name: 'Eiffel Bronze', color: '#7E5232' },
-  { id: 'night_neon', name: 'Night Neon', color: '#14122B' },
-  { id: 'tricolore', name: 'Tricolore', color: '#F4F4F4' },
-  { id: 'seine_blue', name: 'Seine Blue', color: '#3E86C7' },
-  { id: 'zinc_roof', name: 'Zinc Roof', color: '#7C8A97' },
-  { id: 'pigalle_red', name: 'Pigalle Red', color: '#B3202A' },
-];
 
 function ensure(dir: string): void {
   mkdirSync(dir, { recursive: true });
@@ -30,29 +20,9 @@ function firstExisting(paths: string[]): string | null {
   return paths.find((p) => existsSync(p)) ?? null;
 }
 
-// --- model ---
+// --- the tuk-tuk, its liveries and the toy racers are retired: the cars (below) replace them, so nothing of them ships ---
 ensure(join(pub, 'models'));
-const model = firstExisting([join(root, 'assets/incoming/blender/tuktuk.glb'), join(root, 'assets/generated/tuktuk/tuktuk.glb')]);
-if (model) {
-  copyFileSync(model, join(pub, 'models/tuktuk.glb'));
-  console.log(`model: ${model.replace(root + '/', '')}`);
-} else {
-  console.warn('model: none found, the game will use the code-built placeholder (run npm run assets:blender)');
-}
-
-// --- liveries ---
-ensure(join(pub, 'liveries'));
-const index: Array<{ id: string; name: string; file: string; color: string }> = [];
-for (const l of LIVERIES) {
-  const incoming = ['png', 'webp', 'jpg'].map((ext) => join(root, `assets/incoming/higgsfield/liveries/${l.id}.${ext}`));
-  const src = firstExisting([...incoming, join(root, `assets/placeholder/liveries/${l.id}.png`)]);
-  if (!src) continue;
-  const ext = src.slice(src.lastIndexOf('.'));
-  copyFileSync(src, join(pub, `liveries/${l.id}${ext}`));
-  index.push({ ...l, file: `liveries/${l.id}${ext}` });
-}
-writeFileSync(join(pub, 'liveries/index.json'), JSON.stringify(index, null, 2));
-console.log(`liveries: ${index.length} (${index.filter((i) => !i.file.endsWith('.png')).length} from assets/incoming)`);
+for (const old of ['models/tuktuk.glb', 'liveries', 'models/vehicles']) rmSync(join(pub, old), { recursive: true, force: true });
 
 // --- facade kit atlas (built from the generated reference sheets by `npm run assets:facade-kit`; the game falls back to a code-drawn atlas without it) ---
 const kitDir = join(root, 'assets/generated/facade_kit');
@@ -69,26 +39,26 @@ if (existsSync(join(kitDir, 'facade_kit.webp')) && existsSync(join(kitDir, 'faca
 // --- street props (Blender models built by tools/blender/build_props.py; the game falls back to code-built shapes without them) ---
 ensure(join(pub, 'models/props'));
 let propCount = 0;
-for (const id of ['morris', 'fountain', 'metro', 'lamp', 'tree', 'kiosk']) {
+for (const id of ['morris', 'fountain', 'metro', 'lamp', 'tree', 'kiosk', 'bouquiniste']) {
   const src = firstExisting([join(root, `assets/incoming/blender/prop_${id}.glb`), join(root, `assets/generated/props/prop_${id}.glb`)]);
   if (src) {
     copyFileSync(src, join(pub, `models/props/prop_${id}.glb`));
     propCount++;
   }
 }
-console.log(`props: ${propCount} of 6${propCount < 6 ? ' (run npm run assets:blender-props for the rest)' : ''}`);
+console.log(`props: ${propCount} of 7${propCount < 7 ? ' (run npm run assets:blender-props for the rest)' : ''}`);
 
 // --- pedestrians (Blender models built by tools/blender/build_peds.py; the game falls back to a code-built figure without them) ---
 ensure(join(pub, 'models/peds'));
 let pedCount = 0;
-for (const id of ['businessman', 'grandma', 'tourist', 'jogger', 'student', 'artist', 'waiter', 'child']) {
+for (const id of ['businessman', 'grandma', 'tourist', 'jogger', 'student', 'artist', 'waiter', 'child', 'officer', 'officer_whistle', 'scooter']) {
   const src = firstExisting([join(root, `assets/incoming/blender/ped_${id}.glb`), join(root, `assets/generated/peds/ped_${id}.glb`)]);
   if (src) {
     copyFileSync(src, join(pub, `models/peds/ped_${id}.glb`));
     pedCount++;
   }
 }
-console.log(`pedestrians: ${pedCount} of 8${pedCount < 8 ? ' (run npm run assets:blender-peds for the rest)' : ''}`);
+console.log(`pedestrians: ${pedCount} of 11${pedCount < 11 ? ' (run npm run assets:blender-peds for the rest)' : ''}`);
 
 // --- Draco decoder (served locally, no CDN) ---
 const dracoSrc = join(root, 'node_modules/three/examples/jsm/libs/draco/gltf');
@@ -103,22 +73,37 @@ if (existsSync(dracoSrc)) {
 rmSync(join(pub, 'districts'), { recursive: true, force: true });
 ensure(join(pub, 'districts/test'));
 writeFileSync(join(pub, 'districts/test/track.json'), JSON.stringify(buildTestTrack()));
-const tracks: Array<{ id: string; arrondissement: number; names: { en: string; fr: string } }> = [];
+const tracks: Array<{ id: string; arrondissement: number; names: { en: string; fr: string }; lengthM?: number }> = [];
 const derived = join(root, 'data/derived');
-if (existsSync(derived)) {
-  for (const id of readdirSync(derived).sort()) {
-    const dir = join(derived, id);
+// Paname World bakes (tools/world/bake-world.ts) are served the same way, under their own ids (world-<name>)
+const worlds = join(root, 'data/world');
+const sources: string[] = [];
+// the release leaves the hidden arrondissement tracks out (WITH_CLASSIC=0): the one stage is Paris, and 65 MB of them would not fit Vercel's 100 MB limit
+if (process.env['WITH_CLASSIC'] !== '0' && existsSync(derived)) for (const id of readdirSync(derived).sort()) sources.push(join(derived, id));
+// the deploy script builds with WITH_WORLD=0: an unfinished world map is never shipped to the live game
+// WORLD_IDS (comma list) restricts which bakes are copied; the release ships paris and its two routes, not the small dev map of the centre
+const onlyWorlds = process.env['WORLD_IDS']?.split(',').filter(Boolean);
+if (process.env['WITH_WORLD'] !== '0' && existsSync(worlds)) for (const id of readdirSync(worlds).sort()) if (!onlyWorlds || onlyWorlds.includes(id)) sources.push(join(worlds, id));
+{
+  for (const dir of sources) {
+    const id = dir.split('/').pop()!.startsWith('world') || dir.includes('/data/world/') ? `world-${dir.split('/').pop()}` : dir.split('/').pop()!;
     if (!existsSync(join(dir, 'track.json'))) continue;
     const dest = join(pub, 'districts', id);
     ensure(dest);
     copyFileSync(join(dir, 'track.json'), join(dest, 'track.json'));
     if (existsSync(join(dir, 'world.manifest.json'))) {
       copyFileSync(join(dir, 'world.manifest.json'), join(dest, 'world.manifest.json'));
-      cpSync(join(dir, 'chunks'), join(dest, 'chunks'), { recursive: true });
+      if (process.env['GZ_WORLD'] === '1') {
+        // the release: every chunk gzipped under its own name (the game unzips what starts with 1f 8b); 138 MB becomes about 54 MB
+        ensure(join(dest, 'chunks'));
+        for (const f of readdirSync(join(dir, 'chunks'))) writeFileSync(join(dest, 'chunks', f), gzipSync(readFileSync(join(dir, 'chunks', f)), { level: 9 }));
+      } else cpSync(join(dir, 'chunks'), join(dest, 'chunks'), { recursive: true });
       if (existsSync(join(dir, 'terrain.bin'))) copyFileSync(join(dir, 'terrain.bin'), join(dest, 'terrain.bin'));
+      // city maps also carry a scene file (boats on the river, more to come)
+      if (existsSync(join(dir, 'scene.json'))) copyFileSync(join(dir, 'scene.json'), join(dest, 'scene.json'));
     }
-    const t = JSON.parse(readFileSync(join(dir, 'track.json'), 'utf8')) as { arrondissement: number; name: string; names?: { en: string; fr: string } };
-    tracks.push({ id, arrondissement: t.arrondissement, names: t.names ?? { en: t.name, fr: t.name } });
+    const t = JSON.parse(readFileSync(join(dir, 'track.json'), 'utf8')) as { arrondissement: number; name: string; names?: { en: string; fr: string }; lengthM?: number };
+    tracks.push({ id, arrondissement: t.arrondissement, names: t.names ?? { en: t.name, fr: t.name }, lengthM: t.lengthM });
   }
 }
 tracks.sort((a, b) => a.arrondissement - b.arrondissement || a.id.localeCompare(b.id));
@@ -141,17 +126,26 @@ for (const dir of [join(root, 'assets/generated/landmarks'), join(root, 'assets/
 writeFileSync(join(pub, 'models/landmarks/index.json'), JSON.stringify(landmarkIds.sort()));
 console.log(`landmark models: ${landmarkIds.join(', ') || 'none (placeholders)'}`);
 
-// --- garage vehicles (vehicle spec v2); the tuk-tuk is separate. The owner's files in assets/incoming/blender override ---
-rmSync(join(pub, 'models/vehicles'), { recursive: true, force: true });
-ensure(join(pub, 'models/vehicles'));
-const vehicleIds: string[] = [];
-for (const dir of [join(root, 'assets/generated/vehicles'), join(root, 'assets/incoming/blender')]) {
+// --- the cars (car spec, docs/ASSET_SPEC.md section 5): nine garage cars and three patrol cars, plus the mounted officer ---
+rmSync(join(pub, 'models/cars'), { recursive: true, force: true });
+ensure(join(pub, 'models/cars'));
+const carIds: string[] = [];
+for (const dir of [join(root, 'assets/generated/cars'), join(root, 'assets/incoming/blender')]) {
   if (!existsSync(dir)) continue;
-  for (const f of readdirSync(dir).filter((n) => /^vehicle_[a-z0-9_]+\.glb$/.test(n))) {
-    copyFileSync(join(dir, f), join(pub, 'models/vehicles', f));
-    const id = f.slice(8, -4);
-    if (!vehicleIds.includes(id)) vehicleIds.push(id);
+  for (const f of readdirSync(dir).filter((n) => /^car_[a-z0-9_]+\.glb$/.test(n))) {
+    copyFileSync(join(dir, f), join(pub, 'models/cars', f));
+    const id = f.slice(4, -4);
+    if (!carIds.includes(id)) carIds.push(id);
   }
 }
-writeFileSync(join(pub, 'models/vehicles/index.json'), JSON.stringify(vehicleIds.sort()));
-console.log(`garage vehicles: ${vehicleIds.join(', ') || 'none'}`);
+writeFileSync(join(pub, 'models/cars/index.json'), JSON.stringify(carIds.sort()));
+console.log(`cars: ${carIds.join(', ') || 'none'}`);
+const mounted = firstExisting([join(root, 'assets/incoming/blender/mounted.glb'), join(root, 'assets/generated/police/mounted.glb')]);
+rmSync(join(pub, 'models/police'), { recursive: true, force: true });
+ensure(join(pub, 'models/police'));
+if (mounted) {
+  copyFileSync(mounted, join(pub, 'models/police/mounted.glb'));
+  console.log('mounted officer: yes');
+} else {
+  console.log('mounted officer: missing (run npm run assets:blender-mounted)');
+}

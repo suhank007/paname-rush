@@ -3,6 +3,8 @@ import type { Quality, TimeOfDay, Weather } from '../core/config';
 
 interface Preset {
   skyTop: number;
+  /** Optional middle stop of the sky gradient (the miniature city uses one so peach and blue never blend to grey). */
+  skyMid?: number;
   skyHorizon: number;
   fog: number;
   fogNear: number;
@@ -66,6 +68,62 @@ const PRESETS: Record<TimeOfDay, Preset> = {
   },
 };
 
+/**
+ * The look of the miniature city (Paname World maps): golden-hour light, soft peach haze, a pale sky with a warm horizon, a low sun
+ * that rakes across the zinc roofs and throws long shadows. The haze is thin so the city reads far away like a toy diorama; it still closes
+ * in before the last streamed chunk so nothing pops. Race routes keep the presets above.
+ */
+const WORLD_PRESETS: Record<TimeOfDay, Preset> = {
+  morning: {
+    skyTop: 0x4a86d8,
+    skyMid: 0xa9cdee,
+    skyHorizon: 0xf8dcb8,
+    fog: 0xf2d9bd,
+    fogNear: 170,
+    fogFar: 760,
+    hemiSky: 0xffe8cf,
+    hemiGround: 0x8e7a66,
+    hemiIntensity: 1.05,
+    sun: 0xffd49a,
+    sunIntensity: 3.3,
+    sunDir: [-0.62, 0.52, 0.42],
+    exposure: 1.06,
+    night: 0,
+  },
+  sunset: {
+    skyTop: 0x3f5aa6,
+    skyMid: 0xc790a8,
+    skyHorizon: 0xff9c6a,
+    fog: 0xf0a77e,
+    fogNear: 140,
+    fogFar: 700,
+    hemiSky: 0xffc9a6,
+    hemiGround: 0x5a4658,
+    hemiIntensity: 0.8,
+    sun: 0xff8a48,
+    sunIntensity: 2.8,
+    sunDir: [-0.9, 0.22, 0.3],
+    exposure: 1.04,
+    night: 0.22,
+  },
+  night: {
+    skyTop: 0x050b26,
+    skyMid: 0x101a44,
+    skyHorizon: 0x24336a,
+    fog: 0x141f45,
+    fogNear: 90,
+    fogFar: 520,
+    hemiSky: 0x4a62b4,
+    hemiGround: 0x1a1a26,
+    hemiIntensity: 0.6,
+    sun: 0x8aa0ff,
+    sunIntensity: 0.6,
+    sunDir: [0.3, 0.85, 0.2],
+    exposure: 1.18,
+    night: 1,
+  },
+};
+
 const SKY_VERT = /* glsl */ `
 varying vec3 vDir;
 void main() {
@@ -76,6 +134,8 @@ void main() {
 const SKY_FRAG = /* glsl */ `
 uniform vec3 uTop;
 uniform vec3 uHorizon;
+uniform vec3 uMid;
+uniform float uSrgb;
 uniform vec3 uSunDir;
 uniform vec3 uSunColor;
 uniform float uNight;
@@ -86,13 +146,15 @@ void main() {
   vec3 d = normalize(vDir);
   float h = clamp(d.y, 0.0, 1.0);
   float t = pow(h, 0.55);
-  vec3 col = mix(uHorizon, uTop, t);
+  vec3 col = t < 0.5 ? mix(uHorizon, uMid, t * 2.0) : mix(uMid, uTop, (t - 0.5) * 2.0);
   // sun disc and glow (hidden behind rain clouds)
   float sd = max(dot(d, uSunDir), 0.0);
   col += uSunColor * (pow(sd, 700.0) * 2.4 + pow(sd, 24.0) * 0.32 + pow(sd, 4.0) * 0.06) * (1.0 - uRain);
   // a few stars on a clear night
   float star = step(0.9965, hash(floor(d * 220.0))) * smoothstep(0.08, 0.45, d.y);
   col += vec3(star) * uNight * (1.0 - uRain) * 0.9;
+  // the miniature city's colours are authored as displayed colours, so they go back to sRGB like everything else on screen
+  if (uSrgb > 0.5) col = pow(max(col, vec3(0.0)), vec3(1.0 / 2.2));
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -126,6 +188,8 @@ export class Atmosphere {
       uniforms: {
         uTop: { value: new THREE.Color() },
         uHorizon: { value: new THREE.Color() },
+        uMid: { value: new THREE.Color() },
+        uSrgb: { value: 0 },
         uSunDir: { value: new THREE.Vector3(0, 1, 0) },
         uSunColor: { value: new THREE.Color() },
         uNight: { value: 0 },
@@ -181,6 +245,14 @@ export class Atmosphere {
     dome.geometry.dispose();
   }
 
+  private worldLook = false;
+
+  /** Switches between the race-route presets and the miniature-city look. */
+  setWorldLook(on: boolean): void {
+    this.worldLook = on;
+    this.apply(this.tod);
+  }
+
   /** Scales fog distances (dense districts hide their far chunks sooner, so the fog closes in with them). */
   setViewScale(k: number): void {
     this.viewScale = k;
@@ -190,7 +262,7 @@ export class Atmosphere {
   apply(tod: TimeOfDay, weather: Weather = this.weather): void {
     this.tod = tod;
     this.weather = weather;
-    const p = PRESETS[tod];
+    const p = (this.worldLook ? WORLD_PRESETS : PRESETS)[tod];
     const wet = weather === 'rain' ? 1 : 0;
     // rain: the whole palette drifts to a flat grey, the sun almost disappears and the fog closes in
     const grey = (hex: number, amount: number, dim: number): THREE.Color => {
@@ -199,7 +271,12 @@ export class Atmosphere {
       return c.lerp(new THREE.Color(l, l * 1.02, l * 1.06), amount * wet).multiplyScalar(1 - (1 - dim) * wet);
     };
     this.skyMat.uniforms['uTop']!.value = grey(p.skyTop, 0.7, 0.75);
-    this.skyMat.uniforms['uHorizon']!.value = grey(p.skyHorizon, 0.85, 0.82);
+    const horizon = grey(p.skyHorizon, 0.85, 0.82);
+    const top = grey(p.skyTop, 0.7, 0.75);
+    this.skyMat.uniforms['uHorizon']!.value = horizon;
+    // no explicit middle stop: halfway between the two, which is exactly the old straight gradient
+    this.skyMat.uniforms['uMid']!.value = p.skyMid !== undefined ? grey(p.skyMid, 0.8, 0.8) : horizon.clone().lerp(top, 0.5);
+    this.skyMat.uniforms['uSrgb']!.value = this.worldLook ? 1 : 0;
     this.skyMat.uniforms['uSunDir']!.value = new THREE.Vector3(...p.sunDir).normalize();
     this.skyMat.uniforms['uSunColor']!.value = new THREE.Color(p.sun);
     this.skyMat.uniforms['uNight']!.value = p.night;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Rng, type VehicleState } from '@paname/shared';
-import type { TukTukRig } from './tuktuk';
+import type { CarRig } from './car';
 import { softSpriteTexture } from '../world/textures';
 
 const DEFAULT_MAX = 180;
@@ -37,6 +37,8 @@ export class VehicleFx {
   private readonly maxLife: Float32Array;
   private readonly vel: Float32Array;
   private cursor = 0;
+  /** Seconds of forced rear-tyre smoke (a launch). */
+  private forceSmoke = 0;
   private readonly rng = new Rng(99);
   private readonly flames: THREE.Mesh[] = [];
   private readonly tmp = new THREE.Vector3();
@@ -44,7 +46,7 @@ export class VehicleFx {
   private readonly flameMatBoost = new THREE.MeshBasicMaterial({ color: 0xff8a1f, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
 
   constructor(
-    private readonly rig: TukTukRig,
+    private readonly rig: CarRig,
     maxParticles = DEFAULT_MAX,
   ) {
     this.MAX = maxParticles;
@@ -93,12 +95,18 @@ export class VehicleFx {
     this.life[i] = this.maxLife[i] = this.rng.range(0.6, 1.1);
   }
 
+  /** A burst of rear-tyre smoke for `seconds` (the Charger's launch). */
+  burst(seconds: number): void {
+    this.forceSmoke = seconds;
+  }
+
   update(v: VehicleState, dt: number): void {
     const sliding = Math.abs(v.slip) > 0.2 && v.u > 8;
-    if (sliding || v.drifting) {
+    this.forceSmoke = Math.max(0, this.forceSmoke - dt);
+    if (sliding || v.drifting || this.forceSmoke > 0) {
       for (const anchor of this.rig.smoke) {
         anchor.getWorldPosition(this.tmp);
-        const n = Math.random() < 0.7 ? 1 : 0;
+        const n = this.forceSmoke > 0 ? 2 : Math.random() < 0.7 ? 1 : 0;
         for (let k = 0; k < n; k++) {
           this.emit(this.tmp.x + this.rng.range(-0.2, 0.2), this.tmp.y + 0.1, this.tmp.z + this.rng.range(-0.2, 0.2), v.vx * 0.12 + this.rng.range(-0.6, 0.6), v.vz * 0.12 + this.rng.range(-0.6, 0.6), this.rng.range(0.9, 1.5));
         }

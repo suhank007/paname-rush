@@ -181,7 +181,32 @@ def build_kiosk():
     return p.to_object(smooth_angle=45)
 
 
-BUILDERS = [build_morris, build_fountain, build_metro, build_lamp, build_tree, build_kiosk]
+def build_bouquiniste():
+    """A riverside bookseller's box (bouquiniste): the long dark-green box on the quai parapet with its lid propped up behind,
+    rows of books in a tray and a plain cream signboard (no lettering). The back is on +Y, the front, towards the pavement, on -Y."""
+    p = Prop("bouquiniste")
+    rng = random.Random(11)
+    p.box(0, 0.0, 0.28, 2.0, 0.78, 0.56, GREEN)                                        # the box
+    p.box(0, 0.0, 0.575, 1.94, 0.72, 0.03, "#3a3326")                                  # tray bed
+    p.box(0, -0.4, 0.5, 2.04, 0.04, 0.1, GREEN_DK)                                     # front trim
+    p.box(0, 0.6, 1.2, 2.04, 0.05, 1.05, GREEN_LT, tilt=-0.28)                         # the lid, propped open behind
+    p.box(0, 0.5, 1.22, 1.86, 0.02, 0.9, GREEN_DK, tilt=-0.28)                         # inside of the lid
+    p.box(0, -0.425, 0.68, 1.7, 0.03, 0.14, CREAM)                                     # signboard, left blank
+    for x in (-0.85, 0.85):
+        p.box(x, 0.1, 0.18, 0.1, 0.5, 0.36, "#6b4a32")                                 # legs
+    tones = ["#a83a32", "#2f4f8a", "#e1c47a", "#4a6b4a", "#7a3f6b", "#d9d1bd", "#c9772e", "#2b2f3a"]
+    for row, (y, tilt) in enumerate(((-0.12, 0.0), (0.2, 0.0))):
+        x = -0.88
+        while x < 0.9:
+            w = 0.07 + rng.random() * 0.06
+            h = 0.2 + rng.random() * 0.12
+            p.box(x + w / 2, y, 0.59 + h / 2, w, 0.2, h, tones[rng.randrange(len(tones))])
+            x += w + 0.012
+    p.box(0.55, -0.31, 0.66, 0.4, 0.2, 0.04, "#d9d1bd", tilt=0.5)                      # a book laid open on the lip
+    return p.to_object(smooth_angle=45)
+
+
+BUILDERS = [build_morris, build_fountain, build_metro, build_lamp, build_tree, build_kiosk, build_bouquiniste]
 
 
 # ------------------------------------------------------------------------------------------------ export and preview

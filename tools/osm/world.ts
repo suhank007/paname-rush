@@ -1,6 +1,6 @@
 import earcut from 'earcut';
 import polygonClipping from 'polygon-clipping';
-import { encodeChunk, type ChunkData, type ChunkMesh, type ChunkMeshKind } from '@paname/shared';
+import { DECK_STRIDE, encodeChunk, type ChunkData, type ChunkMesh, type ChunkMeshKind } from '@paname/shared';
 import type { Pt } from './geo';
 
 export const CHUNK = 160;
@@ -19,6 +19,9 @@ interface ChunkAcc {
   roof: Acc;
   ground: Acc;
   water: Acc;
+  /** Free-roam collision, absolute metres: x1,z1,x2,z2 per wall; x1,z1,x2,z2,width,y1,y2 per bridge deck. */
+  walls: number[];
+  decks: number[];
 }
 
 const newAcc = (): Acc => ({ pos: [], uv: [], col: [], idx: [] });
@@ -41,7 +44,7 @@ export class WorldBuilder {
     const k = `${cx}_${cz}`;
     let c = this.chunks.get(k);
     if (!c) {
-      c = { cx, cz, facade: newAcc(), roof: newAcc(), ground: newAcc(), water: newAcc() };
+      c = { cx, cz, facade: newAcc(), roof: newAcc(), ground: newAcc(), water: newAcc(), walls: [], decks: [] };
       this.chunks.set(k, c);
     }
     return c;
@@ -49,6 +52,16 @@ export class WorldBuilder {
 
   acc(kind: ChunkMeshKind, x: number, z: number): Acc {
     return this.chunkFor(x, z)[kind];
+  }
+
+  /** A wall segment a car cannot cross (free-roam collision); it lives in the chunk that holds its middle. */
+  wall(x1: number, z1: number, x2: number, z2: number): void {
+    this.chunkFor((x1 + x2) / 2, (z1 + z2) / 2).walls.push(x1, z1, x2, z2);
+  }
+
+  /** A bridge deck piece (a strip of `width` m along p -> q) with its surface height at each end; cars drive on it over the river. */
+  deck(x1: number, z1: number, x2: number, z2: number, width: number, y1: number, y2: number): void {
+    this.chunkFor((x1 + x2) / 2, (z1 + z2) / 2).decks.push(x1, z1, x2, z2, width, y1, y2);
   }
 
   vertex(a: Acc, x: number, y: number, z: number, c: RGB, u = 0, v = 0): number {
@@ -187,7 +200,24 @@ export class WorldBuilder {
           indices: Uint32Array.from(a.idx),
         });
       }
-      if (meshes.length) out.push({ cx: c.cx, cz: c.cz, x, z, data: { meshes } });
+      if (c.walls.length || c.decks.length) {
+        const walls = new Float32Array(c.walls.length);
+        for (let i = 0; i < walls.length; i += 2) {
+          walls[i] = c.walls[i]! - x;
+          walls[i + 1] = c.walls[i + 1]! - z;
+        }
+        const decks = new Float32Array(c.decks.length);
+        for (let i = 0; i < decks.length; i += DECK_STRIDE) {
+          decks[i] = c.decks[i]! - x;
+          decks[i + 1] = c.decks[i + 1]! - z;
+          decks[i + 2] = c.decks[i + 2]! - x;
+          decks[i + 3] = c.decks[i + 3]! - z;
+          decks[i + 4] = c.decks[i + 4]!;
+          decks[i + 5] = c.decks[i + 5]!;
+          decks[i + 6] = c.decks[i + 6]!;
+        }
+        out.push({ cx: c.cx, cz: c.cz, x, z, data: { meshes, collision: { walls, decks } } });
+      } else if (meshes.length) out.push({ cx: c.cx, cz: c.cz, x, z, data: { meshes } });
     }
     return out;
   }

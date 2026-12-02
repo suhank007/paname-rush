@@ -37,12 +37,16 @@ for (const f of ['index.html', '404.html', '_headers', 'robots.txt', 'site.webma
 const count = (dir: string, ext: string): number => (has(dir) ? readdirSync(join(dist, dir)).filter((f) => f.endsWith(ext)).length : 0);
 if (count('models/props', '.glb') < 6) errors.push(`only ${count('models/props', '.glb')} of 6 prop models in dist/models/props`);
 if (count('models/peds', '.glb') < 8) errors.push(`only ${count('models/peds', '.glb')} of 8 pedestrian models in dist/models/peds`);
-if (count('models/vehicles', '.glb') < 4) errors.push(`only ${count('models/vehicles', '.glb')} of 4 toy racers in dist/models/vehicles`);
-if (!has('models/tuktuk.glb')) errors.push('missing models/tuktuk.glb');
+if (count('models/cars', '.glb') < 12) errors.push(`only ${count('models/cars', '.glb')} of 12 cars (9 garage cars and 3 patrol cars) in dist/models/cars`);
+if (!has('models/police/mounted.glb')) errors.push('missing models/police/mounted.glb (the mounted officer)');
 if (has('textures/facade_kit.png') || has('textures/facade_kit_emissive.png')) errors.push('the PNG atlases (2 MB) ship in dist/textures: only the WebP files should');
 if (!has('textures/facade_kit.webp') || !has('textures/facade_kit_emissive.webp')) errors.push('missing the facade kit atlas in dist/textures');
 const districts = has('districts') ? readdirSync(join(dist, 'districts')).filter((d) => has(`districts/${d}/track.json`)) : [];
-if (districts.length < 21) errors.push(`only ${districts.length} districts in dist/districts (expected the 20 arrondissements plus the Concorde route, and the test circuit)`);
+if (has('districts/world-paris/world.manifest.json')) {
+  // the release: the Paris map and its two routes (the arrondissement tracks are not shipped)
+  for (const id of ['world-paris', 'world-paris-gp', 'world-paris-seine']) if (!has(`districts/${id}/track.json`)) errors.push(`missing districts/${id}/track.json`);
+  if (count('districts/world-paris/chunks', '.bin') < 1000) errors.push(`only ${count('districts/world-paris/chunks', '.bin')} map chunks in dist/districts/world-paris/chunks`);
+} else if (districts.length < 21) errors.push(`only ${districts.length} districts in dist/districts (expected the 20 arrondissements plus the Concorde route, and the test circuit)`);
 
 // ---- things that must not ship
 const junk = files.filter((f) => /\.(map|blend1?|psd|kra|xcf)$/.test(f));
@@ -71,10 +75,11 @@ if (entry) {
 } else errors.push('could not find the entry script in index.html');
 const total = files.reduce((n, f) => n + statSync(f).size, 0);
 ok.push(`dist is ${(total / 1048576).toFixed(1)} MB in ${files.length} files`);
+if (total > 96 * 1048576) errors.push(`dist is ${(total / 1048576).toFixed(0)} MB: Vercel's free plan takes 100 MB per deployment`);
 // the first race downloads: page + code + one district + shared models/textures
 const dl = (p: string): number => (has(p) ? statSync(join(dist, p)).size : 0);
 const oneDistrict = has('districts/09-opera-grands-boulevards') ? walk(join(dist, 'districts/09-opera-grands-boulevards')).reduce((n, f) => n + statSync(f).size, 0) : 0;
-ok.push(`first race download is about ${((dl(entry ?? '') + dl('textures/facade_kit.webp') + dl('textures/facade_kit_emissive.webp') + oneDistrict + dl('models/tuktuk.glb')) / 1048576).toFixed(1)} MB before compression (code, atlas, one district, tuk-tuk)`);
+ok.push(`first race download is about ${((dl(entry ?? '') + dl('textures/facade_kit.webp') + dl('textures/facade_kit_emissive.webp') + oneDistrict + walk(join(dist, 'models/cars')).reduce((n, f) => n + statSync(f).size, 0) + dl('models/police/mounted.glb')) / 1048576).toFixed(1)} MB before compression (code, atlas, one district, the cars and the mounted officer)`);
 
 // ---- placeholders that need the owner
 const privacy = has('privacy.html') ? readFileSync(join(dist, 'privacy.html'), 'utf8') : '';

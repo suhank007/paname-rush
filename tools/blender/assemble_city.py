@@ -29,6 +29,8 @@ PREVIEW = os.path.abspath(arg("--preview")) if arg("--preview") else None
 TILES = arg("--tiles")
 VIEWS = arg("--views")
 RES = int(arg("--res", "1600"))
+LM_DIR = os.path.abspath(arg("--landmarks", "assets/generated/landmarks"))
+WITH_LANDMARKS = "--no-landmarks" not in argv
 
 manifest = json.load(open(os.path.join(GLB_DIR, "manifest.json")))
 wanted = None
@@ -45,6 +47,32 @@ for t in manifest["tiles"]:
     bpy.ops.import_scene.gltf(filepath=os.path.join(GLB_DIR, t["file"]))
     n += 1
 print(f"IMPORTED {n} tiles")
+
+# hero landmarks (the game's Blender models) where BD TOPO only has extruded blocks; positions come from build.ts via the manifest
+placed = 0
+for lm in manifest.get("landmarks", []) if WITH_LANDMARKS else []:
+    path = os.path.join(LM_DIR, lm["model"])
+    if not os.path.exists(path):
+        print("LANDMARK MISSING", path)
+        continue
+    x, y, z = lm["pos"]  # city frame: x east, y up, z south
+    if wanted and not any(abs(x - (tx * 500 + 250)) < 700 and abs(z - (tz * 500 + 250)) < 700 for tx, tz in wanted):
+        continue
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=path)
+    fresh = [o for o in bpy.data.objects if o not in before]
+    holder = bpy.data.objects.new("lm_" + lm["id"], None)
+    holder.location = (x, -z, y)
+    holder.rotation_euler = (0.0, 0.0, lm["rotY"])  # three.js rotation.y about up == Blender rotation about +Z
+    bpy.context.collection.objects.link(holder)
+    for o in fresh:
+        if o.parent is None:
+            o.parent = holder
+        if o.name.lower().startswith("collider"):
+            o.hide_render = True
+            o.hide_viewport = True
+    placed += 1
+print(f"PLACED {placed} landmarks")
 
 # one shared wall material (each tile GLB carries its own copy of the same facade texture)
 shared = {}

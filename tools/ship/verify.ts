@@ -39,15 +39,15 @@ try {
     if (!r.url().startsWith(base) && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) problems.push(`request to another origin: ${r.url()}`);
   });
 
-  // a race on the Opera district (Draco-compressed models, workers, textures, audio) with the autopilot
-  await page.goto(`${base}/?debug=1&quality=high&help=0&start=1&laps=1&autopilot=1&seed=3&lang=en&track=09`, NAV);
+  // a Grand Prix on the Seine loop (the gzipped map chunks, the cars, workers, textures, audio) with the autopilot
+  await page.goto(`${base}/?debug=1&quality=high&help=0&splash=0&start=1&laps=1&autopilot=1&seed=3&lang=en&track=world-paris-seine`, NAV);
   await page.waitForFunction(() => (window as unknown as { __paname?: { ready: boolean } }).__paname?.ready === true, undefined, { timeout: 90_000 });
-  await page.waitForFunction(() => (window as unknown as { __paname: { state(): { phase: string } } }).__paname.state().phase === 'racing', undefined, { timeout: 30_000 });
+  await page.waitForFunction(() => (window as unknown as { __paname: { state(): { phase: string } } }).__paname.state().phase === 'racing', undefined, { timeout: 60_000 });
   await page.evaluate(() => (window as unknown as { __paname: { advance(s: number): void } }).__paname.advance(8));
   await page.waitForTimeout(800);
 
   // the menus: Credits opens, the Privacy page is served
-  await page.goto(`${base}/?help=0&lang=en`, NAV);
+  await page.goto(`${base}/?help=0&splash=0&lang=en`, NAV);
   await page.waitForSelector('#btnCredits', { state: 'visible', timeout: 60_000 });
   await page.click('#btnCredits');
   await page.waitForSelector('#credits.show');

@@ -1,4 +1,5 @@
 import type { InputFrame } from '@paname/shared';
+import { bindingOf, type HeldInput } from './bindings';
 
 const CSS = `
 #touch { position: fixed; inset: 0; z-index: 4; display: none; pointer-events: none; touch-action: none; -webkit-user-select: none; user-select: none; }
@@ -13,23 +14,23 @@ const CSS = `
 `;
 
 interface Spec {
-  key: string;
-  label: string;
+  key: HeldInput;
   cls: string;
   style?: string;
 }
 
 const LAYOUT: Spec[] = [
-  { key: 'left', label: '◀', cls: 'steer', style: 'left: calc(14px + env(safe-area-inset-left));' },
-  { key: 'right', label: '▶', cls: 'steer', style: 'left: calc(26vmin + 20px + env(safe-area-inset-left));' },
-  { key: 'gas', label: 'GAS', cls: 'gas' },
-  { key: 'brake', label: 'BRK', cls: 'brake' },
-  { key: 'nitro', label: 'NOS', cls: 'small', style: 'right: calc(14px + env(safe-area-inset-right)); bottom: calc(30vmin + 18px);' },
-  { key: 'drift', label: 'DRIFT', cls: 'small', style: 'right: calc(92px + env(safe-area-inset-right)); bottom: calc(30vmin + 18px);' },
-  { key: 'fire', label: 'FIRE', cls: 'small', style: 'right: calc(14px + env(safe-area-inset-right)); bottom: calc(46vmin + 22px);' },
-  { key: 'punch', label: 'PUNCH', cls: 'small', style: 'right: calc(92px + env(safe-area-inset-right)); bottom: calc(46vmin + 22px);' },
-  { key: 'kick', label: 'KICK', cls: 'small', style: 'right: calc(170px + env(safe-area-inset-right)); bottom: calc(46vmin + 22px);' },
-  { key: 'swap', label: 'SWAP', cls: 'small', style: 'right: calc(170px + env(safe-area-inset-right)); bottom: calc(30vmin + 18px);' },
+  { key: 'left', cls: 'steer', style: 'left: calc(14px + env(safe-area-inset-left));' },
+  { key: 'right', cls: 'steer', style: 'left: calc(26vmin + 20px + env(safe-area-inset-left));' },
+  { key: 'gas', cls: 'gas' },
+  { key: 'brake', cls: 'brake' },
+  { key: 'nitro', cls: 'small', style: 'right: calc(14px + env(safe-area-inset-right)); bottom: calc(30vmin + 18px);' },
+  { key: 'drift', cls: 'small', style: 'right: calc(92px + env(safe-area-inset-right)); bottom: calc(30vmin + 18px);' },
+  { key: 'fire', cls: 'small', style: 'right: calc(14px + env(safe-area-inset-right)); bottom: calc(46vmin + 22px);' },
+  { key: 'punch', cls: 'small', style: 'right: calc(92px + env(safe-area-inset-right)); bottom: calc(46vmin + 22px);' },
+  { key: 'kick', cls: 'small', style: 'right: calc(170px + env(safe-area-inset-right)); bottom: calc(46vmin + 22px);' },
+  { key: 'rocket', cls: 'small', style: 'right: calc(92px + env(safe-area-inset-right)); bottom: calc(62vmin + 26px);' },
+  { key: 'swap', cls: 'small', style: 'right: calc(170px + env(safe-area-inset-right)); bottom: calc(30vmin + 18px);' },
 ];
 
 /**
@@ -53,7 +54,7 @@ export class TouchControls {
       const b = document.createElement('div');
       b.className = `tb ${spec.cls}`;
       b.dataset['key'] = spec.key;
-      b.textContent = spec.label;
+      b.textContent = bindingOf(spec.key).touch ?? spec.key; // the label is the one the controls guide shows
       if (spec.style) b.style.cssText = spec.style;
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault();
@@ -76,7 +77,7 @@ export class TouchControls {
     }
     const pause = document.createElement('div');
     pause.className = 'tb pause';
-    pause.textContent = 'II';
+    pause.textContent = bindingOf('pause').touch ?? 'II';
     pause.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       this.pauseHandler();
@@ -118,6 +119,7 @@ export class TouchControls {
     if (d.has('punch')) out.punch = true;
     if (d.has('kick')) out.kick = true;
     if (d.has('swap')) out.swap = true;
+    if (d.has('rocket')) out.rocket = true;
     return true;
   }
 }

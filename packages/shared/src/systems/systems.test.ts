@@ -34,6 +34,40 @@ function parkBeside(race: Race, distance: number): { x: number; z: number } {
   return { x: ped.x, z: ped.z };
 }
 
+describe('pedestrians stepping into the road', () => {
+  it('some walk across ahead of a fast car, reach the far pavement, and then walk on there', () => {
+    const { race, input } = setup(5);
+    const autopilot = new Autopilot(track, { skill: 1 });
+    let crossed = 0;
+    const startSide = new Map<number, number>();
+    for (const p of race.systems.peds) startSide.set(p.id, p.lat >= 0 ? 1 : -1);
+    const wasCrossing = new Set<number>();
+    for (let t = 0; t < 60 * 60; t++) {
+      autopilot.drive(race.player, input);
+      race.step(input);
+      for (const p of race.systems.peds) {
+        if (p.cross !== 0) {
+          wasCrossing.add(p.id);
+          // while crossing, the pedestrian is out in the road, between the two pavements, facing across it
+          expect(Math.abs(p.lat)).toBeLessThan(40);
+        } else if (wasCrossing.has(p.id)) {
+          wasCrossing.delete(p.id);
+          crossed++;
+          expect(p.lat >= 0 ? 1 : -1).toBe(-startSide.get(p.id)!); // now on the other side
+          startSide.set(p.id, p.lat >= 0 ? 1 : -1);
+        }
+      }
+    }
+    expect(crossed).toBeGreaterThan(3);
+  });
+
+  it('a pedestrian who crosses keeps the random stream of the old races untouched (the same walkers spawn as before)', () => {
+    const a = new Race(track, { laps: 1, difficulty: 'normal', seed: 9 }).systems.peds;
+    expect(a.length).toBeGreaterThan(20);
+    expect(a.every((p) => p.cross === 0)).toBe(true);
+  });
+});
+
 describe('pedestrians', () => {
   it('spawn deterministically just outside the barrier, on both sides', () => {
     const a = new Race(track, { laps: 1, difficulty: 'normal', seed: 9 }).systems.peds;
@@ -63,6 +97,7 @@ describe('weapons', () => {
     const { race, input } = setup();
     parkBeside(race, 6);
     const sys = race.systems;
+    sys.weapon = 'blaster';
     const ped = sys.peds.find((p) => Math.hypot(p.x - race.player.x, p.z - race.player.z) < 8 && p.state === 'walk');
     expect(ped).toBeDefined();
     // aim straight at it: face the pedestrian
@@ -84,6 +119,8 @@ describe('weapons', () => {
   it('is limited by ammo and cooldown, and swaps to rockets', () => {
     const { race, input } = setup();
     const sys = race.systems;
+    sys.weapon = 'blaster';
+    sys.rockets = 1;
     input.fire = true;
     for (let i = 0; i < 30; i++) race.step(input);
     // 0.2 s cooldown: at most ~3 shots in half a second
@@ -94,12 +131,14 @@ describe('weapons', () => {
     race.step(input);
     input.swap = false;
     race.step(input);
-    expect(sys.weapon).toBe('rocket');
-    input.fire = true;
+    expect(sys.weapon).toBe('gun'); // swap toggles the machine gun and the stun blaster; rockets have their own button
+    input.fire = false;
+    input.rocket = true;
     for (let i = 0; i < 10; i++) race.step(input);
     expect(sys.rockets).toBe(0);
     for (let i = 0; i < 80; i++) race.step(input);
     expect(sys.drainEvents().some((e) => e.type === 'dry')).toBe(true);
+    input.rocket = false;
   });
 
   it('a rocket burst knocks out everyone nearby', () => {
@@ -192,6 +231,7 @@ describe('heat and police', () => {
   it('three bolts stun a police car, and the heat fades so the police give up', () => {
     const { race, input } = setup();
     const sys = race.systems;
+    sys.weapon = 'blaster';
     sys.heat = 20;
     for (let i = 0; i < 90; i++) race.step(input);
     const cop = sys.activePolice[0]!;
@@ -338,5 +378,277 @@ describe('garage tuning', () => {
     const stock = topSpeed();
     expect(topSpeed({ maxSpeed: 1, accel: 1, grip: 1, steer: 1 })).toBeCloseTo(stock, 6);
     expect(topSpeed({ maxSpeed: 1.07, accel: 1.02, grip: 0.95, steer: 0.97 })).toBeGreaterThan(stock + 0.5);
+  });
+});
+
+describe('the machine gun, police fire and mounted police', () => {
+  const placeAhead = (race: Race, car: { x: number; z: number; vx: number; vz: number }, d: number): void => {
+    const p = race.player;
+    car.x = p.x + Math.sin(p.h) * d;
+    car.z = p.z + Math.cos(p.h) * d;
+    car.vx = car.vz = 0;
+  };
+
+  it('holding fire spends about fourteen rounds a second, and nine hits spin a rival out; pedestrians are never hit', () => {
+    const { race, input } = setup();
+    const sys = race.systems;
+    expect(sys.weapon).toBe('gun');
+    const rival = race.sim.vehicles.find((v) => v.id !== race.playerIndex)!;
+    const before = sys.rounds;
+    input.fire = true;
+    for (let i = 0; i < 30; i++) race.step(input);
+    // 0.07 s between rounds: about seven in half a second
+    expect(before - sys.rounds).toBeGreaterThanOrEqual(6);
+    expect(before - sys.rounds).toBeLessThanOrEqual(8);
+    expect(sys.drainEvents().filter((e) => e.type === 'gun').length).toBeGreaterThanOrEqual(6);
+    // the cars straight ahead are spun out by a sustained burst
+    let spun = false;
+    for (let i = 0; i < 90 && !spun; i++) {
+      placeAhead(race, rival, 16);
+      race.step(input);
+      spun = race.sim.vehicles.some((v) => v.id !== race.playerIndex && v.stun > 0.5);
+    }
+    expect(spun).toBe(true);
+    expect(sys.kos).toBe(0); // no pedestrian was hurt on the way
+  });
+
+  it('three stars call the police, who shoot back: bullets wear the armour down and zero armour is a spin-out', () => {
+    const { race, input } = setup();
+    const sys = race.systems;
+    sys.heat = 90;
+    const pilot = new Autopilot(track, { skill: 0.7 });
+    let hits = 0;
+    for (let i = 0; i < 60 * 70 && sys.wrecks === 0; i++) {
+      pilot.drive(race.player, input);
+      race.step(input);
+      sys.heat = Math.max(sys.heat, 90); // keep the heat on
+      for (const e of sys.drainEvents()) if (e.type === 'hit') hits++;
+      // let the patrol cars catch up: put one close behind the player
+      const cop = sys.activePolice[0];
+      if (cop && i % 90 === 0) {
+        const p = race.player;
+        cop.v.x = p.x - Math.sin(p.h) * 22;
+        cop.v.z = p.z - Math.cos(p.h) * 22;
+        cop.v.vx = p.vx;
+        cop.v.vz = p.vz;
+        cop.v.h = p.h;
+      }
+    }
+    expect(hits).toBeGreaterThan(0);
+    expect(sys.armor).toBeLessThan(100);
+  });
+
+  it('mounted officers appear from two stars, gallop at the player along the road edge and shoot; a hit officer is stunned, never hurt', () => {
+    const { race, input } = setup();
+    const sys = race.systems;
+    sys.heat = 60;
+    const pilot = new Autopilot(track, { skill: 0.7 });
+    let call = false;
+    for (let i = 0; i < 60 * 12 && !call; i++) {
+      pilot.drive(race.player, input);
+      race.step(input);
+      sys.heat = Math.max(sys.heat, 60);
+      call = sys.drainEvents().some((e) => e.type === 'horseCall');
+    }
+    expect(call).toBe(true);
+    const mc = sys.mounted.find((m) => m.active)!;
+    expect(mc.dir).toBe(-1); // coming towards the player
+    const half = (side: number): number => {
+      const c = track.centerline.at(mc.ps, { x: 0, y: 0, z: 0, h: 0, halfL: 0, halfR: 0, curv: 0, slope: 0, s: 0 });
+      return side === 1 ? c.halfR : c.halfL;
+    };
+    expect(Math.abs(mc.lat)).toBeLessThanOrEqual(half(mc.side) + 0.01); // on the road, never inside a building
+    // park the officer ahead of the player: it fires
+    let shots = 0;
+    for (let i = 0; i < 60 * 6; i++) {
+      pilot.drive(race.player, input);
+      race.step(input);
+      sys.heat = Math.max(sys.heat, 60);
+      for (const e of sys.drainEvents()) if (e.type === 'copShot') shots++;
+      if (mc.state === 'ride' && i % 30 === 0) mc.ps = race.player.progress + 30;
+    }
+    expect(shots).toBeGreaterThan(0);
+    // a burst of the machine gun stuns the officer (clear the other cars out of the line of fire first)
+    const p = race.player;
+    for (const v of race.sim.vehicles) if (v !== p) v.x += 5000;
+    for (const pc of sys.activePolice) pc.v.x += 5000;
+    sys.weapon = 'gun';
+    mc.state = 'ride';
+    mc.hits = 0;
+    mc.ps = p.progress + 25;
+    input.fire = true;
+    let ko = false;
+    for (let i = 0; i < 60 * 4 && !ko; i++) {
+      mc.ps = p.progress + 25;
+      p.h = Math.atan2(mc.x - p.x, mc.z - p.z); // the player aims at the officer
+      race.step(input);
+      ko = (mc.state as string) === 'ko';
+      for (const e of sys.drainEvents()) if (e.type === 'copKo') ko = true;
+    }
+    expect(ko).toBe(true);
+  });
+
+  it('an armoured car takes half the damage', () => {
+    const track2 = track;
+    const mk = (car: string): number => {
+      const race = new Race(track2, { laps: 3, difficulty: 'normal', seed: 4, playerCar: car });
+      const idle = makeInput();
+      for (let i = 0; i < 200; i++) race.step(idle);
+      const sys = race.systems as unknown as { playerHit(n: number): void; armor: number };
+      sys.playerHit(10);
+      return 100 - sys.armor;
+    };
+    expect(mk('ice')).toBeCloseTo(5, 5);
+    expect(mk('charger')).toBeCloseTo(10, 5);
+  });
+});
+
+describe('rockets', () => {
+  it('the rocket button fires a rocket along with the machine gun, and a rocket bursts on a car in front', () => {
+    const { race, input } = setup();
+    const sys = race.systems;
+    expect(sys.rockets).toBe(3);
+    const rival = race.sim.vehicles.find((v) => v.id !== race.playerIndex)!;
+    const p = race.player;
+    for (const v of race.sim.vehicles) if (v !== p && v !== rival) v.x += 5000;
+    input.fire = true;
+    input.rocket = true;
+    let boom = false;
+    for (let i = 0; i < 90 && !boom; i++) {
+      rival.x = p.x + Math.sin(p.h) * 22;
+      rival.z = p.z + Math.cos(p.h) * 22;
+      rival.vx = rival.vz = 0;
+      race.step(input);
+      for (const e of sys.drainEvents()) if (e.type === 'boom') boom = true;
+    }
+    expect(boom).toBe(true);
+    expect(sys.rockets).toBeLessThan(3);
+    expect(sys.rounds).toBeLessThan(300); // the gun fired too
+    expect(sys.gunYaw).toBeDefined();
+  });
+
+  it('at three stars the patrol cars fire rockets at the player; a direct hit costs armour and spins the car', () => {
+    const { race, input } = setup();
+    const sys = race.systems;
+    sys.heat = 95;
+    const pilot = new Autopilot(track, { skill: 0.7 });
+    let launched = 0;
+    let boomed = false;
+    for (let i = 0; i < 60 * 80 && !boomed; i++) {
+      pilot.drive(race.player, input);
+      race.step(input);
+      sys.heat = Math.max(sys.heat, 95);
+      for (const e of sys.drainEvents()) {
+        if (e.type === 'copRocket') launched++;
+        if (e.type === 'boom') boomed = true;
+      }
+      const cop = sys.activePolice[0];
+      if (cop && i % 60 === 0) {
+        const pl = race.player;
+        cop.v.x = pl.x - Math.sin(pl.h) * 35;
+        cop.v.z = pl.z - Math.cos(pl.h) * 35;
+        cop.v.vx = pl.vx;
+        cop.v.vz = pl.vz;
+        cop.v.h = pl.h;
+        cop.rocketCd = 0;
+      }
+    }
+    expect(launched).toBeGreaterThan(0);
+    expect(boomed).toBe(true);
+  });
+});
+
+describe('rivals that shoot', () => {
+  const rivalRace = (shoot: boolean) => {
+    const race = new Race(track, { laps: 3, difficulty: 'hard', seed: 3, rivalsShoot: shoot, playerCar: 'chevelle', rivalCars: ['evo', 'supra', 'r34', 'eclipse', 'daytona', 'offroad', 'ice'] });
+    const idle = makeInput();
+    for (let i = 0; i < 200; i++) race.step(idle);
+    return race;
+  };
+  /** Puts one rival close behind the player, facing the same way, and keeps it there. */
+  const tail = (race: Race): { id: number; x: number; z: number; vx: number; vz: number; h: number } => {
+    const p = race.player;
+    const rival = race.sim.vehicles.find((v) => v.id !== race.playerIndex)!;
+    for (const v of race.sim.vehicles) if (v !== p && v !== rival) v.x += 5000;
+    return rival;
+  };
+
+  it('are quiet by default: the plain race and the old tests see no rival fire', () => {
+    const race = rivalRace(false);
+    const rival = tail(race);
+    const p = race.player;
+    let shots = 0;
+    for (let i = 0; i < 60 * 12; i++) {
+      rival.x = p.x - Math.sin(p.h) * 25;
+      rival.z = p.z - Math.cos(p.h) * 25;
+      rival.h = p.h;
+      rival.vx = rival.vz = 0;
+      race.step(makeInput());
+      for (const e of race.systems.drainEvents()) if (e.type === 'rivalShot' || e.type === 'rivalRocket') shots++;
+    }
+    expect(shots).toBe(0);
+    expect(race.systems.armor).toBe(100);
+  });
+
+  it('a rival tailing the player fires bursts and rockets at him; armour goes down; the turret tracks the player', () => {
+    const race = rivalRace(true);
+    const rival = tail(race);
+    const p = race.player;
+    let shots = 0;
+    let rockets = 0;
+    let tracked = 0;
+    for (let i = 0; i < 60 * 40; i++) {
+      // the rival sits 25 m behind and 6 m to the side, nose pointing straight ahead
+      rival.x = p.x - Math.sin(p.h) * 25 + Math.cos(p.h) * 6;
+      rival.z = p.z - Math.cos(p.h) * 25 - Math.sin(p.h) * 6;
+      rival.h = p.h;
+      rival.vx = rival.vz = 0;
+      race.step(makeInput());
+      for (const e of race.systems.drainEvents()) {
+        if (e.type === 'rivalShot') shots++;
+        if (e.type === 'rivalRocket') rockets++;
+      }
+      if (Math.abs(race.systems.rivalAim[rival.id]!.yaw) > 0.1) tracked++;
+    }
+    expect(shots).toBeGreaterThan(5);
+    expect(rockets).toBeGreaterThan(0);
+    expect(tracked).toBeGreaterThan(100);
+    expect(race.systems.armor).toBeLessThan(100);
+  });
+
+  it('a rival ahead of the player (the player is behind its tail) does not shoot', () => {
+    const race = rivalRace(true);
+    const rival = tail(race);
+    const p = race.player;
+    let shots = 0;
+    for (let i = 0; i < 60 * 20; i++) {
+      rival.x = p.x + Math.sin(p.h) * 25;
+      rival.z = p.z + Math.cos(p.h) * 25;
+      rival.h = p.h; // it faces away from the player
+      rival.vx = rival.vz = 0;
+      race.step(makeInput());
+      for (const e of race.systems.drainEvents()) if (e.type === 'rivalShot' || e.type === 'rivalRocket') shots++;
+    }
+    expect(shots).toBe(0);
+  });
+
+  it('rival rockets and bullets take less armour than the police and obey the difficulty pace', () => {
+    const count = (difficulty: 'easy' | 'hard'): number => {
+      const race = new Race(track, { laps: 3, difficulty, seed: 3, rivalsShoot: true, playerCar: 'chevelle', rivalCars: ['evo', 'supra', 'r34', 'eclipse', 'daytona', 'offroad', 'ice'] });
+      for (let i = 0; i < 200; i++) race.step(makeInput());
+      const rival = tail(race);
+      const p = race.player;
+      let n = 0;
+      for (let i = 0; i < 60 * 40; i++) {
+        rival.x = p.x - Math.sin(p.h) * 25;
+        rival.z = p.z - Math.cos(p.h) * 25;
+        rival.h = p.h;
+        rival.vx = rival.vz = 0;
+        race.step(makeInput());
+        for (const e of race.systems.drainEvents()) if (e.type === 'rivalShot') n++;
+      }
+      return n;
+    };
+    expect(count('hard')).toBeGreaterThan(count('easy'));
   });
 });

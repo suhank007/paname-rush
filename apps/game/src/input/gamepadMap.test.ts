@@ -33,9 +33,9 @@ describe('gamepad mapping', () => {
     expect(b.brake).toBe(1);
   });
 
-  it('maps the action buttons: A nitro, LB drift, X punch, B kick, Y fire, RB swap', () => {
+  it('maps the action buttons: A nitro, LB drift, X punch, B kick, Y fire, RB rocket, L3 swap', () => {
     const o = makeInput();
-    mapPad(snap([0, 0, 0, 0], { [PAD.A]: 1, [PAD.LB]: 1, [PAD.X]: 1, [PAD.B]: 1, [PAD.Y]: 1, [PAD.RB]: 1 }), o);
-    expect(o).toMatchObject({ nitro: true, drift: true, punch: true, kick: true, fire: true, swap: true });
+    mapPad(snap([0, 0, 0, 0], { [PAD.A]: 1, [PAD.LB]: 1, [PAD.X]: 1, [PAD.B]: 1, [PAD.Y]: 1, [PAD.RB]: 1, [PAD.L3]: 1 }), o);
+    expect(o).toMatchObject({ nitro: true, drift: true, punch: true, kick: true, fire: true, swap: true, rocket: true });
   });
 });

@@ -45,8 +45,8 @@ export function writeGlb(prims: Prim[], images: GlbImage[], node: { name: string
   const imageViews = images.map((im) => add(im.data));
   const meshPrims = prims.map((p, mi) => {
     const attrs: Record<string, number> = {};
-    let min = [Infinity, Infinity, Infinity];
-    let max = [-Infinity, -Infinity, -Infinity];
+    const min = [Infinity, Infinity, Infinity];
+    const max = [-Infinity, -Infinity, -Infinity];
     for (let i = 0; i < p.positions.length; i += 3) {
       for (let k = 0; k < 3; k++) {
         min[k] = Math.min(min[k]!, p.positions[i + k]!);

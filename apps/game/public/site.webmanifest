@@ -1,7 +1,7 @@
 {
-  "name": "Paname Rush",
-  "short_name": "Paname Rush",
-  "description": "Free tuk-tuk racing across the real streets of Paris.",
+  "name": "Fast and Notorious",
+  "short_name": "Fast and Notorious",
+  "description": "Free arcade street racing across the real streets of Paris.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

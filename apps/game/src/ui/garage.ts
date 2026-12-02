@@ -1,13 +1,10 @@
-import { buyPaint, buyVehicle, ownsPaint, ownsVehicle, PAINT_COST, selectVehicle, VEHICLES, type VehicleDef } from '@paname/shared';
-import { t, type StringKey } from '../i18n/i18n';
+import { buyPaint, buyVehicle, carStats, CAR_DESC, CAR_NAMES, ownsPaint, ownsVehicle, PAINT_COST, PAINT_HEX, selectVehicle, VEHICLES, type VehicleDef } from '@paname/shared';
+import { getLang, t, type StringKey } from '../i18n/i18n';
 import { store } from '../meta/store';
-import { toyPaintHex } from '../vehicle/paints';
 
 export interface GarageHooks {
   /** Shows a vehicle and paint on the grid behind the panel (the player's car swaps live). */
   preview(vehicle: string, paint: string): Promise<void>;
-  /** Display names for the tuk-tuk liveries (id -> name). */
-  liveryName(id: string): string;
   toast(text: string): void;
   onClose(): void;
 }
@@ -45,13 +42,10 @@ const CSS = `
 /** The garage: pick a car and paint, buy with points. The car is previewed live on the grid behind the panel. */
 export class Garage {
   private readonly root: HTMLElement;
-  private view = { vehicle: 'tuktuk', paint: 'default_cobalt' };
+  private view = { vehicle: VEHICLES[0]!.id as string, paint: VEHICLES[0]!.paints[0]! as string };
   private open = false;
 
-  constructor(
-    private readonly hooks: GarageHooks,
-    private readonly liveryIds: readonly string[],
-  ) {
+  constructor(private readonly hooks: GarageHooks) {
     const style = document.createElement('style');
     style.textContent = CSS;
     document.head.appendChild(style);
@@ -118,7 +112,7 @@ export class Garage {
     const name = document.createElement('div');
     name.className = 'name';
     const state = s.vehicle === def.id ? t('garage.selected') : owned ? '' : t('profile.points', { n: def.cost });
-    name.innerHTML = `<span>${t(`vehicle.${def.id}` as StringKey)}</span><small>${state}</small>`;
+    name.innerHTML = `<span>${CAR_NAMES[def.id]?.[getLang()] ?? def.id}</span><small>${state}</small>`;
     el.appendChild(name);
     el.addEventListener('click', () => {
       if (this.view.vehicle !== def.id) {
@@ -130,16 +124,13 @@ export class Garage {
     if (!viewing) return el;
 
     const desc = document.createElement('p');
-    desc.textContent = t(`vehicle.${def.id}.desc` as StringKey);
+    desc.textContent = CAR_DESC[def.id]?.[getLang()] ?? '';
     el.appendChild(desc);
     const stats = document.createElement('div');
     stats.className = 'stats';
-    const bar = (k: 'speed' | 'accel' | 'grip' | 'steer'): string => {
-      const v = def.tune[k === 'speed' ? 'maxSpeed' : k];
-      const pct = Math.max(8, Math.min(100, 55 + (v - 1) * 450));
-      return `<div class="stat">${t(`garage.stat.${k}` as StringKey)}<i style="--v:${pct}%"></i></div>`;
-    };
-    stats.innerHTML = (['speed', 'accel', 'grip', 'steer'] as const).map(bar).join('');
+    const st = carStats(def.id);
+    const bar = (k: 'speed' | 'accel' | 'grip' | 'steer' | 'drift'): string => `<div class="stat">${t(`garage.stat.${k}` as StringKey)}<i style="--v:${st[k]}%"></i></div>`;
+    stats.innerHTML = (['speed', 'accel', 'grip', 'steer', 'drift'] as const).map(bar).join('');
     el.appendChild(stats);
 
     // paints
@@ -153,14 +144,9 @@ export class Garage {
       const on = this.view.paint === p;
       const b = document.createElement('button');
       b.type = 'button';
-      if (def.id === 'tuktuk') {
-        b.className = `chipl${on ? ' on' : ''}${have ? '' : ' locked'}`;
-        b.textContent = this.hooks.liveryName(p);
-      } else {
-        b.className = `sw${on ? ' on' : ''}${have ? '' : ' locked'}`;
-        b.style.background = toyPaintHex(p);
-        b.setAttribute('aria-label', p);
-      }
+      b.className = `sw${on ? ' on' : ''}${have ? '' : ' locked'}`;
+      b.style.background = PAINT_HEX[p] ?? '#ffffff';
+      b.setAttribute('aria-label', p);
       b.title = have ? '' : t('garage.paintBuy', { n: PAINT_COST });
       b.addEventListener('click', (ev) => {
         ev.stopPropagation();
@@ -219,7 +205,6 @@ export class Garage {
     }
     row.appendChild(act);
     el.appendChild(row);
-    void this.liveryIds;
     return el;
   }
 }

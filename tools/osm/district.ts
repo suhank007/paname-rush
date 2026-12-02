@@ -181,7 +181,9 @@ export function bakeDistrict(recipe: Recipe, plan: RoutePlan, data: BakeData, me
     heightAt = (x, z) => {
       const base = f.at(x, z);
       const near = fineIdx.nearest(x, z, 40);
-      if (!near || fineDeck[near.i]) return base;
+      if (!near) return base;
+      // on a deck, ground below it (a river) stays; ground above it (a tunnel's roof, a bridge approach) is cut down to it
+      if (fineDeck[near.i] && base <= fineY[near.i]!) return base;
       const w = carveWeight(near.d, fineHalf[near.i]!, CARVE_RAMP);
       return w === 0 ? base : base + (fineY[near.i]! - base) * w;
     };

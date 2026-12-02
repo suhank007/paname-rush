@@ -1,0 +1,12 @@
+[
+  { "id": "eiffel_tower", "model": "lm_eiffel_tower.glb", "lat": 48.85837, "lon": 2.29448, "rotY": 0.82, "suppress": { "within": 45, "natures": ["Tour, donjon"] }, "note": "BD TOPO has the tower as four stacked blocks (286 m, 116 m, 62 m, 42 m)" },
+  { "id": "arc_de_triomphe", "model": "lm_arc_de_triomphe.glb", "lat": 48.873792, "lon": 2.295028, "rotY": 1.117, "suppress": {} },
+  { "id": "notre_dame", "model": "lm_notre_dame.glb", "lat": 48.853, "lon": 2.3499, "rotY": -1.344, "fit": "footprint", "suppress": { "within": 65, "natures": ["Eglise"] }, "note": "the two 66 m west towers and the apse chapels are separate BD TOPO buildings; the model has them all" },
+  { "id": "sacre_coeur", "model": "lm_sacre_coeur.glb", "lat": 48.8867, "lon": 2.3431, "rotY": 0.6, "suppress": { "within": 60, "natures": ["Eglise"] } },
+  { "id": "opera_garnier", "model": "lm_opera_garnier.glb", "lat": 48.87196, "lon": 2.3316, "rotY": 0.35, "fit": "footprint", "suppress": {} },
+  { "id": "moulin_rouge_windmill", "model": "lm_moulin_rouge_windmill.glb", "lat": 48.88412, "lon": 2.3323, "rotY": 0, "keepBuilding": true },
+  { "id": "louvre_pyramid", "model": "lm_louvre_pyramid.glb", "lat": 48.86094, "lon": 2.33583, "rotY": -1.26, "keepBuilding": true },
+  { "id": "obelisque_concorde", "model": "lm_obelisque_concorde.glb", "lat": 48.86556, "lon": 2.32115, "rotY": 0, "keepBuilding": true },
+  { "id": "pont_alexandre_iii", "model": "lm_pont_alexandre_iii.glb", "lat": 48.86385, "lon": 2.31355, "rotY": 0.17, "keepBuilding": true, "onBridge": true },
+  { "id": "bastille_column", "model": "lm_bastille_column.glb", "lat": 48.85316, "lon": 2.36914, "rotY": 0, "keepBuilding": true }
+]

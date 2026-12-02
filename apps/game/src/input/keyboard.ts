@@ -1,28 +1,26 @@
 import { makeInput, type InputFrame } from '@paname/shared';
+import { HELD_CODES, PRESS_CODES, bindingOf, type Action, type HeldInput } from './bindings';
 
-export type Action = 'camera' | 'reset' | 'pause' | 'mute' | 'horn' | 'stats' | 'livery' | 'autopilot';
+export type { Action } from './bindings';
 
 type ActionHandler = (a: Action) => void;
 
-const HELD = new Set([
-  'KeyW', 'ArrowUp', 'KeyS', 'ArrowDown', 'KeyA', 'ArrowLeft', 'KeyD', 'ArrowRight',
-  'ShiftLeft', 'ShiftRight', 'Space', 'KeyB',
-  'KeyF', 'ControlLeft', 'KeyJ', 'KeyK', 'KeyQ',
-]);
-
-const PRESS: Record<string, Action> = {
-  KeyC: 'camera',
-  KeyR: 'reset',
-  KeyP: 'pause',
-  Escape: 'pause',
-  KeyM: 'mute',
-  KeyH: 'horn',
-  F3: 'stats',
-  KeyL: 'livery',
-  KeyT: 'autopilot',
+const KEYS: Record<HeldInput, string[]> = {
+  left: bindingOf('left').keys,
+  right: bindingOf('right').keys,
+  gas: bindingOf('gas').keys,
+  brake: bindingOf('brake').keys,
+  drift: bindingOf('drift').keys,
+  nitro: bindingOf('nitro').keys,
+  fire: bindingOf('fire').keys,
+  punch: bindingOf('punch').keys,
+  kick: bindingOf('kick').keys,
+  swap: bindingOf('swap').keys,
+  rocket: bindingOf('rocket').keys,
+  lookBack: bindingOf('lookBack').keys,
 };
 
-/** Keyboard controller. Edge-triggered actions go to a handler; held keys are sampled into an InputFrame. */
+/** Keyboard controller. Edge-triggered actions go to a handler; held keys are sampled into an InputFrame. Every key comes from input/bindings.ts. */
 export class KeyboardInput {
   private readonly down = new Set<string>();
   private handler: ActionHandler = () => undefined;
@@ -30,14 +28,14 @@ export class KeyboardInput {
   constructor(target: Window = window) {
     target.addEventListener('keydown', (e) => {
       if (e.repeat) {
-        if (HELD.has(e.code)) e.preventDefault();
+        if (HELD_CODES.has(e.code)) e.preventDefault();
         return;
       }
-      if (HELD.has(e.code)) {
+      if (HELD_CODES.has(e.code)) {
         this.down.add(e.code);
         e.preventDefault();
       }
-      const action = PRESS[e.code];
+      const action = PRESS_CODES.get(e.code);
       if (action) {
         e.preventDefault();
         this.handler(action);
@@ -53,8 +51,13 @@ export class KeyboardInput {
     this.handler = handler;
   }
 
+  private held(id: HeldInput): boolean {
+    for (const c of KEYS[id]) if (this.down.has(c)) return true;
+    return false;
+  }
+
   get lookBack(): boolean {
-    return this.down.has('KeyB');
+    return this.held('lookBack');
   }
 
   has(code: string): boolean {
@@ -62,18 +65,16 @@ export class KeyboardInput {
   }
 
   sample(out: InputFrame = makeInput()): InputFrame {
-    const d = this.down;
-    const left = d.has('KeyA') || d.has('ArrowLeft');
-    const right = d.has('KeyD') || d.has('ArrowRight');
-    out.steer = (right ? 1 : 0) - (left ? 1 : 0);
-    out.throttle = d.has('KeyW') || d.has('ArrowUp') ? 1 : 0;
-    out.brake = d.has('KeyS') || d.has('ArrowDown') ? 1 : 0;
-    out.drift = d.has('ShiftLeft') || d.has('ShiftRight');
-    out.nitro = d.has('Space');
-    out.fire = d.has('KeyF') || d.has('ControlLeft');
-    out.punch = d.has('KeyJ');
-    out.kick = d.has('KeyK');
-    out.swap = d.has('KeyQ');
+    out.steer = (this.held('right') ? 1 : 0) - (this.held('left') ? 1 : 0);
+    out.throttle = this.held('gas') ? 1 : 0;
+    out.brake = this.held('brake') ? 1 : 0;
+    out.drift = this.held('drift');
+    out.nitro = this.held('nitro');
+    out.fire = this.held('fire');
+    out.punch = this.held('punch');
+    out.kick = this.held('kick');
+    out.swap = this.held('swap');
+    out.rocket = this.held('rocket');
     return out;
   }
 }

@@ -37,7 +37,8 @@ const run = (cmd: string, args: string[], opts: { cwd?: string; env?: NodeJS.Pro
   return opts.capture ? (r.stdout ?? '') : '';
 };
 
-run('npm', ['run', 'build'], { env: { ...process.env, SITE_URL: site } });
+// the release ships the one stage, Paris: its map (gzipped chunks) and its two routes; not the hidden arrondissement tracks or the small dev map
+run('npm', ['run', 'build'], { env: { ...process.env, SITE_URL: site, WITH_WORLD: '1', WITH_CLASSIC: '0', GZ_WORLD: '1', WORLD_IDS: 'paris,paris-gp,paris-seine' } });
 console.log('\nfilling in the contact address on the privacy page');
 if (!dry) {
   const f = join(root, 'apps/game/dist/privacy.html');

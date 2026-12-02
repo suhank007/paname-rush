@@ -1,8 +1,13 @@
 import * as THREE from 'three';
 import {
   Autopilot,
+  carParams,
+  carSpec,
+  DEFAULT_CAR,
+  PAINT_HEX,
+  PLAYER_CARS,
+  POLICE_CARS,
   Race,
-  Rng,
   SIM_DT,
   Track,
   buildTestTrack,
@@ -13,6 +18,7 @@ import {
   makeInput,
   makeSample,
   ownsPaint,
+  placeVehicle,
   scoreRace,
   selectVehicle,
   vehicleDef,
@@ -22,11 +28,13 @@ import {
   parseTrack,
   type InputFrame,
   type RaceEvent,
+  type VehicleState,
 } from '@paname/shared';
 import { AudioEngine } from './audio/engine';
 import type { GameConfig, TimeOfDay, Weather } from './core/config';
 import { RainFx } from './render/rain';
 import { Actors } from './render/actors';
+import { Mounted } from './render/mounted';
 import { loadPedGeometries } from './world/props';
 import { CreditsPanel } from './ui/credits';
 import { mountAdSlot } from './ui/adSlot';
@@ -34,21 +42,23 @@ import { CombatHud } from './ui/combatHud';
 import { store } from './meta/store';
 import { getLang, onLangChange, ordinal, t, type StringKey } from './i18n/i18n';
 import { KeyboardInput, type Action } from './input/keyboard';
+import { ControlsGuide, controlsSeen, nextHintAllowed } from './ui/controlsGuide';
+import { FlyCam } from './render/flyCam';
 import { Atmosphere } from './render/atmosphere';
 import { CameraRig } from './render/cameraRig';
 import { formatTime, type Hud, type StandingRow } from './ui/hud';
 import { Menus, type FinishData, type SetupOptions, type TrackEntry } from './ui/menus';
-import { Driver, PLAYER_STYLE, randomDriverStyle } from './vehicle/driver';
 import { VehicleFx } from './vehicle/effects';
-import { Fleet } from './vehicle/fleet';
-import { applyLivery, applyPaint, cloneTukTuk, loadLiveries, loadTukTuk, loadVehicle, simplifyRig, TukTukVisual, type LiveryInfo, type TukTukRig } from './vehicle/tuktuk';
-import { toyPaintHex } from './vehicle/paints';
+import { applyPaint, CarVisual, loadCar, loadCarIndex, rivalRoster, type CarRig } from './vehicle/car';
 import { Garage } from './ui/garage';
 import { SettingsPanel } from './ui/settings';
 import { GamepadInput } from './input/gamepad';
 import { TouchControls } from './input/touch';
 import { buildTrackWorld, DISTRICT_ROAD_Y, type TrackWorld } from './world/trackWorld';
 import { loadDistrictWorld, type DistrictWorld } from './world/districtWorld';
+import { loadCityWorld } from './world/cityWorld';
+import { MotionFx, prefersReducedMotion } from './ui/motion';
+import { INTRO_SECONDS, introPose, landmarkNear, LANDMARK_NAMES } from './ui/motionMath';
 
 export type UiState = 'setup' | 'racing' | 'paused' | 'finished';
 
@@ -76,10 +86,17 @@ export interface DebugState {
   lat: number;
   /** The car's height above the district base (m). */
   y: number;
+  /** Where the player is (world x, z, heading) and whether the game is in free roam. */
+  pos: { x: number; z: number; h: number };
+  roam: boolean;
+  /** The motion graphics: speed-line level, boost glow, whether the title card and the descent are playing, the landmark banner text. */
+  fx: { level: number; boost: number; title: boolean; banner: string | null; intro: boolean };
+  /** Streaming read-out of a city map (null elsewhere). */
+  city: { loaded: number; inFlight: number; queued: number; triangles: number; walls: number } | null;
   /** The player's current vehicle id. */
   vehicle: string;
   /** Phase 5 systems. */
-  combat: { enabled: boolean; peds: number; pedsKo: number; kos: number; ammo: number; rockets: number; weapon: string; heat: number; stars: number; police: number; wrongWay: boolean; crates: number };
+  combat: { enabled: boolean; peds: number; pedsKo: number; kos: number; ammo: number; rounds: number; armor: number; rockets: number; weapon: string; heat: number; stars: number; police: number; mounted: number; wrongWay: boolean; crates: number };
   speedKmh: number;
   nitro: number;
   driftCharge: number;
@@ -87,6 +104,9 @@ export interface DebugState {
   camera: string;
   quality: string;
   model: 'glb' | 'placeholder';
+  /** Car ids of the rivals on the grid and the wheelie angle of the player's car (radians). */
+  rivalCars: string[];
+  wheelie: number;
   lang: string;
   fps: number;
   autopilot: boolean;
@@ -106,6 +126,8 @@ export interface PanameDebug {
   /** QA: merged into the player's input every tick (null clears it). */
   input(frame: Partial<InputFrame> | null): void;
   giveHeat(n: number): void;
+  /** QA: choose the player's car (owned for the test) and build a fresh race with it. */
+  setCar(id: string): Promise<void>;
   lookBack(on: boolean): void;
   turnAround(): void;
   parkNextToPed(): void;
@@ -114,12 +136,29 @@ export interface PanameDebug {
   carSpots(): Array<[number, number, number, number]>;
   pedSpots(): { player: [number, number, number]; peds: Array<[number, number, number]> };
   setAutopilot(on: boolean): void;
+  /** QA: where the patrol cars and the mounted officers are (x, y, z, heading). */
+  copSpots(): { police: Array<[number, number, number, number]>; mounted: Array<[number, number, number, number]> };
+  /**
+   * QA: ground truth for "is the road covered?". Casts a ray straight down at the middle and both edges of the road every `stepM` metres
+   * and lists every scenery surface above the car's wheels (name, height). Empty means nothing hides the road.
+   */
+  /** QA: what the composed street is doing (officer poses, scooter, browsers), or null on a district without one. */
+  streetState(): ReturnType<NonNullable<DistrictWorld['street']>['state']> | null;
+  lapProbe(stepM?: number): Array<{ s: number; off: number; carY: number; hits: Array<[string, number, number, string]> }>;
   setCamera(mode: number): void;
   setNight(tod: TimeOfDay): void;
   setWeather(w: Weather): void;
   /** QA: put the camera anywhere (x, y, z) looking at (tx, ty, tz); pass null to hand it back to the race camera. */
   freeCam(pos: [number, number, number] | null, target?: [number, number, number]): void;
   startRace(opts: SetupOptions): void;
+  /** QA: start free roam in Paris (the default start unless a spawn index is given) and resolve when the car is on the road. */
+  startRoam(spawn?: number): Promise<void>;
+  /** QA: put the player's car anywhere (world x, z, heading), at rest, after loading the map around it. */
+  teleport(x: number, z: number, h: number): Promise<void>;
+  /** QA: the surface height the car would drive at (x, z). */
+  groundAt(x: number, z: number): number;
+  /** QA: [name, visible, drawable count] for each top-level object of the scene. */
+  sceneStats(): Array<[string, boolean, number]>;
 }
 
 declare global {
@@ -132,6 +171,12 @@ const CAMERA_KEYS: StringKey[] = ['cam.chase', 'cam.far', 'cam.hood', 'cam.top']
 /** Grip multiplier on wet roads. */
 const WET_GRIP = 0.82;
 const RESULTS_DELAY_TICKS = 100;
+/** The map a free-roam game plays on. */
+const ROAM_WORLD = 'world-paris';
+/** A race route through the city (world-paris-gp, world-paris-seine): a track on a world map, not the free-roam map itself. */
+const isRouteId = (id: string): boolean => id.startsWith('world-') && id !== ROAM_WORLD && id !== 'world-centre';
+/** A car's tyres sit this far above the road strip's surface (m). */
+const ROAM_LIFT = 0.05;
 
 async function loadTrack(name: string): Promise<Track> {
   try {
@@ -169,7 +214,7 @@ async function loadLandmarkIndex(): Promise<Set<string>> {
 }
 
 interface RacerView {
-  visual: TukTukVisual;
+  visual: CarVisual;
   fx: VehicleFx | null;
 }
 
@@ -182,8 +227,13 @@ export class Game {
   private readonly gamepad = new GamepadInput();
   private readonly touch = new TouchControls();
   private settingsPanel: SettingsPanel | null = null;
+  private guide!: ControlsGuide;
   private sawTouch = false;
   private readonly audio = new AudioEngine();
+  /** The sound engine, shared with the studio splash so a key press that starts the ident unlocks it for the whole game. */
+  get studioAudio(): AudioEngine {
+    return this.audio;
+  }
   private readonly input: InputFrame = makeInput();
   private readonly menus: Menus;
 
@@ -196,9 +246,14 @@ export class Game {
   private landmarkModels: ReadonlySet<string> = new Set();
   private trackToken = 0;
   private views: RacerView[] = [];
-  private fleet: Fleet | null = null;
   private autopilot!: Autopilot;
-  private liveries: LiveryInfo[] = [];
+  private carIndex: ReadonlySet<string> = new Set();
+  private mounted: Mounted | null = null;
+  private readonly muzzle = new THREE.Vector3();
+  private gunShots = 0;
+  private stuckTicks = 0;
+  private pingCd = 0;
+  private hitFlash = 0;
   private headlight: THREE.SpotLight | null = null;
 
   private ui: UiState = 'setup';
@@ -217,12 +272,14 @@ export class Game {
   private rain: RainFx | null = null;
   private actors: Actors | null = null;
   private combatHud: CombatHud | null = null;
-  private policeViews: TukTukVisual[] = [];
-  private readonly fleetVisible: boolean[] = [];
-  private baseRig: TukTukRig | null = null;
+  private readonly streetHooks = {
+    say: (x: number, z: number, fr: string, en: string, police: boolean): void => this.combatHud?.say(x, z, { fr, en }, police),
+    whistle: (): void => this.audio.whistle(),
+  };
+  private policeViews: CarVisual[] = [];
   private garage: Garage | null = null;
   private garageOpen = false;
-  private shownVehicle = { id: 'tuktuk', paint: 'default_cobalt' };
+  private shownVehicle = { id: DEFAULT_CAR as string, paint: PLAYER_CARS[0]!.paints[0]![0] as string };
   private strong = false;
   private raceOpts: SetupOptions | null = null;
   private awarded = false;
@@ -230,6 +287,22 @@ export class Game {
   private debugLookBack = false;
   private readonly ndc = new THREE.Vector3();
   private free: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
+  private flyCam: FlyCam | null = null;
+  /** Free roam: one car on the open map, no race. */
+  private roam = false;
+  /** Which slot of `views` is the player's car (the grid slot in a race, 0 in free roam). */
+  private playerSlot = 7;
+  private roamY = 0;
+  private roamSnap = true;
+  private roamHeld = false;
+  private roamSafe: Array<{ x: number; z: number; h: number }> = [];
+  private roamSpawn = { x: 0, z: 0, h: 0 };
+  private readonly surf = { y: 0, pitch: 0 };
+  private fx!: MotionFx;
+  /** The camera's descent from the aerial view onto the chase camera when a drive starts. */
+  private intro: { t: number; from: THREE.Vector3 } | null = null;
+  private readonly introOut = { pos: { x: 0, y: 0, z: 0 }, look: { x: 0, y: 0, z: 0 }, fov: 62 };
+  private readonly shownLandmarks = new Set<string>();
   private weather: Weather = 'clear';
   private readonly groundSample = makeSample();
 
@@ -261,15 +334,24 @@ export class Game {
     this.cameraRig.setMode(cfg.camera);
 
     this.menus = new Menus({
-      onStart: (o) => this.startRace(o),
+      onStart: async (o) => {
+        await this.firstRaceGuide();
+        await this.startRace(o);
+      },
       onResume: () => this.resume(),
-      onRestart: () => this.startRace(this.menus.options),
+      onRestart: () => (this.roam ? this.startRoam() : this.startRace(this.menus.options)),
       onOpenSetup: () => this.openSetup(),
       onAgain: () => this.startRace(this.menus.options),
-      onTrackChange: (id) => void this.previewTrack(id),
+      onTrackChange: (id) => {
+        if (this.cfg.classic) void this.previewTrack(id); // the stage screen shows Paris whatever route is picked
+      },
       onOpenGarage: () => this.openGarage(),
+      onRoam: () => void this.startRoam(),
+      onSpawn: (label) => void this.previewSpawn(label),
     });
 
+    this.fx = new MotionFx();
+    this.guide = new ControlsGuide({ touchVisible: () => this.touch.visible, padConnected: () => this.gamepad.connected });
     window.addEventListener('resize', () => this.resize());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.ui === 'racing') this.pause();
@@ -287,8 +369,19 @@ export class Game {
       onVolumes: () => this.audio.setVolumes(store.save.settings),
       onInput: () => this.applyTouchMode(),
       onClose: () => undefined,
+      onControls: () => this.openControls(),
     });
     document.getElementById('btnSettings')?.addEventListener('click', () => this.settingsPanel?.show());
+    for (const id of ['btnControls', 'btnPauseControls', 'btnHelp']) document.getElementById(id)?.addEventListener('click', () => this.openControls());
+    const labelHelp = (): void => {
+      const b = document.getElementById('btnHelp');
+      if (b) {
+        b.title = `${t('guide.open')} (${this.guide.keys('controls')})`;
+        b.setAttribute('aria-label', t('guide.open'));
+      }
+    };
+    labelHelp();
+    onLangChange(labelHelp);
     const credits = new CreditsPanel();
     document.getElementById('btnCredits')?.addEventListener('click', () => credits.show());
     mountAdSlot(document.getElementById('adslot'));
@@ -301,36 +394,29 @@ export class Game {
     this.trackList = await loadTrackList();
     this.landmarkModels = await loadLandmarkIndex();
     this.menus.setTracks(this.trackList);
-    await this.ensureTrack(this.resolveTrackId(this.cfg.track) ?? this.menus.options.track);
-    this.menus.options = { ...this.menus.options, track: this.currentTrackId }; // the URL choice wins over the saved one
+    // the default game is the single Paris stage; the classic arrondissement routes are reached with ?classic=1 or a ?track= id
+    await this.ensureTrack(this.resolveTrackId(this.cfg.track) ?? (this.cfg.classic ? this.menus.options.track : ROAM_WORLD));
+    if (this.cfg.classic || !this.currentTrackId.startsWith('world-') || isRouteId(this.currentTrackId)) this.menus.options = { ...this.menus.options, track: this.currentTrackId }; // the URL choice wins over the saved one
     this.menus.refreshLanguage();
     this.audio.setVolumes(store.save.settings);
     this.refreshProfile();
 
-    const base = await loadTukTuk();
-    const rigs = [base];
-    for (let i = 1; i < 8; i++) rigs.push(cloneTukTuk(base));
-    const styleRng = new Rng(2024);
-    const playerSlot = 7; // the grid always has 7 rivals (slots 0-6) and the player in the last slot
-    // Rivals share one instanced draw per part (see Fleet); only the player's car keeps the full animated model.
-    const useFleet = base.source === 'glb';
-    this.liveries = await loadLiveries();
-    // three police cars share the instanced fleet with the rivals (livery cell 0, which no rival uses, is repainted white)
-    const policeRigs = useFleet ? [0, 1, 2].map(() => cloneTukTuk(base)) : [];
-    if (useFleet) {
-      this.fleet = new Fleet(base, [...rigs.slice(0, playerSlot), ...policeRigs], this.cfg.quality === 'high');
-      this.scene.add(this.fleet.group);
-      await this.fleet.loadSheet(this.liveries);
-      this.fleet.paintPolice(0);
-      this.policeViews = policeRigs.map((rig) => {
-        this.scene.add(rig.root);
-        return new TukTukVisual(rig, null);
-      });
-    }
+    this.carIndex = await loadCarIndex();
+    const saved = store.save;
+    const playerCar = this.carIndex.has(saved.vehicle) ? saved.vehicle : DEFAULT_CAR;
+    const playerSlot = this.playerSlot; // the grid always has 7 rivals (slots 0-6) and the player in the last slot
+    const allCars = PLAYER_CARS.map((c) => c.id).filter((id) => this.carIndex.has(id));
+    const roster = rivalRoster(playerCar, this.cfg.seed, allCars);
+    const rigs = await Promise.all([...roster, playerCar].map((id) => loadCar(id, this.cfg.quality === 'low')));
+    const policeRigs = await Promise.all(POLICE_CARS.map((c) => loadCar(c.id, this.cfg.quality === 'low')));
+    this.policeViews = policeRigs.map((rig) => {
+      this.scene.add(rig.root);
+      this.setShadows(rig, this.cfg.quality === 'high');
+      return new CarVisual(rig);
+    });
     this.garage = new Garage(
       {
         preview: (v, p) => this.showPlayerVehicle(v, p),
-        liveryName: (id) => this.liveries.find((l) => l.id === id)?.name ?? id,
         toast: (text) => this.hud.toast(text, 1400),
         onClose: () => {
           this.garageOpen = false;
@@ -339,23 +425,22 @@ export class Game {
           this.menus.showSetup();
         },
       },
-      this.liveries.map((l) => l.id),
     );
     this.actors = new Actors(this.cfg.quality, 90, 8, await loadPedGeometries());
     this.scene.add(this.actors.group);
+    this.mounted = await Mounted.load();
+    if (this.mounted) this.scene.add(this.mounted.group);
     this.combatHud = new CombatHud();
     this.views = rigs.map((rig, i) => {
       const isPlayer = i === playerSlot;
-      const driver = isPlayer ? new Driver(PLAYER_STYLE) : useFleet ? null : new Driver(randomDriverStyle(styleRng));
-      const visual = new TukTukVisual(rig, driver);
+      const visual = new CarVisual(rig);
       this.scene.add(rig.root);
+      this.setShadows(rig, isPlayer || this.cfg.quality === 'high');
       const wantFx = isPlayer || this.cfg.quality === 'high';
       const fx = wantFx ? new VehicleFx(rig, isPlayer ? 180 : 50) : null;
       if (fx) this.scene.add(fx.group);
       return { visual, fx };
     });
-    this.baseRig = base;
-    if (useFleet) simplifyRig(this.views[playerSlot]!.visual.rig);
 
     if (this.cfg.quality === 'high') {
       const spot = new THREE.SpotLight(0xfff0c8, 0, 60, 0.5, 0.5, 1.2);
@@ -366,8 +451,6 @@ export class Game {
       this.headlight = spot;
     }
 
-    const wanted = new URLSearchParams(location.search).get('livery');
-    if (wanted && this.liveries.some((l) => l.id === wanted)) this.shownVehicle = { id: 'tuktuk', paint: wanted };
     if (this.cfg.start) {
       this.menus.options = { ...this.menus.options, laps: this.cfg.laps, difficulty: this.cfg.difficulty, tod: this.cfg.timeOfDay, weather: this.cfg.weather, action: this.cfg.action, strong: this.cfg.strong };
     } else if (new URLSearchParams(location.search).has('tod') || new URLSearchParams(location.search).has('weather')) {
@@ -376,11 +459,17 @@ export class Game {
 
     {
       const sel = store.save;
-      if (sel.vehicle !== 'tuktuk') await this.showPlayerVehicle(sel.vehicle, sel.paint[sel.vehicle] ?? vehicleDef(sel.vehicle)!.paints[0]!).catch(() => undefined);
-      else this.shownVehicle = { id: 'tuktuk', paint: sel.paint['tuktuk'] ?? 'default_cobalt' };
+      const def = vehicleDef(playerCar)!;
+      this.shownVehicle = { id: playerCar, paint: sel.paint[playerCar] ?? def.paints[0]! };
+      applyPaint(this.views[playerSlot]!.visual.rig, PAINT_HEX[this.shownVehicle.paint] ?? '#ffffff');
     }
     this.installDebug();
-    if (this.cfg.start) {
+    this.menus.setRoamAvailable(this.trackList.some((tr) => tr.id === ROAM_WORLD));
+    if (!this.cfg.classic) this.menus.setRoutes(this.trackList);
+    if (this.cfg.classic) document.body.classList.add('classic');
+    if (this.cfg.start && this.currentTrackId.startsWith('world-') && !isRouteId(this.currentTrackId) && !this.cfg.fly) {
+      await this.startRoam();
+    } else if (this.cfg.start) {
       await this.startRace(this.menus.options);
     } else {
       await this.openSetup();
@@ -388,8 +477,6 @@ export class Game {
     this.hud.setCamera(t(CAMERA_KEYS[this.cameraRig.mode]!));
     this.renderFrame(0, 1);
     this.hud.hideLoading();
-    if (this.cfg.help) this.hud.hideHelpSoon();
-    else this.hud.hideHelp();
   }
 
   start(): void {
@@ -416,34 +503,61 @@ export class Game {
       const track = await loadTrack(id);
       const aniso = this.renderer.capabilities.getMaxAnisotropy();
       const district = !!track.data.assets.world;
+      const isCity = id.startsWith('world-');
       const world = buildTrackWorld(track, this.cfg.quality, aniso, { district });
-      const dw = district ? await loadDistrictWorld(track, id, this.cfg.quality, aniso, this.landmarkModels) : null;
+      // a city map streams its chunks around the car and has its own walls; a district race loads its small bake whole. A route on the same
+      // city as the world already in the scene shares it (no second download)
+      const worldKey = isCity ? new URL(track.data.assets.world ?? 'world.manifest.json', new URL(`districts/${id}/`, document.baseURI)).href : null;
+      const reuse = worldKey !== null && this.districtWorld?.key === worldKey;
+      const dw = reuse ? this.districtWorld : !district ? null : isCity ? await loadCityWorld(track, id, this.cfg.quality, aniso, this.landmarkModels, null) : await loadDistrictWorld(track, id, this.cfg.quality, aniso, this.landmarkModels);
       if (token !== this.trackToken) {
         world.dispose();
-        dw?.dispose();
+        if (!reuse) dw?.dispose();
         return;
       }
       if (this.world) {
         this.scene.remove(this.world.group);
         this.world.dispose();
       }
-      if (this.districtWorld) {
+      if (this.districtWorld && !reuse) {
         this.scene.remove(this.districtWorld.group);
         this.districtWorld.dispose();
         this.districtWorld = null;
       }
+      track.ground = dw?.city?.ground ?? null;
+      track.routeRace = isRouteId(id);
       this.track = track;
       this.currentTrackId = id;
       this.world = world;
       this.scene.add(world.group);
-      if (dw) {
+      if (dw && !reuse) {
         this.districtWorld = dw;
         this.scene.add(dw.group);
       }
       world.ground.visible = !dw?.terrain;
       this.autopilot = new Autopilot(track, { skill: 0.95, drift: 'tight' });
       this.hud.setOsmCredit(district);
-      this.atmosphere.setViewScale(district ? (this.cfg.quality === 'low' ? 0.42 : 0.72) : 1);
+      const isWorld = id.startsWith('world-');
+      // the free-roam city map has no race route: the placeholder loop it carries for the old game flow stays out of sight
+      world.group.visible = !isWorld || isRouteId(id); // a route is drawn over the real streets (kerbs, start gate, pickups); the free-roam map has none
+      // the skyline (the Eiffel Tower is 4 km from Notre-Dame) is drawn as far as it reaches
+      this.cameraRig.camera.far = isWorld ? 7000 : 1200;
+      this.cameraRig.camera.updateProjectionMatrix();
+      if (isWorld && this.cfg.fly) {
+        this.flyCam ??= new FlyCam(this.renderer.domElement, this.keyboard);
+        document.body.classList.add('fly');
+        // start above and south-west of the middle of the map, looking at it (Notre-Dame for the centre bake)
+        const m = dw?.terrain?.meta;
+        const mx = m ? m.x0 + (m.nx * m.step) / 2 : 0;
+        const mz = m ? m.z0 + (m.nz * m.step) / 2 : 0;
+        this.flyCam.lookFrom(new THREE.Vector3(mx - 190, 110, mz + 170), new THREE.Vector3(mx - 5, 22, mz - 4));
+      } else if (!isWorld) {
+        this.flyCam = null;
+        document.body.classList.remove('fly');
+      }
+      if (!isWorld) this.leaveRoam();
+      this.atmosphere.setWorldLook(isWorld);
+      this.atmosphere.setViewScale(isWorld ? (this.cfg.quality === 'low' ? 0.6 : 1) : district ? (this.cfg.quality === 'low' ? 0.42 : 0.72) : 1);
       world.setWeather(this.atmosphere.rain, this.atmosphere.environment);
     } finally {
       if (token === this.trackToken) this.hud.setTrackLoading(false);
@@ -474,7 +588,24 @@ export class Game {
 
   /** Builds a fresh race on the grid (cars parked, countdown not started) and dresses the cars. */
   private async prepareRace(opts: SetupOptions, seed: number): Promise<void> {
-    this.race = new Race(this.track, { laps: opts.laps, difficulty: opts.difficulty, seed, combat: opts.action, playerTune: vehicleDef(store.save.vehicle)?.tune ?? { maxSpeed: 1, accel: 1, grip: 1, steer: 1 }, sim: { weatherGrip: opts.weather === 'rain' ? WET_GRIP : 1 } });
+    this.leaveRoam();
+    this.roamSnap = true;
+    if (opts.action) this.audio.preloadShouts(opts.strong ? 'strong' : 'family');
+    const playerCar = this.shownVehicle.id;
+    const roster = rivalRoster(playerCar, seed, PLAYER_CARS.map((c) => c.id).filter((id) => this.carIndex.has(id)));
+    // the new race exists at once (a restart must not keep the old one running while the rivals' models load); the models follow
+    this.race = new Race(this.track, {
+      laps: opts.laps,
+      difficulty: opts.difficulty,
+      seed,
+      combat: opts.action,
+      playerCar,
+      rivalCars: roster,
+      policeCars: POLICE_CARS.map((c) => c.id),
+      rivalsShoot: true,
+      sim: { weatherGrip: opts.weather === 'rain' ? WET_GRIP : 1 },
+    });
+    this.autopilot = new Autopilot(this.track, { skill: 0.95, drift: 'tight' }, carParams(playerCar));
     this.strong = opts.strong;
     this.raceOpts = { ...opts };
     this.awarded = false;
@@ -487,19 +618,8 @@ export class Game {
     this.acc = 0;
     this.cameraRig.snap();
     this.hud.invalidate();
-    const aniso = this.renderer.capabilities.getMaxAnisotropy();
-    if (this.liveries.length > 0) {
-      const count = this.liveries.length;
-      if (this.fleet) this.fleet.setLiveries([...this.race.racers.filter((r) => !r.isPlayer).map((r) => r.livery % count), 0, 0, 0]);
-      await Promise.all(
-        this.views.map((view, i) => {
-          const racer = this.race.racers[i]!;
-          if (!racer.isPlayer && this.fleet) return Promise.resolve();
-          if (racer.isPlayer) return this.applyPlayerLook(view.visual.rig, this.shownVehicle.id, this.shownVehicle.paint, aniso);
-          return applyLivery(view.visual.rig, this.liveries[racer.livery % count]!, aniso, 1024);
-        }),
-      );
-    }
+    await this.ensureRoster(roster);
+    this.applyPlayerLook(this.views[this.race.playerIndex]!.visual.rig, this.shownVehicle.paint);
     this.renderFrame(0, 1);
   }
 
@@ -509,6 +629,14 @@ export class Game {
     this.menus.hideFinish();
     this.menus.hidePause();
     await this.ensureTrack(opts.track || this.currentTrackId);
+    // a race through the city: its first streets must be in before the lights go
+    const city = this.districtWorld?.city;
+    if (city && this.track.routeRace) {
+      const gp = this.track.gridPose(0);
+      this.hud.setTrackLoading(true);
+      await city.preload(gp.x, gp.z, 330);
+      this.hud.setTrackLoading(false);
+    }
     const seed = this.cfg.start && !this.restarted ? this.cfg.seed : this.randomSeed();
     this.restarted = true;
     await this.prepareRace(opts, seed);
@@ -518,20 +646,246 @@ export class Game {
 
   private restarted = false;
 
+  // ------------------------------------------------------------------ free roam
+
+  /** Makes `slot` of `views` the player's car (the views are indexed like the sim's vehicles; a race has the player last, free roam first). */
+  private setPlayerSlot(slot: number): void {
+    if (slot === this.playerSlot) return;
+    const a = this.views[this.playerSlot]!;
+    this.views[this.playerSlot] = this.views[slot]!;
+    this.views[slot] = a;
+    this.playerSlot = slot;
+  }
+
+  /** Back to the normal race world: the player's view returns to the grid slot and the roam HUD goes away. */
+  private leaveRoam(): void {
+    if (!this.roam) return;
+    this.roam = false;
+    this.roamHeld = false;
+    this.intro = null;
+    this.setPlayerSlot(7);
+    document.body.classList.remove('roam');
+    this.hud.setTrackLoading(false);
+  }
+
+  /** Drives anywhere in Paris: no race, no rivals, the whole map is the road. */
+  private async startRoam(spawnIndex = -1): Promise<void> {
+    this.menus.hideSetup();
+    this.menus.hideFinish();
+    this.menus.hidePause();
+    this.hud.setTrackLoading(true);
+    try {
+      await this.ensureTrack(ROAM_WORLD);
+      const city = this.districtWorld?.city;
+      if (!city) throw new Error('Paris could not be loaded');
+      const spawn = spawnIndex >= 0 ? (city.spawns[spawnIndex] ?? this.spawnPoint()) : this.spawnPoint();
+      await city.preload(spawn.x, spawn.z, 330);
+      await this.prepareRoam(spawn);
+    } finally {
+      this.hud.setTrackLoading(false);
+    }
+    // the descent starts from wherever the menu's orbit left the camera
+    const from = this.ui === 'setup' ? this.cameraRig.camera.position.clone() : null;
+    this.ui = 'racing';
+    this.lastNow = performance.now();
+    this.shownLandmarks.clear();
+    this.fx.titleCard(t('stage.paris'), t('intro.sub'), performance.now());
+    if (!prefersReducedMotion()) {
+      const v = this.race.player;
+      this.intro = { t: 0, from: from ?? new THREE.Vector3(v.x - Math.sin(v.h) * 40, this.roamY + 95, v.z - Math.cos(v.h) * 40) };
+    }
+    window.setTimeout(() => this.ui === 'racing' && this.hud.toast(t('roam.hint'), 3600), 2800);
+  }
+
+  /** The chosen start point of the stage (the first one when nothing was chosen). */
+  private spawnPoint(): { x: number; z: number; h: number } {
+    const list = this.districtWorld?.city?.spawns ?? [];
+    return list.find((sp) => sp.label === this.menus.spawn) ?? list[0] ?? { x: 0, z: 40, h: 0 };
+  }
+
+  /** A start point was picked on the stage screen: the car moves there and the map around it loads behind the menu. */
+  private async previewSpawn(label: string): Promise<void> {
+    const city = this.districtWorld?.city;
+    const sp = city?.spawns.find((x) => x.label === label);
+    if (!city || !sp || !this.roam) return;
+    await city.preload(sp.x, sp.z, 330);
+    placeVehicle(this.race.player, this.track, sp.x, sp.z, sp.h, 0);
+    this.roamSpawn = { x: sp.x, z: sp.z, h: sp.h };
+    this.roamSafe = [];
+    this.roamSnap = true;
+    this.cameraRig.snap();
+    this.renderFrame(0, 1);
+  }
+
+  private async prepareRoam(spawn: { x: number; z: number; h: number }): Promise<void> {
+    const city = this.districtWorld!.city!;
+    const opts = this.menus.options;
+    this.track.ground = city.ground;
+    this.flyCam = null;
+    document.body.classList.remove('fly');
+    this.free = null;
+    this.race = new Race(this.track, { laps: 9999, difficulty: 'normal', seed: this.randomSeed(), rivals: 0, playerSlot: 0, combat: false, roam: true, playerCar: this.shownVehicle.id, sim: { weatherGrip: opts.weather === 'rain' ? WET_GRIP : 1 } });
+    placeVehicle(this.race.player, this.track, spawn.x, spawn.z, spawn.h, 0);
+    this.roam = true;
+    this.setPlayerSlot(0);
+    this.roamSpawn = { ...spawn };
+    this.roamSafe = [];
+    this.roamHeld = false;
+    this.roamSnap = true;
+    this.strong = false;
+    this.raceOpts = { ...opts };
+    this.awarded = true; // free roam pays nothing and has no results
+    this.awardView = undefined;
+    this.actors?.bind(this.race.systems, this.track);
+    this.combatHud?.setEnabled(false);
+    this.applyAtmosphere(opts.tod, opts.weather);
+    this.finishShowTick = null;
+    this.acc = 0;
+    this.cameraRig.snap();
+    this.hud.invalidate();
+    document.body.classList.add('roam');
+    this.applyPlayerLook(this.views[0]!.visual.rig, this.shownVehicle.paint);
+    this.renderFrame(0, 1);
+  }
+
+  /** The descent: an arc from the aerial start down to exactly the chase camera's own pose, so there is no jump when it ends. */
+  private applyIntro(dt: number): void {
+    const it = this.intro;
+    if (!it) return;
+    it.t += dt / INTRO_SECONDS;
+    if (it.t >= 1) {
+      this.intro = null;
+      return;
+    }
+    const cam = this.cameraRig.camera;
+    const dir = cam.getWorldDirection(new THREE.Vector3());
+    introPose(it.t, this.carPos, it.from, cam.position, dir, this.introOut, cam.fov);
+    cam.position.set(this.introOut.pos.x, this.introOut.pos.y, this.introOut.pos.z);
+    cam.lookAt(this.introOut.look.x, this.introOut.look.y, this.introOut.look.z);
+    cam.fov = this.introOut.fov;
+    cam.updateProjectionMatrix();
+  }
+
+  /** True while the chunks around the car are in (its walls are real). When they are not, the sim waits rather than let the car drive through a building. */
+  private roamGround(): boolean {
+    const city = this.districtWorld?.city;
+    const v = this.race.player;
+    return !city || city.loadedAround(v.x, v.z);
+  }
+
+  private smoothRoamY(target: number, dt: number): number {
+    if (this.roamSnap) {
+      this.roamY = target;
+      this.roamSnap = false;
+    } else if (dt > 0) this.roamY += (target - this.roamY) * (1 - Math.exp(-16 * dt)); // a bridge deck is 0.35 m above its approach: ease over it, never pop
+    return this.roamY;
+  }
+
+  /** The "R" key in free roam: back to where the car was a few seconds ago, on the road and stopped. */
+  private respawnRoam(): void {
+    const v = this.race.player;
+    const to = this.roamSafe[0] ?? this.roamSpawn;
+    placeVehicle(v, this.track, to.x, to.z, to.h, 0);
+    this.roamSafe = [];
+    this.roamSnap = true;
+    this.cameraRig.snap();
+  }
+
+  /** A banner slides in when the car passes a landmark (once per landmark per drive). */
+  private announceLandmarks(v: VehicleState): void {
+    if (this.race.sim.tick % 20 !== 0) return;
+    const spots = this.track.data.landmarks.map((l) => ({ id: l.id, x: l.pos[0], z: l.pos[2] }));
+    const id = landmarkNear(v.x, v.z, spots, this.shownLandmarks);
+    if (id) {
+      this.shownLandmarks.add(id);
+      this.fx.announce(t('banner.near'), LANDMARK_NAMES[id]?.[getLang()] ?? id, performance.now());
+    }
+  }
+
+  /** While driving: remember a safe spot every half second, and bring the car back if it ever leaves the baked map. */
+  private watchRoam(): void {
+    const v = this.race.player;
+    const f = this.districtWorld?.terrain?.meta;
+    if (f) {
+      const pad = 80;
+      if (v.x < f.x0 + pad || v.x > f.x0 + (f.nx - 1) * f.step - pad || v.z < f.z0 + pad || v.z > f.z0 + (f.nz - 1) * f.step - pad) {
+        this.respawnRoam();
+        this.hud.toast(t('toast.reset'), 1000);
+        return;
+      }
+    }
+    this.announceLandmarks(v);
+    if (this.race.sim.tick % 30 === 0 && v.impact < 0.4 && Math.abs(v.u) > 1) {
+      this.roamSafe.push({ x: v.x, z: v.z, h: v.h });
+      if (this.roamSafe.length > 6) this.roamSafe.shift();
+    }
+  }
+
+  /** Where the surface is under a car, and how steeply it climbs along the car's heading (a city map: the world's own ground; a race: the centreline). */
+  private surfaceOf(v: VehicleState): { y: number; pitch: number } {
+    const g = this.track.ground; // a city map (free roam or a route through it): the world's own ground
+    if (g) {
+      this.surf.y = g.heightAt(v.x, v.z) + ROAM_LIFT;
+      this.surf.pitch = Math.atan(g.gradeAt(v.x, v.z, v.h));
+    } else {
+      this.track.centerline.at(v.s, this.groundSample);
+      this.surf.y = this.groundSample.y + (this.districtWorld ? DISTRICT_ROAD_Y : 0);
+      this.surf.pitch = Math.atan(this.groundSample.slope * Math.cos(v.h - this.groundSample.h));
+    }
+    return this.surf;
+  }
+
   private randomSeed(): number {
     const a = new Uint32Array(1);
     crypto.getRandomValues(a);
     return a[0] ?? 1;
   }
 
+  /** The stage screen: Paris behind the menu, the car waiting at the chosen start. */
+  private async openStage(): Promise<void> {
+    this.ui = 'setup';
+    await this.ensureTrack(ROAM_WORLD);
+    const city = this.districtWorld?.city;
+    if (city) {
+      this.menus.setSpawns(city.spawns.map((sp) => sp.label));
+      await this.prepareRoam(this.spawnPoint());
+    }
+    this.refreshProfile();
+    this.menus.showSetup();
+  }
+
   private async openSetup(): Promise<void> {
     this.menus.hidePause();
     this.menus.hideFinish();
     this.ui = 'setup';
+    if (!this.cfg.classic) {
+      await this.openStage();
+      return;
+    }
     await this.ensureTrack(this.menus.options.track || this.currentTrackId);
     await this.prepareRace(this.menus.options, this.cfg.seed);
     this.refreshProfile();
     this.menus.showSetup();
+  }
+
+  /** First visit only: the controls guide comes before the first race, with a button to start. */
+  private async firstRaceGuide(): Promise<void> {
+    if (!this.cfg.help || controlsSeen()) return;
+    await new Promise<void>((resolve) => this.guide.show('start', resolve));
+  }
+
+  /** Opens (or closes) the controls guide from anywhere. During a race it pauses the race while you read. */
+  private openControls(): void {
+    if (this.guide.isOpen) {
+      this.guide.close();
+      return;
+    }
+    if (this.ui === 'racing') {
+      this.ui = 'paused';
+      this.guide.show('help', () => this.resume());
+      return;
+    }
+    this.guide.show('help');
   }
 
   private pause(): void {
@@ -649,6 +1003,12 @@ export class Game {
     requestAnimationFrame(this.frame);
     const dt = Math.min(0.1, (now - this.lastNow) / 1000);
     this.lastNow = now;
+    this.pingCd = Math.max(0, this.pingCd - dt);
+    if (this.hitFlash > 0) {
+      this.hitFlash = Math.max(0, this.hitFlash - dt);
+      if (this.hitFlash === 0) document.body.classList.remove('hurt');
+      else if (!store.save.settings.reduceMotion) document.body.classList.add('hurt');
+    }
 
     this.fpsFrames++;
     this.fpsClock += dt;
@@ -664,6 +1024,19 @@ export class Game {
       this.acc += dt;
       let steps = 0;
       while (this.acc >= SIM_DT && steps < 6 && this.ui === 'racing') {
+        if ((this.roam || this.track.routeRace) && !this.roamGround()) {
+          // the map around the car is still arriving: hold the car (never let it drive through a wall that is not loaded yet)
+          if (!this.roamHeld) {
+            this.roamHeld = true;
+            this.hud.setTrackLoading(true);
+          }
+          this.acc = 0;
+          break;
+        }
+        if (this.roamHeld) {
+          this.roamHeld = false;
+          this.hud.setTrackLoading(false);
+        }
         this.stepSim();
         this.acc -= SIM_DT;
         steps++;
@@ -683,6 +1056,17 @@ export class Game {
     }
     if (this.debugInput) Object.assign(this.input, this.debugInput);
     race.step(this.input);
+    if (this.useAutopilot && !this.roam && race.phase === 'racing') {
+      // the autopilot cannot reverse out of a wedge (a rocket spin into a wall): put it back on the road, as the rivals are
+      this.stuckTicks = Math.abs(race.player.u) < 1.2 ? this.stuckTicks + 1 : 0;
+      if (this.stuckTicks > 150) {
+        race.sim.resetToRoad(race.player);
+        this.stuckTicks = 0;
+        this.cameraRig.snap();
+      }
+    }
+    if (this.roam) this.watchRoam();
+    else if (this.track.routeRace) this.announceLandmarks(race.player);
     for (const e of race.drainEvents()) this.onRaceEvent(e);
     this.onSystemEvents(race.systems.drainEvents());
     if (this.finishShowTick !== null && race.sim.tick >= this.finishShowTick) this.showResults();
@@ -700,12 +1084,93 @@ export class Game {
           me?.strike(e.type, e.a >= 0 ? 1 : -1);
           this.audio.play(e.type);
           break;
+        case 'shout':
+          // the line is also a bubble on screen (combatHud); here it is heard, from where the shouter stands
+          if (e.cat) this.audio.playShout(e.cat, this.strong ? 'strong' : 'family', e.line ?? 0, e.x, e.z, { x: this.race.player.x, z: this.race.player.z, h: this.race.player.h });
+          break;
         case 'shot':
           this.audio.play('shot');
           break;
-        case 'rocket':
-          this.audio.play('rocket');
+        case 'ping':
+          if (this.pingCd <= 0) {
+            this.audio.play('ping');
+            this.pingCd = 0.06;
+          }
+          this.actors?.fx.sparks(e.x, (this.track.ground ? this.roamY : this.groundYAt(e.x, e.z, this.race.player.progress)) + 0.9, e.z);
           break;
+        case 'gun': {
+          const m = this.views[this.race.playerIndex]?.visual.muzzleWorld('gun', this.muzzle);
+          if (m && this.gunShots++ % 3 === 0) this.actors?.fx.muzzle(m.x, m.y, m.z, this.race.player.h, false);
+          this.audio.play('gun');
+          break;
+        }
+        case 'copShot': {
+          const d = Math.hypot(e.x - this.race.player.x, e.z - this.race.player.z);
+          this.audio.play('copshot', Math.max(0.2, 1 - d / 70));
+          break;
+        }
+        case 'rivalShot': {
+          const d = Math.hypot(e.x - this.race.player.x, e.z - this.race.player.z);
+          this.audio.play('copshot', Math.max(0.2, 1 - d / 70));
+          break;
+        }
+        case 'rivalRocket': {
+          const rvw = this.views[e.a]?.visual;
+          rvw?.kickRocket();
+          const m = rvw?.muzzleWorld('rocket', this.muzzle);
+          if (m) this.actors?.fx.muzzle(m.x, m.y, m.z, this.race.vehicleHeading(e.a), true);
+          this.audio.play('rocket', Math.max(0.3, 1 - Math.hypot(e.x - this.race.player.x, e.z - this.race.player.z) / 90));
+          this.hud.toast(t('toast.rocketIncoming'), 1200);
+          break;
+        }
+        case 'hit':
+          if (!store.save.settings.reduceMotion) this.cameraRig.addShake(0.35);
+          this.audio.play('hit');
+          this.gamepad.rumble(0.45, 70);
+          this.hitFlash = 0.35;
+          break;
+        case 'wrecked':
+          this.audio.play('impact', 1.4);
+          this.hud.toast(t('toast.wrecked'), 1600);
+          if (!store.save.settings.reduceMotion) this.cameraRig.addShake(1);
+          break;
+        case 'horseCall':
+          this.audio.play('neigh');
+          this.hud.toast(t('toast.mounted'), 1800);
+          break;
+        case 'copKo':
+          this.audio.play('ko');
+          break;
+        case 'rocket': {
+          this.audio.play('rocket');
+          const me2 = this.views[this.race.playerIndex]?.visual;
+          me2?.kickRocket();
+          const m = me2?.muzzleWorld('rocket', this.muzzle);
+          if (m) this.actors?.fx.muzzle(m.x, m.y, m.z, this.race.player.h, true);
+          if (!store.save.settings.reduceMotion) this.cameraRig.addShake(0.25);
+          break;
+        }
+        case 'copRocket': {
+          // the patrol car that fired is the nearest one to where the rocket started
+          let best: CarVisual | null = null;
+          let bd = Infinity;
+          this.policeViews.forEach((pvw, k) => {
+            const pc = this.race.systems.police[k];
+            if (!pc || !pc.active) return;
+            const d = Math.hypot(pc.v.x - e.x, pc.v.z - e.z);
+            if (d < bd) {
+              bd = d;
+              best = pvw;
+            }
+          });
+          const pv2 = best as CarVisual | null;
+          pv2?.kickRocket();
+          const m = pv2?.muzzleWorld('rocket', this.muzzle);
+          if (m) this.actors?.fx.muzzle(m.x, m.y, m.z, Math.atan2(this.race.player.x - e.x, this.race.player.z - e.z), true);
+          this.audio.play('rocket', Math.max(0.3, 1 - Math.hypot(e.x - this.race.player.x, e.z - this.race.player.z) / 90));
+          this.hud.toast(t('toast.rocketIncoming'), 1200);
+          break;
+        }
         case 'boom':
           this.actors?.addBoom(e.x, e.z);
           this.audio.play('boom');
@@ -737,7 +1202,9 @@ export class Game {
         this.audio.beep(440);
         return;
       case 'go':
+        this.launchPlayer();
         this.hud.countdown(t('count.go'), true);
+        if (this.cfg.help && nextHintAllowed()) this.hud.toast(t('guide.hint', { drift: this.guide.keys('drift'), nitro: this.guide.keys('nitro'), help: this.guide.keys('controls') }), 5200);
         this.audio.beep(880, 0.45, 0.26);
         return;
       default:
@@ -781,37 +1248,48 @@ export class Game {
     const vs = race.sim.vehicles;
     const night = this.atmosphere.lights;
     const roadLift = this.districtWorld ? DISTRICT_ROAD_Y : 0;
-    const cl = this.track.centerline;
     for (let i = 0; i < this.views.length; i++) {
       const view = this.views[i]!;
       const v = vs[i];
       view.visual.rig.root.visible = v !== undefined;
       if (!v) continue;
-      cl.at(v.s, this.groundSample);
-      const groundY = this.groundSample.y + roadLift;
-      view.visual.update(v, alpha, dt, night, groundY, Math.atan(this.groundSample.slope * Math.cos(v.h - this.groundSample.h)));
+      const sf = this.surfaceOf(v);
+      const groundY = this.track.ground && i === race.playerIndex ? this.smoothRoamY(sf.y, dt) : sf.y;
+      view.visual.update(v, alpha, dt, night, groundY, sf.pitch);
       view.fx?.update(v, dt);
     }
     const systems = race.systems;
-    const nRivals = race.racers.length - 1;
-    for (let j = 0; j < nRivals + 3; j++) this.fleetVisible[j] = j < nRivals;
-    const policeFlags: boolean[] = [];
-    this.policeViews.forEach((pv, k) => {
+    const nowS = performance.now() / 1000;
+    this.policeViews.forEach((pvw, k) => {
       const pc = systems.police[k];
       const on = !!pc && pc.active;
-      this.fleetVisible[nRivals + k] = on;
-      policeFlags.push(on);
+      pvw.rig.root.visible = on;
+      pvw.setSiren(on);
       if (on) {
-        cl.at(pc.v.s, this.groundSample);
-        pv.update(pc.v, alpha, dt, night, this.groundSample.y + roadLift, Math.atan(this.groundSample.slope * Math.cos(pc.v.h - this.groundSample.h)));
+        const psf2 = this.surfaceOf(pc.v);
+        pvw.update(pc.v, alpha, dt, night, psf2.y, psf2.pitch, nowS);
       }
     });
-    this.fleet?.update(this.fleetVisible);
+    this.mounted?.update(systems.mounted, nowS, dt, (x, z, ps) => this.groundYAt(x, z, ps));
+    {
+      // the roof weapons: the player's and the patrol cars' are shown, the rivals' are not; the turret yaws to where the gun is firing
+      const wantGun = this.ui === 'racing' && !this.roam && systems.weapon === 'gun';
+      this.views[race.playerIndex]?.visual.setWeapons(!this.roam, systems.gunYaw, wantGun && this.input.fire && systems.rounds > 0);
+      // the rivals' roof weapons are shown when they are close enough to matter (the far ones would only cost draw calls); the turret follows the simulation's aim
+      for (let i = 0; i < this.views.length; i++) {
+        if (i === race.playerIndex) continue;
+        const rv = vs[i];
+        const aim = systems.rivalAim[i];
+        const near = !!rv && Math.hypot(rv.x - race.player.x, rv.z - race.player.z) < 85;
+        this.views[i]!.visual.setWeapons(near && this.ui === 'racing' && !this.roam, aim?.yaw ?? 0, !!aim && aim.firing > 0);
+      }
+      this.policeViews.forEach((pvw) => pvw.setWeapons(true, 0, false));
+    }
     const pi = race.playerIndex;
     const pv = vs[pi]!;
     const playerView = this.views[pi]!;
-    cl.at(pv.s, this.groundSample);
-    this.carPos.set(pv.px + (pv.x - pv.px) * alpha, this.groundSample.y + roadLift, pv.pz + (pv.z - pv.pz) * alpha);
+    const psf = this.surfaceOf(pv);
+    this.carPos.set(pv.px + (pv.x - pv.px) * alpha, this.track.ground ? this.roamY : psf.y, pv.pz + (pv.z - pv.pz) * alpha);
     const heading = lerpAngle(pv.ph, pv.h, alpha);
     this.cameraRig.lookBack = this.keyboard.lookBack || this.debugLookBack;
     this.cameraRig.update(pv, this.carPos, heading, playerView.visual.rig, Math.max(dt, 0.0001));
@@ -820,25 +1298,44 @@ export class Game {
       const a = performance.now() / 4200;
       this.cameraRig.camera.position.set(this.carPos.x + Math.sin(a) * 5.6, this.carPos.y + 2.1, this.carPos.z + Math.cos(a) * 5.6);
       this.cameraRig.camera.lookAt(this.carPos.x, this.carPos.y + 0.7, this.carPos.z);
+    } else if (this.flyCam && this.currentTrackId.startsWith('world-')) {
+      // looking around a city map: the camera is ours, the race carries on unseen
+      this.free ??= { pos: new THREE.Vector3(), target: new THREE.Vector3() };
+      this.flyCam.update(dt, this.free.target);
+      this.free.pos.copy(this.flyCam.pos);
+      this.cameraRig.camera.position.copy(this.free.pos);
+      this.cameraRig.camera.lookAt(this.free.target);
     } else if (this.free) {
       this.cameraRig.camera.position.copy(this.free.pos);
       this.cameraRig.camera.lookAt(this.free.target);
+    } else if (this.roam && this.ui === 'setup' && !prefersReducedMotion()) {
+      // behind the stage menu: a slow aerial orbit round the car, high enough to clear the rooftops
+      const a = performance.now() / 1000 * 0.08;
+      this.cameraRig.camera.position.set(this.carPos.x + Math.sin(a) * 52, this.carPos.y + 34, this.carPos.z + Math.cos(a) * 52);
+      this.cameraRig.camera.lookAt(this.carPos.x, this.carPos.y + 5, this.carPos.z);
+    } else if (this.intro && this.roam && this.ui === 'racing' && !this.garageOpen) {
+      this.applyIntro(dt);
     }
     this.atmosphere.follow(this.cameraRig.camera.position, this.carPos);
     this.world.update(performance.now() / 1000, race.sim, night);
     this.rain?.update(performance.now() / 1000, this.cameraRig.camera.position);
     this.districtWorld?.update(night, this.cameraRig.camera.position);
+    if (this.ui === 'racing') {
+      // scenery that notices a fast car going by (officers, browsers, a scooter rider); cosmetic, never touches the race
+      this.districtWorld?.street?.update(dt, race.time, { x: pv.x, z: pv.z, speed: pv.u }, this.streetHooks);
+    }
     if (this.headlight) this.headlight.intensity = night > 0.5 ? 90 : 0;
 
     const now = performance.now() / 1000;
     if (this.actors) {
-      const pys = cl.at(race.player.s, this.groundSample).y + roadLift;
+      const pys = this.track.ground ? this.roamY : this.surfaceOf(race.player).y;
       this.actors.update(systems, now, dt, roadLift, systems.police.filter((p) => p.active).map((p) => p.v).concat(vs.filter((_, i) => i !== race.playerIndex)), pys);
-      this.actors.updateSirens(this.policeViews.map((p) => p.rig.root), policeFlags, now);
       this.combatHud?.update(systems, race.player, vs, (x, y, z) => this.toScreen(x, y, z), pys, dt, now);
     }
     this.updateAudio(systems);
     this.updateHud();
+    if (this.ui === 'racing') this.fx.update(dt, Math.max(0, pv.u), pv.nitroOn || pv.boostTime > 0, performance.now());
+    else this.fx.idle();
     this.renderer.render(this.scene, this.cameraRig.camera);
   }
 
@@ -869,7 +1366,7 @@ export class Game {
       slip: Math.min(1, Math.abs(p.slip) / 0.6),
       raining: this.weather === 'rain',
       siren,
-      kind: this.shownVehicle.id === 'tuktuk' ? 'tuktuk' : 'toy',
+      kind: 'car',
     });
     if (racing !== this.musicWasOn) {
       this.musicWasOn = racing;
@@ -881,6 +1378,10 @@ export class Game {
 
   private updateHud(): void {
     const race = this.race;
+    if (this.roam) {
+      this.hud.setSpeed(race.player);
+      return;
+    }
     const pi = race.playerIndex;
     const st = race.standings();
     const me = st.find((s) => s.racer.index === pi)!;
@@ -936,6 +1437,15 @@ export class Game {
 
   private onAction(a: Action): void {
     this.audio.unlock();
+    if (this.guide.isOpen) {
+      // the guide is on screen: Esc, P and the help key close it (and never also pause or resume)
+      if (a === 'pause' || a === 'controls') this.guide.close();
+      return;
+    }
+    if (a === 'controls') {
+      this.openControls();
+      return;
+    }
     if (a === 'pause') {
       if (this.ui === 'racing') this.pause();
       else if (this.ui === 'paused') this.resume();
@@ -951,7 +1461,6 @@ export class Game {
       return;
     }
     if (this.ui !== 'racing') return;
-    this.hud.hideHelp();
     switch (a) {
       case 'camera': {
         this.cameraRig.cycle();
@@ -961,7 +1470,8 @@ export class Game {
         break;
       }
       case 'reset':
-        this.race.sim.resetToRoad(this.race.player);
+        if (this.roam) this.respawnRoam();
+        else this.race.sim.resetToRoad(this.race.player);
         this.hud.toast(t('toast.reset'), 1000);
         break;
       case 'horn':
@@ -991,42 +1501,53 @@ export class Game {
     const next = owned[(owned.indexOf(cur) + 1) % owned.length]!;
     if (selectVehicle(save, def.id, next)) store.commit();
     await this.showPlayerVehicle(def.id, next);
-    this.hud.toast((def.id === 'tuktuk' ? (this.liveries.find((l) => l.id === next)?.name ?? next) : next).toUpperCase(), 1100);
+    this.hud.toast(next.replace(/^[a-z0-9]+_/, '').toUpperCase(), 1100);
   }
 
-  /** Paint (toy racer) or livery atlas (tuk-tuk) for the player's rig. */
-  private async applyPlayerLook(rig: TukTukRig, vehicle: string, paint: string, aniso: number): Promise<void> {
-    if (rig.paint) {
-      applyPaint(rig, toyPaintHex(paint));
-      return;
-    }
-    if (vehicle !== 'tuktuk' || this.liveries.length === 0) return;
-    const l = this.liveries.find((x) => x.id === paint) ?? this.liveries[0]!;
-    await applyLivery(rig, l, aniso, 2048);
+  /** Paint for the player's rig (the stripes keep their own colour). */
+  private applyPlayerLook(rig: CarRig, paint: string): void {
+    applyPaint(rig, PAINT_HEX[paint] ?? '#ffffff');
   }
 
-  /** Swaps the player's car for another vehicle and paint (garage preview and the saved choice). */
+  private setShadows(rig: CarRig, on: boolean): void {
+    rig.model.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh && !Array.isArray(m.material) && m.material.name !== 'mat_glass') m.castShadow = on;
+    });
+  }
+
+  /** Makes sure the rival slots hold the cars of this race's roster (a different seed shuffles the field). */
+  private async ensureRoster(roster: readonly string[]): Promise<void> {
+    await Promise.all(
+      roster.map(async (id, i) => {
+        const old = this.views[i];
+        if (!old || old.visual.rig.id === id || i === this.playerSlot) return;
+        const rig = await loadCar(id, this.cfg.quality === 'low');
+        this.scene.remove(old.visual.rig.root);
+        if (old.fx) this.scene.remove(old.fx.group);
+        this.scene.add(rig.root);
+        this.setShadows(rig, this.cfg.quality === 'high');
+        const fx = this.cfg.quality === 'high' ? new VehicleFx(rig, 50) : null;
+        if (fx) this.scene.add(fx.group);
+        this.views[i] = { visual: new CarVisual(rig), fx };
+      }),
+    );
+  }
+
+  /** Swaps the player's car for another car and paint (garage preview and the saved choice). */
   private async showPlayerVehicle(vehicle: string, paint: string): Promise<void> {
-    const slot = this.race?.playerIndex ?? 7;
+    const slot = this.race?.playerIndex ?? this.playerSlot;
     const old = this.views[slot];
-    if (!old) return;
-    const aniso = this.renderer.capabilities.getMaxAnisotropy();
-    if (this.shownVehicle.id === vehicle) {
+    if (!old || !this.carIndex.has(vehicle)) return;
+    if (this.shownVehicle.id === vehicle && old.visual.rig.id === vehicle) {
       this.shownVehicle = { id: vehicle, paint };
-      await this.applyPlayerLook(old.visual.rig, vehicle, paint, aniso);
+      this.applyPlayerLook(old.visual.rig, paint);
       return;
     }
-    let rig: TukTukRig;
-    let driver: Driver | null = null;
-    if (vehicle === 'tuktuk') {
-      if (!this.baseRig) return;
-      rig = cloneTukTuk(this.baseRig);
-      driver = new Driver(PLAYER_STYLE);
-    } else {
-      rig = await loadVehicle(vehicle);
-    }
-    const visual = new TukTukVisual(rig, driver);
+    const rig = await loadCar(vehicle, this.cfg.quality === 'low');
+    const visual = new CarVisual(rig);
     this.scene.add(rig.root);
+    this.setShadows(rig, true);
     const fx = new VehicleFx(rig, 180);
     this.scene.add(fx.group);
     this.scene.remove(old.visual.rig.root);
@@ -1037,10 +1558,30 @@ export class Game {
       rig.root.add(this.headlight, this.headlight.target);
     }
     this.views[slot] = { visual, fx };
-    if (vehicle === 'tuktuk' && this.fleet) simplifyRig(rig);
     this.shownVehicle = { id: vehicle, paint };
-    await this.applyPlayerLook(rig, vehicle, paint, aniso);
+    this.applyPlayerLook(rig, paint);
+    // a race already built for the old car keeps its constants until the next one starts; the garage only previews
     this.cameraRig.snap();
+  }
+
+  /** The green light: the 1970 Charger rears up on its back wheels (a show of power, nothing more), with a burst of tyre smoke. */
+  private launchPlayer(): void {
+    const view = this.views[this.race.playerIndex];
+    if (!view || this.roam) return;
+    view.visual.startWheelie();
+    if (carSpec(view.visual.rig.id)?.wheelie) {
+      view.fx?.burst(1.6);
+      if (!store.save.settings.reduceMotion) this.cameraRig.addShake(0.5);
+      this.audio.play('go');
+    }
+  }
+
+  /** Road height under a point (for the mounted police, who ride the route's edge). */
+  private groundYAt(x: number, z: number, ps: number): number {
+    const g = this.track.ground;
+    if (g) return g.heightAt(x, z) + ROAM_LIFT;
+    this.track.centerline.at(ps, this.groundSample);
+    return this.groundSample.y + (this.districtWorld ? DISTRICT_ROAD_Y : 0);
   }
 
   // ----------------------------------------------------------------- debug
@@ -1069,7 +1610,14 @@ export class Game {
           progress: v.progress,
           s: v.s,
           lat: v.lat,
-          y: self.track.centerline.at(v.s, makeSample()).y,
+          y: self.surfaceOf(v).y,
+          pos: { x: v.x, z: v.z, h: v.h },
+          roam: self.roam,
+          fx: { ...self.fx.state(), intro: self.intro !== null },
+          city: ((): DebugState['city'] => {
+            const c = self.districtWorld?.city;
+            return c ? { ...c.stats(), walls: c.ground.wallCount } : null;
+          })(),
           vehicle: self.shownVehicle.id,
           combat: {
             enabled: race.cfg.combat,
@@ -1077,6 +1625,9 @@ export class Game {
             pedsKo: race.systems.knockedOut,
             kos: race.systems.kos,
             ammo: race.systems.ammo,
+            rounds: race.systems.rounds,
+            armor: Math.round(race.systems.armor),
+            mounted: race.systems.mounted.filter((m) => m.active).length,
             rockets: race.systems.rockets,
             weapon: race.systems.weapon,
             heat: race.systems.heat,
@@ -1091,7 +1642,9 @@ export class Game {
           drifting: v.drifting,
           camera: t(CAMERA_KEYS[self.cameraRig.mode]!),
           quality: self.cfg.quality,
-          model: self.views[pi]!.visual.rig.source,
+          model: 'glb',
+          rivalCars: self.race.racers.filter((r) => !r.isPlayer).map((r) => r.car),
+          wheelie: self.views[pi]!.visual.wheelieAmount,
           lang: getLang(),
           fps: self.fps,
           autopilot: self.useAutopilot,
@@ -1110,13 +1663,50 @@ export class Game {
         };
       },
       advance(seconds: number): void {
+        // step in 0.1 s slices and update the scenery after each, so timed reactions (whistles, wobbles) run for the time that passed
+        const slice = Math.round(0.1 / SIM_DT);
         const n = Math.round(seconds / SIM_DT);
-        for (let i = 0; i < n && self.ui === 'racing'; i++) self.stepSim();
+        for (let i = 0; i < n && self.ui === 'racing'; i++) {
+          self.stepSim();
+          if ((i + 1) % slice === 0) self.renderFrame(slice * SIM_DT, 1);
+        }
         self.cameraRig.snap();
         self.renderFrame(SIM_DT, 1);
       },
+      streetState() {
+        return self.districtWorld?.street?.state() ?? null;
+      },
       setAutopilot(on: boolean): void {
         self.useAutopilot = on;
+      },
+      lapProbe(stepM = 4): Array<{ s: number; off: number; carY: number; hits: Array<[string, number, number, string]> }> {
+        const cl = self.track.centerline;
+        const tmp = makeSample();
+        const roots = [self.districtWorld?.group, self.world.group].filter((g): g is THREE.Group => !!g);
+        const lift = self.districtWorld ? DISTRICT_ROAD_Y : 0;
+        const ray = new THREE.Raycaster();
+        ray.far = 90;
+        const out: Array<{ s: number; off: number; carY: number; hits: Array<[string, number, number, string]> }> = [];
+        for (let s = 0; s < cl.length; s += stepM) {
+          cl.at(s, tmp);
+          const nx = Math.cos(tmp.h);
+          const nz = -Math.sin(tmp.h);
+          for (const off of [0, tmp.halfL * 0.8, -tmp.halfR * 0.8]) {
+            ray.set(new THREE.Vector3(tmp.x + nx * off, tmp.y + 40, tmp.z + nz * off), new THREE.Vector3(0, -1, 0));
+            const carY = tmp.y + lift;
+            const above = ray
+              .intersectObjects(roots, true)
+              .filter((h) => h.point.y > carY + 0.05)
+              .map((h): [string, number, number, string] => {
+                // surface kind: how level the face is (1 = ground layer, 0 = wall) and its vertex colour (r g b, 0-9 each)
+                const col = h.object instanceof THREE.Mesh ? (h.object.geometry as THREE.BufferGeometry).getAttribute('color') : undefined;
+                const rgb = col && h.face ? [col.getX(h.face.a), col.getY(h.face.a), col.getZ(h.face.a)].map((c) => Math.min(9, Math.floor(c * 10))).join('') : '-';
+                return [h.object.name || h.object.parent?.name || h.object.type, Math.round(h.point.y * 100) / 100, Math.round((h.face?.normal.y ?? 0) * 10) / 10, rgb];
+              });
+            if (above.length > 0) out.push({ s, off: Math.round(off * 10) / 10, carY: Math.round(carY * 100) / 100, hits: above.slice(0, 4) });
+          }
+        }
+        return out;
       },
       input(frame: Partial<InputFrame> | null): void {
         self.debugInput = frame;
@@ -1132,6 +1722,21 @@ export class Game {
       },
       lookBack(on: boolean): void {
         self.debugLookBack = on;
+      },
+      async setCar(id: string): Promise<void> {
+        const def = vehicleDef(id);
+        if (!def) return;
+        if (!store.save.vehicles.includes(id)) store.save.vehicles.push(id);
+        selectVehicle(store.save, id);
+        await self.showPlayerVehicle(id, def.paints[0]!);
+        if (self.ui === 'setup' || self.ui === 'racing') await self.prepareRace(self.raceOpts ?? self.menus.options, self.cfg.seed);
+      },
+      copSpots() {
+        const sys = self.race.systems;
+        return {
+          police: sys.police.filter((p) => p.active).map((p): [number, number, number, number] => [p.v.x, self.surfaceOf(p.v).y, p.v.z, p.v.h]),
+          mounted: sys.mounted.filter((m) => m.active).map((m): [number, number, number, number] => [m.x, self.groundYAt(m.x, m.z, m.ps), m.z, m.h]),
+        };
       },
       giveHeat(n: number): void {
         self.race.systems.heat = n;
@@ -1188,6 +1793,34 @@ export class Game {
       },
       startRace(opts: SetupOptions): void {
         void self.startRace(opts);
+      },
+      startRoam(spawn = 0): Promise<void> {
+        return self.startRoam(spawn);
+      },
+      async teleport(x: number, z: number, h: number): Promise<void> {
+        await self.districtWorld?.city?.preload(x, z, 330);
+        placeVehicle(self.race.player, self.track, x, z, h, 0);
+        self.roamSnap = true;
+        self.cameraRig.snap();
+        self.renderFrame(0, 1);
+      },
+      sceneStats(): Array<[string, boolean, number]> {
+        // QA: visible drawable objects under each top-level object of the scene
+        return self.scene.children.map((c): [string, boolean, number] => {
+          let n = 0;
+          c.traverse((o) => {
+            const m = o as THREE.Mesh;
+            if ((m.isMesh || (o as THREE.Points).isPoints) && o.visible) {
+              let v = true;
+              for (let q: THREE.Object3D | null = o; q; q = q.parent) if (!q.visible) v = false;
+              if (v) n++;
+            }
+          });
+          return [c.name || c.type, c.visible, n];
+        });
+      },
+      groundAt(x: number, z: number): number {
+        return (self.districtWorld?.city?.ground.heightAt(x, z) ?? 0) + ROAM_LIFT;
       },
     };
     // `ready` is flipped by init() once the first race is on the grid

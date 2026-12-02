@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEFAULT_CAR, PLAYER_CARS } from '../sim/cars';
 import { hashSeed, Rng } from '../rng';
 
 /**
@@ -18,7 +19,7 @@ const SetupSchema = z.object({
   tod: z.enum(TIMES).default('morning'),
   weather: z.enum(['clear', 'rain']).default('clear'),
   action: z.boolean().default(true),
-  strong: z.boolean().default(false),
+  strong: z.boolean().default(true),
 });
 export type SavedSetup = z.infer<typeof SetupSchema>;
 
@@ -57,20 +58,30 @@ export const SaveSchema = z.object({
   version: z.literal(SAVE_VERSION),
   points: z.number().int().min(0).default(0),
   earned: z.number().int().min(0).default(0),
-  vehicles: z.array(z.string()).default(['tuktuk']),
+  vehicles: z.array(z.string()).default(PLAYER_CARS.filter((c) => c.cost === 0).map((c) => c.id)),
   /** Paint (livery) ids owned per vehicle. */
   paints: z.record(z.string(), z.array(z.string())).default({}),
-  vehicle: z.string().default('tuktuk'),
+  vehicle: z.string().default(DEFAULT_CAR),
   paint: z.record(z.string(), z.string()).default({}),
   bestLap: z.record(z.string(), z.number()).default({}),
   stats: StatsSchema.default({ races: 0, wins: 0, podiums: 0, kos: 0, busts: 0, seconds: 0 }),
   daily: DailySchema.default({ date: '', done: false, streak: 0, lastDone: '' }),
   settings: SettingsSchema.default({ master: 0.8, sfx: 1, music: 0.6, quality: 'auto', lang: null, touchControls: 'auto', reduceMotion: false }),
-  setup: SetupSchema.default({ track: '', laps: 3, difficulty: 'normal', tod: 'morning', weather: 'clear', action: true, strong: false }),
+  setup: SetupSchema.default({ track: '', laps: 3, difficulty: 'normal', tod: 'morning', weather: 'clear', action: true, strong: true }),
 });
 export type Save = z.infer<typeof SaveSchema>;
 
 export const defaultSave = (): Save => SaveSchema.parse({ version: SAVE_VERSION });
+
+/** Older saves may hold the retired tuk-tuk and toy racers: keep only cars that exist, always own the free ones, and fall back to the default car. */
+export function sanitizeGarage(save: Save): Save {
+  const known = new Set(VEHICLES.map((v) => v.id));
+  save.vehicles = [...new Set([...PLAYER_CARS.filter((c) => c.cost === 0).map((c) => c.id), ...save.vehicles.filter((id) => known.has(id))])];
+  if (!known.has(save.vehicle) || !save.vehicles.includes(save.vehicle)) save.vehicle = DEFAULT_CAR;
+  for (const k of Object.keys(save.paint)) if (!known.has(k)) delete save.paint[k];
+  for (const k of Object.keys(save.paints)) if (!known.has(k)) delete save.paints[k];
+  return save;
+}
 
 export interface MigrationResult {
   save: Save;
@@ -89,7 +100,7 @@ export function migrate(raw: unknown): MigrationResult {
   if (typeof o['version'] === 'number' && o['version'] > SAVE_VERSION) return { save: defaultSave(), status: 'newer' };
   if (o['version'] === SAVE_VERSION) {
     const r = SaveSchema.safeParse(o);
-    return r.success ? { save: r.data, status: 'ok' } : { save: defaultSave(), status: 'corrupt' };
+    return r.success ? { save: sanitizeGarage(r.data), status: 'ok' } : { save: defaultSave(), status: 'corrupt' };
   }
   if (o['v'] === 1) {
     // v1: the setup choices only
@@ -107,25 +118,14 @@ export interface VehicleDef {
   id: string;
   /** Points to unlock. */
   cost: number;
-  /** Paint ids (the first is free with the vehicle); costs for the others are `paintCost`. */
+  /** Paint ids (the first is free with the car); the others cost `PAINT_COST`. */
   paints: readonly string[];
-  /** Small tuning offsets for the player's own car only (rivals always drive stock tuk-tuks): fractions around 1. */
-  tune: { maxSpeed: number; accel: number; grip: number; steer: number };
 }
 
-/** The garage. Original die-cast-style toy racers (no real brands, no Mattel / Hot Wheels marks) plus the tuk-tuk. */
-export const VEHICLES: readonly VehicleDef[] = [
-  { id: 'tuktuk', cost: 0, paints: ['default_cobalt', 'haussmann_cream', 'metro_green', 'tricolore', 'pigalle_red', 'seine_blue', 'eiffel_bronze', 'night_neon', 'zinc_roof'], tune: { maxSpeed: 1, accel: 1, grip: 1, steer: 1 } },
-  { id: 'montmartre_mini', cost: 600, paints: ['sunny', 'mint', 'coral', 'plum'], tune: { maxSpeed: 0.96, accel: 1.08, grip: 1.05, steer: 1.12 } },
-  { id: 'paname_rocket', cost: 1200, paints: ['flame', 'ice', 'lime', 'violet'], tune: { maxSpeed: 1.07, accel: 1.02, grip: 0.95, steer: 0.97 } },
-  { id: 'metro_muscle', cost: 2200, paints: ['racing', 'graphite', 'bordeaux', 'gold'], tune: { maxSpeed: 1.03, accel: 1.12, grip: 0.97, steer: 0.95 } },
-  { id: 'seine_streak', cost: 3500, paints: ['pearl', 'azure', 'sunset', 'jade'], tune: { maxSpeed: 1.05, accel: 1.05, grip: 1.02, steer: 1.03 } },
-];
+/** The garage: the nine cars (shapes from the owner's reference sheets; see sim/cars.ts). Patrol cars belong to the police, not the garage. */
+export const VEHICLES: readonly VehicleDef[] = PLAYER_CARS.map((c) => ({ id: c.id, cost: c.cost, paints: c.paints.map(([id]) => id) }));
 
 export const PAINT_COST = 150;
-/** The first three tuk-tuk liveries are free. */
-export const FREE_TUKTUK_PAINTS = 3;
-
 export const vehicleDef = (id: string): VehicleDef | undefined => VEHICLES.find((v) => v.id === id);
 
 export function ownsVehicle(save: Save, id: string): boolean {
@@ -138,7 +138,6 @@ export function ownsPaint(save: Save, vehicle: string, paint: string): boolean {
   const i = def.paints.indexOf(paint);
   if (i < 0) return false;
   if (i === 0) return ownsVehicle(save, vehicle);
-  if (vehicle === 'tuktuk' && i < FREE_TUKTUK_PAINTS) return true;
   return (save.paints[vehicle] ?? []).includes(paint);
 }
 

@@ -1,4 +1,5 @@
 import { Autopilot, type DriftPolicy } from '../ai/autopilot';
+import { carParams, CAR_SPECS } from '../sim/cars';
 import { clamp } from '../math';
 import { Rng } from '../rng';
 import { Sim, SIM_DT, type SimOptions } from '../sim/sim';
@@ -23,8 +24,16 @@ export interface RaceConfig {
   playerSlot?: number;
   /** Pedestrians, weapons, melee and police (default true; false gives the plain race of Phases 1–4). */
   combat?: boolean;
-  /** The player's car tuning from the garage (default: stock). */
+  /** Free roam: no countdown, no rivals' race, no laps; the player just drives (use with `Track.ground` set). */
+  roam?: boolean;
+  /** The player's car tuning from the garage (default: stock). Ignored when `playerCar` is given. */
   playerTune?: VehicleTune;
+  /** Car ids (sim/cars.ts): the player's car, the rivals' cars (handed out in turn) and the patrol cars (handed out in turn). Each drives with its own constants. */
+  playerCar?: string;
+  rivalCars?: readonly string[];
+  policeCars?: readonly string[];
+  /** The rivals shoot at the player with their roof gun and rocket pod (default false: the plain races and the unit tests). */
+  rivalsShoot?: boolean;
   sim?: SimOptions;
 }
 
@@ -34,6 +43,8 @@ export interface Racer {
   isPlayer: boolean;
   /** Which livery atlas this racer uses (index into the livery list; the game maps it). */
   livery: number;
+  /** The car this racer drives (an id of sim/cars.ts; '' = the stock constants). */
+  car: string;
   skill: number;
   lane: number;
   finished: boolean;
@@ -81,12 +92,14 @@ const TIERS: Record<Difficulty, Tier> = {
 };
 
 export const MAX_RIVALS = 7;
+/** How eagerly the rivals shoot: a pace multiplier by difficulty. */
+const RIVAL_FIRE: Record<Difficulty, number> = { easy: 0.4, normal: 0.75, hard: 1.1 };
 
 /** A race on a track: grid, countdown, laps, finish, standings and the rival drivers. Deterministic given its config. */
 export class Race {
   readonly sim: Sim;
   readonly track: Track;
-  readonly cfg: Required<Omit<RaceConfig, 'sim' | 'playerTune'>>;
+  readonly cfg: Required<Omit<RaceConfig, 'sim' | 'playerTune' | 'playerCar' | 'rivalCars' | 'policeCars' | 'rivalsShoot'>>;
   readonly racers: Racer[] = [];
   readonly playerIndex: number;
   /** Pedestrians, cartoon weapons, melee, heat and police, wrong-way detection. */
@@ -113,8 +126,13 @@ export class Race {
       rivals,
       playerSlot: clamp(config.playerSlot ?? total - 1, 0, total - 1),
       combat: config.combat ?? true,
+      roam: config.roam ?? false,
     };
     this.playerTune = config.playerTune ?? null;
+    if (this.cfg.roam) {
+      this.phase = 'racing';
+      this.raceTick = COUNTDOWN_TICKS;
+    }
     this.track = track;
     this.sim = new Sim(track, config.sim);
     this.playerIndex = this.cfg.playerSlot;
@@ -122,16 +140,23 @@ export class Race {
     const tier = TIERS[config.difficulty];
     const grip = config.sim?.weatherGrip ?? 1; // the AI plans for the grip the road really has
 
+    const rivalCars = config.rivalCars && config.rivalCars.length > 0 ? config.rivalCars : [];
     let rivalNo = 0;
     for (let i = 0; i < total; i++) {
       this.sim.addVehicle(i);
       const isPlayer = i === this.playerIndex;
+      const carId = isPlayer ? (config.playerCar ?? '') : (rivalCars[rivalNo % Math.max(1, rivalCars.length)] ?? '');
+      const params = carId ? carParams(carId) : this.sim.params;
+      if (carId) this.sim.setParams(i, params);
+      // a heavier or grippier car also plans its corners and braking with its own tyres
+      const gripK = carId ? (CAR_SPECS.find((c) => c.id === carId)?.grip ?? 1) : 1;
       const skill = isPlayer ? 1 : rng.range(tier.skill[0], tier.skill[1]);
       const racer: Racer = {
         index: i,
         name: isPlayer ? '' : (RIVAL_NAMES[rivalNo % RIVAL_NAMES.length] as string),
         isPlayer,
         livery: isPlayer ? 0 : 1 + (rivalNo % 8),
+        car: carId,
         skill,
         lane: isPlayer ? 0 : ((i * 5 + rivalNo) % 5) * 1.5 - 3,
         finished: false,
@@ -146,18 +171,30 @@ export class Race {
       this.inputs.push(makeInput());
       this.stuck.push(0);
       this.pilots.push(
-        new Autopilot(track, {
-          skill,
-          lateralG: tier.lateralG * grip,
-          brakeDecel: tier.brakeDecel * grip,
-          useNitro: tier.nitro,
-          drift: tier.drift,
-        }),
+        new Autopilot(
+          track,
+          {
+            skill,
+            lateralG: tier.lateralG * grip * gripK,
+            brakeDecel: tier.brakeDecel * grip * (0.9 + 0.1 * gripK),
+            useNitro: tier.nitro,
+            drift: tier.drift,
+          },
+          params,
+        ),
       );
-      this.cruisers.push(new Autopilot(track, { skill: 0.5, useNitro: false, lateralG: 19 * grip, brakeDecel: 22 * grip }));
+      this.cruisers.push(new Autopilot(track, { skill: 0.5, useNitro: false, lateralG: 19 * grip * gripK, brakeDecel: 22 * grip }, params));
     }
-    if (this.playerTune) this.sim.setParams(this.playerIndex, tuneParams(this.sim.params, this.playerTune));
-    this.systems = new Systems(track, this.sim.vehicles, this.playerIndex, { seed: config.seed, enabled: this.cfg.combat, params: this.sim.params, weatherGrip: config.sim?.weatherGrip ?? 1 });
+    if (this.playerTune && !config.playerCar) this.sim.setParams(this.playerIndex, tuneParams(this.sim.params, this.playerTune));
+    this.systems = new Systems(track, this.sim.vehicles, this.playerIndex, {
+      seed: config.seed,
+      enabled: this.cfg.combat,
+      params: this.sim.params,
+      weatherGrip: config.sim?.weatherGrip ?? 1,
+      policeParams: (config.policeCars ?? []).map((id) => carParams(id)),
+      rivalFire: config.rivalsShoot ? RIVAL_FIRE[config.difficulty] : 0,
+      playerArmoured: config.playerCar ? (CAR_SPECS.find((c) => c.id === config.playerCar)?.armoured ?? false) : false,
+    });
   }
 
   private playerRacerFinished(): boolean {
@@ -170,6 +207,11 @@ export class Race {
 
   get countdownSeconds(): number {
     return Math.max(0, COUNTDOWN_TICKS - this.raceTick) * SIM_DT;
+  }
+
+  /** Heading of racer `i`'s car (radians). */
+  vehicleHeading(i: number): number {
+    return this.sim.vehicles[i]?.h ?? 0;
   }
 
   get player(): VehicleState {
@@ -238,8 +280,10 @@ export class Race {
 
     for (const e of this.sim.drainEvents()) this.onSimEvent(e);
     this.updateCountdown(ranTick);
-    if (racing) this.updateCheckpoints();
-    if (racing) this.recoverStuck();
+    if (racing && !this.cfg.roam) {
+      this.updateCheckpoints();
+      this.recoverStuck();
+    }
   }
 
   /** Fast-forwards (no rendering) until every racer has finished or `maxSeconds` pass. */

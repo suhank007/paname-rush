@@ -123,6 +123,21 @@ export interface BuildingStats {
   noHeight: number;
 }
 
+/** Ground level and height of a building: the data's heights when present, else a guess from the floor count. Shared with nav.ts. */
+export function buildingExtent(f: Feature, outer: P2[], ground: Ground): { base: number; h: number; guessed: boolean } {
+  const lowGround = Math.min(...outer.map((p) => ground.at(p[0], p[1])));
+  const given = Number(f.props['altitude_minimale_sol']);
+  const base = Number.isFinite(given) && given > 0 ? given - BASE_M : lowGround;
+  let h = Number(f.props['hauteur']);
+  let guessed = false;
+  if (!(h > 0)) {
+    const floors = Number(f.props['nombre_d_etages']);
+    h = floors > 0 ? floors * 3 + 1 : 9;
+    guessed = true;
+  }
+  return { base, h, guessed };
+}
+
 /** Extruded buildings of one tile: a walls primitive (textured, tinted per building) and a roofs primitive (coloured from the aerial photo). */
 export function buildingPrims(tx: number, tz: number, feats: Feature[], ground: Ground, opt: BuildingOptions): { walls: Prim; roofs: Prim; stats: BuildingStats } {
   const x0 = tx * TILE;
@@ -139,15 +154,8 @@ export function buildingPrims(tx: number, tz: number, feats: Feature[], ground: 
       const outer = poly[0];
       if (!outer || outer.length < 3 || Math.abs(area(outer)) < 4) continue;
       const c = centroid(outer);
-      const lowGround = Math.min(...outer.map((p) => ground.at(p[0], p[1])));
-      const given = Number(f.props['altitude_minimale_sol']);
-      const base = (Number.isFinite(given) && given > 0 ? given - BASE_M : lowGround) - 0.0;
-      let h = Number(f.props['hauteur']);
-      if (!(h > 0)) {
-        const floors = Number(f.props['nombre_d_etages']);
-        h = floors > 0 ? floors * 3 + 1 : 9;
-        stats.noHeight++;
-      }
+      const { base, h, guessed } = buildingExtent(f, outer, ground);
+      if (guessed) stats.noHeight++;
       const top = base + h;
       const bottom = base - 1.2; // a skirt so a building never floats over sloping ground
       // roof colour from the photograph (median of five samples inside the footprint), else zinc grey
@@ -224,33 +232,85 @@ export function buildingPrims(tx: number, tz: number, feats: Feature[], ground: 
 }
 
 /** River and canal surfaces: a flat polygon just below the surrounding bank. */
+/** Triangulated water polygons, computed once and clipped per tile. */
+const waterCache = new Map<string, { flat: number[]; tri: number[]; level: number }>();
+
+/** Clips a convex-or-not polygon (flat x, z pairs) to one half plane; used on single triangles, so the result stays convex. */
+function clipHalf(poly: number[], keep: (x: number, z: number) => number): number[] {
+  const out: number[] = [];
+  const n = poly.length / 2;
+  for (let i = 0; i < n; i++) {
+    const ax = poly[i * 2]!;
+    const az = poly[i * 2 + 1]!;
+    const bx = poly[((i + 1) % n) * 2]!;
+    const bz = poly[((i + 1) % n) * 2 + 1]!;
+    const da = keep(ax, az);
+    const db = keep(bx, bz);
+    if (da >= 0) out.push(ax, az);
+    if (da >= 0 !== db >= 0) {
+      const t = da / (da - db);
+      out.push(ax + (bx - ax) * t, az + (bz - az) * t);
+    }
+  }
+  return out;
+}
+
+/** Water for one tile. A polygon may span many tiles (the Seine does): it is triangulated once and every triangle is clipped to this tile, so nothing hangs over the edge. */
 export function waterPrim(tx: number, tz: number, feats: Feature[], ground: Ground): Prim | null {
   const x0 = tx * TILE;
   const z0 = tz * TILE;
   const b = new Buf();
+  const col: [number, number, number] = [srgbToLinear(0.2), srgbToLinear(0.36), srgbToLinear(0.42)];
   for (const f of feats) {
-    for (const poly of polygonsOf(f)) {
+    polygonsOf(f).forEach((poly, pi) => {
       const outer = poly[0];
-      if (!outer || outer.length < 3) continue;
-      const level = Math.min(...outer.map((p) => ground.at(p[0], p[1]))) - 0.15;
-      const flat: number[] = [];
-      const holes: number[] = [];
-      poly.forEach((ring, ri) => {
-        if (ri > 0) holes.push(flat.length / 2);
-        for (const p of ring) flat.push(p[0] - x0, p[1] - z0);
-      });
-      const tri = earcut(flat, holes);
-      const first = b.count;
-      for (let i = 0; i < flat.length; i += 2) b.vert(flat[i]!, level, flat[i + 1]!, 0, 1, 0, 0, 0, [srgbToLinear(0.2), srgbToLinear(0.36), srgbToLinear(0.42)]);
+      if (!outer || outer.length < 3) return;
+      const key = `${f.id}#${pi}`;
+      let c = waterCache.get(key);
+      if (!c) {
+        const flat: number[] = [];
+        const holes: number[] = [];
+        poly.forEach((ring, ri) => {
+          if (ri > 0) holes.push(flat.length / 2);
+          for (const p of ring) flat.push(p[0], p[1]);
+        });
+        let level = Infinity;
+        for (const p of outer) level = Math.min(level, ground.at(p[0], p[1]));
+        c = { flat, tri: earcut(flat, holes), level: level - 0.15 };
+        waterCache.set(key, c);
+      }
+      const { flat, tri, level } = c;
       for (let i = 0; i < tri.length; i += 3) {
         const ia = tri[i]!;
         const ib = tri[i + 1]!;
         const ic = tri[i + 2]!;
-        const cross = (flat[ib * 2]! - flat[ia * 2]!) * (flat[ic * 2 + 1]! - flat[ia * 2 + 1]!) - (flat[ib * 2 + 1]! - flat[ia * 2 + 1]!) * (flat[ic * 2]! - flat[ia * 2]!);
-        if (cross < 0) b.idx.push(first + ia, first + ib, first + ic);
-        else b.idx.push(first + ia, first + ic, first + ib);
+        const ax = flat[ia * 2]!;
+        const az = flat[ia * 2 + 1]!;
+        let bx = flat[ib * 2]!;
+        let bz = flat[ib * 2 + 1]!;
+        let cx = flat[ic * 2]!;
+        let cz = flat[ic * 2 + 1]!;
+        const minX = Math.min(ax, bx, cx);
+        const maxX = Math.max(ax, bx, cx);
+        const minZ = Math.min(az, bz, cz);
+        const maxZ = Math.max(az, bz, cz);
+        if (maxX < x0 || minX > x0 + TILE || maxZ < z0 || minZ > z0 + TILE) continue;
+        if ((bx - ax) * (cz - az) - (bz - az) * (cx - ax) > 0) {
+          [bx, cx] = [cx, bx];
+          [bz, cz] = [cz, bz];
+        }
+        let poly2 = [ax, az, bx, bz, cx, cz];
+        poly2 = clipHalf(poly2, (x) => x - x0);
+        poly2 = clipHalf(poly2, (x) => x0 + TILE - x);
+        poly2 = clipHalf(poly2, (_x, z) => z - z0);
+        poly2 = clipHalf(poly2, (_x, z) => z0 + TILE - z);
+        const n = poly2.length / 2;
+        if (n < 3) continue;
+        const first = b.count;
+        for (let k = 0; k < n; k++) b.vert(poly2[k * 2]! - x0, level, poly2[k * 2 + 1]! - z0, 0, 1, 0, 0, 0, col);
+        for (let k = 1; k + 1 < n; k++) b.idx.push(first, first + k, first + k + 1);
       }
-    }
+    });
   }
   return b.idx.length > 0 ? b.prim('water', -1, false, { roughness: 0.15 }) : null;
 }

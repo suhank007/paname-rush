@@ -26,7 +26,7 @@ describe('save migration', () => {
     expect(migrate(null).save.version).toBe(SAVE_VERSION);
     const v1 = migrate({ v: 1, track: '18-montmartre', laps: 5, difficulty: 'hard', tod: 'night', weather: 'rain' });
     expect(v1.status).toBe('upgraded');
-    expect(v1.save.setup).toMatchObject({ track: '18-montmartre', laps: 5, difficulty: 'hard', tod: 'night', weather: 'rain', action: true, strong: false });
+    expect(v1.save.setup).toMatchObject({ track: '18-montmartre', laps: 5, difficulty: 'hard', tod: 'night', weather: 'rain', action: true, strong: true });
     expect(v1.save.points).toBe(0);
     const s = defaultSave();
     s.points = 321;
@@ -47,38 +47,49 @@ describe('save migration', () => {
     const r = migrate({ version: 2, points: 10 });
     expect(r.status).toBe('ok');
     expect(r.save.settings.master).toBeGreaterThan(0);
-    expect(r.save.vehicles).toEqual(['tuktuk']);
+    expect(r.save.vehicles).toEqual(['chevelle', 'charger']);
+    expect(r.save.vehicle).toBe('chevelle');
   });
 });
 
 describe('garage', () => {
-  it('buys a vehicle once, refuses when short of points, and only lets you pick what you own', () => {
+  it('buys a car once, refuses when short of points, and only lets you pick what you own', () => {
     const s = defaultSave();
-    const mini = VEHICLES.find((v) => v.id === 'montmartre_mini')!;
-    expect(buyVehicle(s, 'montmartre_mini')).toBe('poor');
-    expect(selectVehicle(s, 'montmartre_mini')).toBe(false);
-    s.points = mini.cost + 50;
-    expect(buyVehicle(s, 'montmartre_mini')).toBe('ok');
+    const evo = VEHICLES.find((v) => v.id === 'evo')!;
+    expect(buyVehicle(s, 'evo')).toBe('poor');
+    expect(selectVehicle(s, 'evo')).toBe(false);
+    s.points = evo.cost + 50;
+    expect(buyVehicle(s, 'evo')).toBe('ok');
     expect(s.points).toBe(50);
-    expect(buyVehicle(s, 'montmartre_mini')).toBe('already');
+    expect(buyVehicle(s, 'evo')).toBe('already');
     expect(s.points).toBe(50);
     expect(buyVehicle(s, 'nonexistent')).toBe('unknown');
-    expect(selectVehicle(s, 'montmartre_mini')).toBe(true);
-    expect(s.vehicle).toBe('montmartre_mini');
+    expect(selectVehicle(s, 'evo')).toBe(true);
+    expect(s.vehicle).toBe('evo');
   });
 
-  it('paints: the first is free with the car, three tuk-tuk liveries are free, others cost points', () => {
+  it('starts with the two free cars (the 1970 Charger is one of them) and a paint is free only as the first', () => {
     const s = defaultSave();
-    expect(ownsPaint(s, 'tuktuk', 'default_cobalt')).toBe(true);
-    expect(ownsPaint(s, 'tuktuk', 'metro_green')).toBe(true);
-    expect(ownsPaint(s, 'tuktuk', 'night_neon')).toBe(false);
-    expect(buyPaint(s, 'tuktuk', 'night_neon')).toBe('poor');
+    expect(s.vehicles).toEqual(['chevelle', 'charger']);
+    expect(ownsPaint(s, 'charger', 'charger_black')).toBe(true);
+    expect(ownsPaint(s, 'charger', 'charger_orange')).toBe(false);
+    expect(buyPaint(s, 'charger', 'charger_orange')).toBe('poor');
     s.points = 200;
-    expect(buyPaint(s, 'tuktuk', 'night_neon')).toBe('ok');
+    expect(buyPaint(s, 'charger', 'charger_orange')).toBe('ok');
     expect(s.points).toBe(50);
-    expect(selectVehicle(s, 'tuktuk', 'night_neon')).toBe(true);
-    expect(buyPaint(s, 'paname_rocket', 'ice')).toBe('locked');
-    expect(selectVehicle(s, 'tuktuk', 'seine_blue')).toBe(false);
+    expect(selectVehicle(s, 'charger', 'charger_orange')).toBe(true);
+    expect(buyPaint(s, 'r34', 'r34_blue')).toBe('locked');
+    expect(selectVehicle(s, 'charger', 'charger_green')).toBe(false);
+  });
+
+  it('a save from the tuk-tuk days keeps its points and gets the new garage', () => {
+    const r = migrate({ version: SAVE_VERSION, points: 500, vehicles: ['tuktuk', 'paname_rocket'], vehicle: 'paname_rocket', paint: { paname_rocket: 'ice' }, paints: { tuktuk: ['night_neon'] } });
+    expect(r.status).toBe('ok');
+    expect(r.save.points).toBe(500);
+    expect(r.save.vehicles).toEqual(['chevelle', 'charger']);
+    expect(r.save.vehicle).toBe('chevelle');
+    expect(r.save.paint).toEqual({});
+    expect(r.save.paints).toEqual({});
   });
 });
 

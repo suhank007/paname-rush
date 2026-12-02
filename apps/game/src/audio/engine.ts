@@ -3,7 +3,7 @@
  * squeal, wind, rain, impacts, weapons, sirens, UI and a small generated musette-waltz loop, each on an effects or
  * music bus under a master volume. `docs/AUDIO_NEEDS.md` lists what a sound designer would deliver to replace it.
  */
-export type SfxKind = 'shot' | 'rocket' | 'boom' | 'ko' | 'punch' | 'kick' | 'impact' | 'pickup' | 'busted' | 'crate' | 'dry' | 'ui' | 'go' | 'swap';
+export type SfxKind = 'gun' | 'ping' | 'hit' | 'copshot' | 'neigh' | 'shot' | 'rocket' | 'boom' | 'ko' | 'punch' | 'kick' | 'impact' | 'pickup' | 'busted' | 'crate' | 'dry' | 'ui' | 'go' | 'swap';
 
 export interface AudioFrame {
   /** True while a race is running (engine and ambience play only then). */
@@ -18,7 +18,7 @@ export interface AudioFrame {
   /** Loudness of the nearest police siren, 0..1. */
   siren: number;
   /** 'tuktuk' (electric whine) or 'toy' (buzzy motor). */
-  kind: 'tuktuk' | 'toy';
+  kind: 'tuktuk' | 'toy' | 'car';
 }
 
 const AMIN: ReadonlyArray<{ root: number; third: number; fifth: number }> = [
@@ -192,10 +192,12 @@ export class AudioEngine {
     if (!ctx || !this.engineOsc || !this.engineSub || !this.engineGain || !this.engineFilter || !this.tyreGain || !this.windGain || !this.windFilter || !this.rainGain || !this.sirenGain) return;
     const t = ctx.currentTime;
     const on = f.running && !this.muted ? 1 : 0;
-    const sp = Math.min(1.4, f.speed / 34);
+    const sp = Math.min(1.4, f.speed / (f.kind === 'car' ? 46 : 34));
     const toy = f.kind === 'toy';
-    const base = toy ? 78 : 46;
-    const freq = base + sp * (toy ? 190 : 210) + f.throttle * 12;
+    // a car: a deep V8-ish growl at rest that climbs with speed (the engines of the cars differ only in how fast they are pushed)
+    const car = f.kind === 'car';
+    const base = car ? 52 : toy ? 78 : 46;
+    const freq = base + sp * (car ? 240 : toy ? 190 : 210) + f.throttle * (car ? 22 : 12);
     this.engineOsc.frequency.setTargetAtTime(freq, t, 0.05);
     this.engineSub.frequency.setTargetAtTime(freq * 0.5, t, 0.05);
     this.engineFilter.frequency.setTargetAtTime(380 + sp * 900 + f.throttle * 500, t, 0.06);
@@ -254,6 +256,28 @@ export class AudioEngine {
     switch (kind) {
       case 'shot':
         this.tone('square', 1500, 260, 0.11, 0.1);
+        break;
+      case 'gun':
+        // one round of an automatic gun: a sharp crack over a low thump, played about fourteen times a second
+        this.burst(0.05, 0.13, 2600, 'bandpass');
+        this.tone('sawtooth', 190, 60, 0.05, 0.07);
+        break;
+      case 'ping':
+        this.tone('triangle', 2600, 1700, 0.05, 0.035);
+        break;
+      case 'hit':
+        this.burst(0.09, 0.2, 1400, 'bandpass');
+        this.tone('sine', 260, 90, 0.12, 0.16);
+        break;
+      case 'copshot':
+        this.burst(0.07, 0.12 * k, 1500, 'bandpass');
+        this.tone('square', 720, 280, 0.06, 0.05 * k);
+        break;
+      case 'neigh':
+        // a horse's whinny: a falling, wavering whistle with some breath
+        this.tone('sawtooth', 620, 980, 0.18, 0.07);
+        this.tone('sawtooth', 980, 420, 0.5, 0.06, 0.16);
+        this.burst(0.5, 0.04, 2400, 'bandpass', 0.1);
         break;
       case 'rocket':
         this.burst(0.5, 0.14, 1800, 'bandpass');
@@ -319,6 +343,170 @@ export class AudioEngine {
     if (!this.ctx || this.muted) return;
     this.tone('square', 440, 440, 0.14, 0.14);
     this.tone('square', 560, 560, 0.14, 0.14, 0.17);
+  }
+
+  /** A police whistle: a bright trill that rises, shakes, and drops (a high sine with a quick wobble). */
+  whistle(): void {
+    this.unlock();
+    if (!this.ctx || this.muted) return;
+    this.tone('sine', 2300, 2650, 0.16, 0.12);
+    this.tone('sine', 2650, 2450, 0.1, 0.12, 0.17);
+    this.tone('sine', 2450, 2650, 0.1, 0.12, 0.28);
+    this.tone('sine', 2650, 2150, 0.22, 0.1, 0.39);
+  }
+
+  // ------------------------------------------------------------------------------------------- spoken French
+
+  private readonly shoutClips = new Map<string, Promise<AudioBuffer | null>>();
+  private voicesNow = 0;
+
+  /** One recorded line (a pedestrian, an officer, a rival): `audio/shouts/<category>.<family|strong>.<0..5>.mp3`, loaded once and kept. */
+  private shoutClip(cat: string, tier: 'family' | 'strong', line: number): Promise<AudioBuffer | null> {
+    const key = `${cat}.${tier}.${line}`;
+    let p = this.shoutClips.get(key);
+    if (!p) {
+      p = (async (): Promise<AudioBuffer | null> => {
+        try {
+          this.unlock();
+          const ctx = this.ctx;
+          if (!ctx) return null;
+          const res = await fetch(new URL(`audio/shouts/${key}.mp3`, document.baseURI).href);
+          return res.ok ? await ctx.decodeAudioData(await res.arrayBuffer()) : null;
+        } catch {
+          return null;
+        }
+      })();
+      this.shoutClips.set(key, p);
+    }
+    return p;
+  }
+
+  /** Starts fetching every line of one register in the background (about half a megabyte), so the first shout is not late. */
+  preloadShouts(tier: 'family' | 'strong'): void {
+    for (const cat of ['bystander', 'near', 'police', 'rival', 'busted', 'wrongWay']) for (let i = 0; i < 6; i++) void this.shoutClip(cat, tier, i);
+  }
+
+  /**
+   * Plays a spoken line from a spot in the world: louder when near, panned to the side it comes from. At most three voices at a time, and
+   * nothing from more than 70 m away. `listener` is the car (x, z and heading, forward = (sin h, cos h)).
+   */
+  playShout(cat: string, tier: 'family' | 'strong', line: number, x: number, z: number, listener: { x: number; z: number; h: number }): void {
+    this.unlock();
+    const ctx = this.ctx;
+    if (!ctx || !this.sfx || this.muted || this.voicesNow >= 3) return;
+    const dx = x - listener.x;
+    const dz = z - listener.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist > 70) return;
+    void this.shoutClip(cat, tier, line).then((buf) => {
+      if (!buf || !this.ctx || !this.sfx || this.voicesNow >= 3) return;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const g = this.ctx.createGain();
+      g.gain.value = Math.min(1.4, 0.2 + 1.5 / (1 + dist / 8));
+      // the listener's right-hand side is (cos h, -sin h)
+      const side = dist > 0.5 ? (dx * Math.cos(listener.h) - dz * Math.sin(listener.h)) / dist : 0;
+      const pan = this.ctx.createStereoPanner();
+      pan.pan.value = Math.max(-0.9, Math.min(0.9, side));
+      src.connect(g).connect(pan).connect(this.sfx);
+      this.voicesNow++;
+      src.onended = () => {
+        this.voicesNow--;
+      };
+      src.start();
+    });
+  }
+
+  // ------------------------------------------------------------------------------------------- studio ident
+
+  /** True once the browser lets this page make sound (after a key press or tap, or at once if the site was allowed before). */
+  get running(): boolean {
+    return !!this.ctx && this.ctx.state === 'running';
+  }
+
+  /** Unlocks the engine and waits until the browser has actually let it run (resolves false if it never does). */
+  async resumed(): Promise<boolean> {
+    this.unlock();
+    if (this.ctx && this.ctx.state !== 'running') await this.ctx.resume().catch(() => undefined);
+    return this.running;
+  }
+
+  /** Loads a short voice line into a buffer, ready to play at once. Resolves null when it cannot (offline, no audio support). */
+  async loadVoice(url: string): Promise<AudioBuffer | null> {
+    try {
+      this.unlock();
+      const ctx = this.ctx;
+      if (!ctx) return null;
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      return await ctx.decodeAudioData(await res.arrayBuffer());
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * The studio ident: a low boom under a rising whoosh and a bright shimmer, with the voice line coming in on the hit. Seconds until the
+   * whole thing has finished.
+   */
+  playIdent(voice: AudioBuffer | null): number {
+    this.unlock();
+    const ctx = this.ctx;
+    const out = this.sfx;
+    if (!ctx || !out || this.muted) return 0;
+    const t0 = ctx.currentTime + 0.05;
+    const env = (g: GainNode, at: number, peak: number, attack: number, end: number): void => {
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(peak, at + attack);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + end);
+    };
+    // the boom: a sine that drops from 96 Hz to 36 Hz
+    const boom = ctx.createOscillator();
+    const bg = ctx.createGain();
+    boom.type = 'sine';
+    boom.frequency.setValueAtTime(96, t0 + 0.5);
+    boom.frequency.exponentialRampToValueAtTime(36, t0 + 1.7);
+    env(bg, t0 + 0.5, 0.7, 0.02, 1.6);
+    boom.connect(bg).connect(out);
+    boom.start(t0 + 0.5);
+    boom.stop(t0 + 2.3);
+    // the whoosh: noise through a band that sweeps up
+    if (this.noise) {
+      const src = ctx.createBufferSource();
+      src.buffer = this.noise;
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.Q.value = 1.4;
+      f.frequency.setValueAtTime(250, t0);
+      f.frequency.exponentialRampToValueAtTime(3600, t0 + 0.55);
+      const wg = ctx.createGain();
+      env(wg, t0, 0.32, 0.45, 0.62);
+      src.connect(f).connect(wg).connect(out);
+      src.start(t0);
+      src.stop(t0 + 0.7);
+    }
+    // the shimmer: a fifth that rings out after the hit
+    for (const [hz, gain] of [[880, 0.07], [1320, 0.05], [1760, 0.03]] as const) {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = hz;
+      env(g, t0 + 0.5, gain, 0.01, 2.2);
+      o.connect(g).connect(out);
+      o.start(t0 + 0.5);
+      o.stop(t0 + 2.8);
+    }
+    let end = 2.3;
+    if (voice) {
+      const v = ctx.createBufferSource();
+      v.buffer = voice;
+      const vg = ctx.createGain();
+      vg.gain.value = 1.15;
+      v.connect(vg).connect(out);
+      v.start(t0 + 0.45);
+      end = Math.max(end, 0.45 + voice.duration);
+    }
+    return end;
   }
 
   // ------------------------------------------------------------------------------------------- music

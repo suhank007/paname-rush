@@ -455,3 +455,29 @@ The shouts are always French (it is a Paris game); the English is shown undernea
 | 4 | Merde, ça arrive en face ! | Crap, they're coming head-on! | |
 | 5 | Bordel, t’as vu les panneaux ?! | Hell, did you see the signs?! | |
 | 6 | Mais t’es aveugle, connard ?! | Are you blind, jerk?! | |
+
+## Spoken lines (added 2026-12-02)
+
+The 72 shout lines are now also recorded (`apps/game/public/audio/shouts/`, see `docs/ASSET_LOG.md`). The native reviewer should listen to them as well as read them: pronunciation of the brand-new words, the register of each voice (a gravelly officer, a young bystander), and whether any line sounds like more than the text says. A line that is wrong is regenerated alone, or the family and strong sets can be swapped without touching code (the file names are `<category>.<family|strong>.<index>.mp3`).
+
+
+
+## New strings with the cars, weapons and police (2026-12-03)
+
+For a native speaker to check (typography: a no-break space before `!`):
+
+| Key | English | French |
+|---|---|---|
+| `hud.gun` | MACHINE GUN | MITRAILLEUSE |
+| `hud.rocket` | ROCKETS | ROQUETTES |
+| `hud.armor` | ARMOUR | BLINDAGE |
+| `act.rocket` | Fire rocket | Roquette |
+| `act.swap` | Swap gun / blaster | Mitrailleuse / pistolet |
+| `toast.wrecked` | ARMOUR GONE! SPUN OUT | BLINDAGE HS ! TÊTE-À-QUEUE |
+| `toast.mounted` | MOUNTED POLICE AHEAD! | POLICE À CHEVAL DEVANT ! |
+| `toast.rocketIncoming` | ROCKET! | ROQUETTE ! |
+| `garage.stat.drift` | DRIFT | DRIFT |
+| `setup.tagline` | Arcade street racing across Paris | Course de rue arcade à travers Paris |
+
+Car names and one-line descriptions (generic names, no brands) are in `packages/shared/src/sim/cars.ts` (`CAR_NAMES`, `CAR_DESC`): for example "Strongarm 70 /
+Bras de fer 70", "Blower Coupe 70 / Coupé Soufflant 70", "Silver Blade 99 / Lame d’Argent 99", "Wingback 69 / Aileron 69". These were written by Claude and not reviewed.

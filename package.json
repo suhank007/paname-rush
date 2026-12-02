@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Paname Rush: a browser arcade racer across the 20 arrondissements of Paris",
+  "description": "Fast and Notorious: a free-roam arcade driving game in Paris, by Bivonix Studios",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -38,7 +38,13 @@
     "ship:verify": "tsx tools/ship/verify.ts",
     "ship:serve": "tsx tools/ship/serve-dist.ts",
     "deploy": "tsx tools/ship/deploy.ts",
-    "i18n:export": "tsx tools/i18n/export-strings.ts"
+    "i18n:export": "tsx tools/i18n/export-strings.ts",
+    "city:fetch": "tsx tools/city/fetch.ts",
+    "city:build": "NODE_OPTIONS=--max-old-space-size=8192 tsx tools/city/build.ts",
+    "city:render": "/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python tools/blender/assemble_city.py --",
+    "assets:profiles": "/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python tools/blender/extract_profiles.py --",
+    "assets:blender-cars": "/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python tools/blender/build_cars.py -- --out assets/generated/cars",
+    "assets:blender-mounted": "/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python tools/blender/build_mounted.py -- --out assets/generated/police"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

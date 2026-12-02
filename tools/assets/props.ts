@@ -20,6 +20,7 @@ export const PROP_BUDGETS: Record<string, PropBudget> = {
   lamp: { tris: 260, height: [4.0, 5.0], halfWidth: 0.9 },
   tree: { tris: 220, height: [4.5, 8.0], halfWidth: 3.2 },
   kiosk: { tris: 260, height: [2.5, 3.4], halfWidth: 1.2 },
+  bouquiniste: { tris: 520, height: [1.4, 2.0], halfWidth: 1.2 },
 };
 
 /** Props the game places: the first five from OSM tags in the bake, the kiosk beside Metro entrances by the client (apps/game/src/world/kiosks.ts). */
@@ -98,6 +99,9 @@ export const PED_BUDGETS: Record<string, PropBudget> = {
   artist: { tris: 560, height: [1.6, 2.1], halfWidth: 0.6 },
   waiter: { tris: 540, height: [1.6, 2.05], halfWidth: 0.7 },
   child: { tris: 540, height: [1.0, 1.35], halfWidth: 0.7 },
+  officer: { tris: 540, height: [1.7, 2.1], halfWidth: 0.6 },
+  officer_whistle: { tris: 540, height: [1.7, 2.1], halfWidth: 0.7 },
+  scooter: { tris: 540, height: [1.6, 2.05], halfWidth: 0.8 },
 };
 
 export const PED_IDS = Object.keys(PED_BUDGETS);

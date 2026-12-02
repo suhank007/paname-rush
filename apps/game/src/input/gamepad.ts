@@ -1,7 +1,7 @@
 import { makeInput, type InputFrame } from '@paname/shared';
-import { mapPad, PAD, type PadSnapshot } from './gamepadMap';
+import { mapPad, PAD_EDGES, type PadAction, type PadSnapshot } from './gamepadMap';
 
-export type PadAction = 'pause' | 'camera' | 'horn' | 'reset';
+export type { PadAction } from './gamepadMap';
 
 /** Polls the first connected gamepad; edge-triggered buttons (Start, D-pad up/down, Back) become actions. */
 export class GamepadInput {
@@ -31,14 +31,7 @@ export class GamepadInput {
     if (!p) return false;
     const snap: PadSnapshot = { axes: p.axes, buttons: p.buttons.map((b) => b.value) };
     const pressed = p.buttons.map((b) => b.pressed);
-    const edges: Array<[number, PadAction]> = [
-      [PAD.START, 'pause'],
-      [PAD.UP, 'camera'],
-      [PAD.R3, 'camera'],
-      [PAD.DOWN, 'horn'],
-      [PAD.BACK, 'reset'],
-    ];
-    for (const [i, action] of edges) if (pressed[i] && !this.last[i]) this.handler(action);
+    for (const [i, action] of PAD_EDGES) if (pressed[i] && !this.last[i]) this.handler(action);
     this.last = pressed;
     const active = mapPad(snap, out);
     if (active) this.used = true;
