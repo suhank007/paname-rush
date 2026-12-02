@@ -1,0 +1,47 @@
+{
+  "id": "19-buttes-chaumont-la-villette",
+  "arrondissement": 19,
+  "names": {
+    "en": "Buttes-Chaumont & La Villette",
+    "fr": "Buttes-Chaumont et La Villette"
+  },
+  "bbox": {
+    "south": 48.8714,
+    "west": 2.369,
+    "north": 48.8904,
+    "east": 2.397
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.879356,
+      "lon": 2.38471,
+      "note": "START/FINISH: Rue Botzaris"
+    },
+    {
+      "lat": 48.879531,
+      "lon": 2.388332,
+      "note": "Rue Botzaris / Rue de la Villette"
+    },
+    {
+      "lat": 48.877227,
+      "lon": 2.38789,
+      "note": "Rue de la Villette"
+    },
+    {
+      "lat": 48.877579,
+      "lon": 2.385473,
+      "note": "Rue Carducci / Rue des Alouettes"
+    },
+    {
+      "lat": 48.876827,
+      "lon": 2.385297,
+      "note": "Rue des Alouettes / Rue Fessart"
+    },
+    {
+      "lat": 48.877708,
+      "lon": 2.381267,
+      "note": "Rue Fessart / Rue Botzaris"
+    }
+  ]
+}

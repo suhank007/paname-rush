@@ -1,0 +1,32 @@
+{
+  "id": "11-bastille-oberkampf",
+  "arrondissement": 11,
+  "names": {
+    "en": "Bastille & Oberkampf",
+    "fr": "Bastille et Oberkampf"
+  },
+  "bbox": {
+    "south": 48.8437,
+    "west": 2.3551,
+    "north": 48.8627,
+    "east": 2.3831
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.852038,
+      "lon": 2.369486,
+      "note": "START/FINISH: Boulevard de la Bastille"
+    },
+    {
+      "lat": 48.84639,
+      "lon": 2.366876,
+      "note": "Boulevard de la Bastille / Quai de la Rapée"
+    },
+    {
+      "lat": 48.851072,
+      "lon": 2.36225,
+      "note": "Boulevard Morland / Boulevard Henri IV"
+    }
+  ]
+}

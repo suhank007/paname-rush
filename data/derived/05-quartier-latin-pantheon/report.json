@@ -1,0 +1,92 @@
+{
+  "id": "05-quartier-latin-pantheon",
+  "lengthM": 1776.7,
+  "minRadiusM": 8,
+  "minSeparationM": 42.6,
+  "maxHalfWidthM": 6.5,
+  "streets": [
+    {
+      "name": "Rue Clovis",
+      "meters": 24
+    },
+    {
+      "name": "Place du Panthéon",
+      "meters": 139
+    },
+    {
+      "name": "Rue Cujas",
+      "meters": 130
+    },
+    {
+      "name": "Rue Saint-Jacques",
+      "meters": 404
+    },
+    {
+      "name": "Boulevard Saint-Germain",
+      "meters": 370
+    },
+    {
+      "name": "Rue des Bernardins",
+      "meters": 93
+    },
+    {
+      "name": "Rue Monge",
+      "meters": 281
+    },
+    {
+      "name": "Rue du Cardinal Lemoine",
+      "meters": 103
+    },
+    {
+      "name": "Rue Clovis",
+      "meters": 232
+    }
+  ],
+  "snappedWaypointsOffM": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "buildings": {
+    "total": 3456,
+    "built": 2161,
+    "clipped": 207,
+    "dropped": 215,
+    "mansard": 343,
+    "flat": 1818,
+    "triangles": 111562
+  },
+  "roadSegments": 1508,
+  "areas": 186,
+  "props": {
+    "tree": 900,
+    "lamp": 450,
+    "morris": 5,
+    "metro": 17,
+    "fountain": 21
+  },
+  "landmarks": [],
+  "chunks": {
+    "count": 78,
+    "totalBytes": 2996788,
+    "largestBytes": 121744
+  },
+  "elevation": {
+    "source": "IGN RGE ALTI",
+    "baseM": 26,
+    "routeMinM": 34,
+    "routeMaxM": 57.2,
+    "maxGradePct": 8.9,
+    "gradeLimited": 0,
+    "terrainMinM": 26.8,
+    "terrainMaxM": 60.9
+  },
+  "trackJsonBytes": 28995,
+  "osmTimestamp": "2026-12-01T13:12:07Z",
+  "errors": [],
+  "warnings": [
+    "minimum corner radius 8.0 m is very tight (below 9 m)"
+  ]
+}

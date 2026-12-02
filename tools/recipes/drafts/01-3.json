@@ -1,0 +1,62 @@
+{
+  "id": "01-louvre-palais-royal",
+  "arrondissement": 1,
+  "names": {
+    "en": "Louvre & Palais-Royal",
+    "fr": "Louvre et Palais-Royal"
+  },
+  "bbox": {
+    "south": 48.853,
+    "west": 2.3225,
+    "north": 48.872,
+    "east": 2.3505
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.86104,
+      "lon": 2.340635,
+      "note": "START/FINISH: Rue de Rivoli"
+    },
+    {
+      "lat": 48.862219,
+      "lon": 2.337016,
+      "note": "Rue de Rivoli / Place du Palais Royal"
+    },
+    {
+      "lat": 48.863912,
+      "lon": 2.33815,
+      "note": "Rue de Valois / Rue du Colonel Driant"
+    },
+    {
+      "lat": 48.863541,
+      "lon": 2.339768,
+      "note": "Rue du Colonel Driant / Rue Croix des Petits Champs"
+    },
+    {
+      "lat": 48.862222,
+      "lon": 2.339167,
+      "note": "Rue Croix des Petits Champs / Rue Saint-Honoré"
+    },
+    {
+      "lat": 48.86169,
+      "lon": 2.341211,
+      "note": "Rue Saint-Honoré / Rue du Louvre"
+    },
+    {
+      "lat": 48.85899,
+      "lon": 2.339848,
+      "note": "Rue de l'Amiral de Coligny / Quai du Louvre"
+    },
+    {
+      "lat": 48.857963,
+      "lon": 2.344384,
+      "note": "Quai de la Mégisserie / Rue Bertin Poirée"
+    },
+    {
+      "lat": 48.859531,
+      "lon": 2.345182,
+      "note": "Rue Bertin Poirée / Rue de Rivoli"
+    }
+  ]
+}

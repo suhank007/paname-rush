@@ -1,0 +1,42 @@
+{
+  "id": "03-haut-marais-temple",
+  "arrondissement": 3,
+  "names": {
+    "en": "Upper Marais & Temple",
+    "fr": "Haut-Marais et Temple"
+  },
+  "bbox": {
+    "south": 48.855,
+    "west": 2.345,
+    "north": 48.874,
+    "east": 2.373
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.861695,
+      "lon": 2.358743,
+      "note": "START/FINISH: Rue des Archives"
+    },
+    {
+      "lat": 48.860069,
+      "lon": 2.356888,
+      "note": "Rue des Archives / Rue Rambuteau"
+    },
+    {
+      "lat": 48.861228,
+      "lon": 2.353487,
+      "note": "Rue Rambuteau / Rue Beaubourg"
+    },
+    {
+      "lat": 48.865383,
+      "lon": 2.355664,
+      "note": "Rue Beaubourg / Rue de Turbigo"
+    },
+    {
+      "lat": 48.86372,
+      "lon": 2.361093,
+      "note": "Rue de Bretagne / Rue des Archives"
+    }
+  ]
+}

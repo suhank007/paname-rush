@@ -1,0 +1,42 @@
+{
+  "id": "10-canal-saint-martin-gare-de-l-est",
+  "arrondissement": 10,
+  "names": {
+    "en": "Canal Saint-Martin & Gare de l'Est",
+    "fr": "Canal Saint-Martin et gare de l'Est"
+  },
+  "bbox": {
+    "south": 48.8665,
+    "west": 2.344,
+    "north": 48.8855,
+    "east": 2.372
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.879582,
+      "lon": 2.358111,
+      "note": "START/FINISH: Rue La Fayette"
+    },
+    {
+      "lat": 48.880588,
+      "lon": 2.362008,
+      "note": "Rue La Fayette / Rue du Château Landon"
+    },
+    {
+      "lat": 48.878907,
+      "lon": 2.362482,
+      "note": "Rue du Château Landon / Rue du Faubourg Saint-Martin"
+    },
+    {
+      "lat": 48.875784,
+      "lon": 2.360297,
+      "note": "Rue du Faubourg Saint-Martin / secondary"
+    },
+    {
+      "lat": 48.876534,
+      "lon": 2.35619,
+      "note": "Rue du 8 Mai 1945"
+    }
+  ]
+}

@@ -1,0 +1,672 @@
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+
+interface RacerState {
+  name: string;
+  position: number;
+  finished: boolean;
+  time: number | null;
+  laps: number;
+}
+
+interface State {
+  ui: string;
+  track: string;
+  phase: string;
+  tick: number;
+  laps: number;
+  totalLaps: number;
+  bestLap: number | null;
+  position: number;
+  raceTime: number;
+  speedKmh: number;
+  lat: number;
+  model: string;
+  camera: string;
+  lang: string;
+  nitro: number;
+  impacts: number;
+  pickups: number;
+  drawCalls: number;
+  triangles: number;
+  vehicle: string;
+  combat: { enabled: boolean; peds: number; pedsKo: number; kos: number; ammo: number; rockets: number; weapon: string; heat: number; stars: number; police: number; wrongWay: boolean; crates: number };
+  racers: RacerState[];
+}
+
+interface Api {
+  state(): State;
+  input(frame: Record<string, unknown> | null): void;
+  giveHeat(n: number): void;
+  parkNextToPed(): void;
+  turnAround(): void;
+  lookBack(on: boolean): void;
+  advance(s: number): void;
+  setNight(t: string): void;
+  setCamera(m: number): void;
+}
+
+const getState = (page: Page): Promise<State> => page.evaluate(() => (window as unknown as { __paname: Api }).__paname.state());
+const advance = (page: Page, s: number): Promise<void> => page.evaluate((x) => (window as unknown as { __paname: Api }).__paname.advance(x), s);
+
+function trackErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(`console.error: ${m.text()}`);
+  });
+  return errors;
+}
+
+async function boot(page: Page, query: string, quality: 'high' | 'low' = 'high'): Promise<void> {
+  await page.goto(`/?debug=1&quality=${quality}&help=0&${query}`);
+  await page.waitForFunction(() => (window as unknown as { __paname?: { ready: boolean } }).__paname?.ready === true, undefined, { timeout: 60_000 });
+  // the loading overlay fades out over 0.5 s; wait so screenshots are clean
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('loading')!).opacity === '0');
+}
+
+const waitPhase = (page: Page, phase: string, timeout = 10_000): Promise<unknown> =>
+  page.waitForFunction((p) => (window as unknown as { __paname: Api }).__paname.state().phase === p, phase, { timeout });
+
+test('full race: 8 cars, countdown, finish screen, French switch, race again, no console errors', async ({ page }) => {
+  const errors = trackErrors(page);
+  await boot(page, 'start=1&laps=1&difficulty=normal&autopilot=1&lang=en&seed=3');
+
+  const s0 = await getState(page);
+  expect(s0.model).toBe('glb'); // the Blender tuk-tuk loaded, not the fallback
+  expect(s0.ui).toBe('racing');
+  expect(s0.racers).toHaveLength(8);
+  expect(s0.phase).toBe('countdown');
+
+  // real time: the lights count down, then the race goes live
+  await expect(page.locator('#countdown')).toHaveClass(/pop/);
+  await waitPhase(page, 'racing');
+  await page.waitForTimeout(2500);
+  const s1 = await getState(page);
+  expect(s1.speedKmh).toBeGreaterThan(20);
+
+  // a screenshot mid-race with rivals around
+  await advance(page, 7);
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: 'docs/screenshots/phase2-race.png' });
+  const mid = await getState(page);
+  expect(mid.drawCalls).toBeLessThan(150);
+  expect(mid.triangles).toBeLessThan(400_000);
+
+  // fast-forward the deterministic sim until the results screen appears
+  for (let i = 0; i < 40 && (await getState(page)).ui !== 'finished'; i++) await advance(page, 3);
+  const done = await getState(page);
+  expect(done.ui).toBe('finished');
+  expect(done.racers.every((r) => r.finished)).toBe(true);
+  expect(done.racers.map((r) => r.position).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+  expect(done.bestLap).toBeGreaterThan(30);
+  expect(done.bestLap).toBeLessThan(80);
+  console.log(`player ${done.position}/8, best lap ${done.bestLap!.toFixed(1)}s, ${mid.drawCalls} draw calls, ${mid.triangles} triangles`);
+
+  await expect(page.locator('#finish')).toBeVisible();
+  await expect(page.locator('#results tr')).toHaveCount(9); // header + 8 racers
+  await expect(page.locator('#finish h2')).toHaveText('RACE FINISHED');
+  await page.screenshot({ path: 'docs/screenshots/phase2-finish-en.png' });
+
+  // switch to French: the open results screen retranslates immediately
+  await page.locator('#finish [data-langswitch] .chip', { hasText: 'FRANÇAIS' }).click();
+  await expect(page.locator('#finish h2')).toHaveText('COURSE TERMINÉE');
+  await expect(page.locator('#btnAgain')).toHaveText('REJOUER');
+  await page.screenshot({ path: 'docs/screenshots/phase2-finish-fr.png' });
+
+  // race again
+  await page.locator('#btnAgain').click();
+  await expect(page.locator('#finish')).toBeHidden();
+  await page.waitForFunction(() => (window as unknown as { __paname: Api }).__paname.state().ui === 'racing');
+  expect((await getState(page)).phase).toBe('countdown');
+
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('menus: setup options, countdown, pause, restart, back to setup', async ({ page }) => {
+  const errors = trackErrors(page);
+  await boot(page, 'lang=en&seed=5');
+  await page.locator('body').click();
+
+  await expect(page.locator('#setup')).toBeVisible();
+  expect((await getState(page)).ui).toBe('setup');
+  await page.locator('#optLaps .chip', { hasText: /^1$/ }).click();
+  await page.locator('#optDiff .chip', { hasText: 'EASY' }).click();
+  await page.locator('#optTod .chip', { hasText: 'NIGHT' }).click();
+  await page.screenshot({ path: 'docs/screenshots/phase2-setup.png' });
+  await page.locator('#btnStart').click();
+  await expect(page.locator('#setup')).toBeHidden();
+  await expect(page.locator('#lapText')).toHaveText('LAP 1/1');
+
+  await waitPhase(page, 'racing');
+  await page.keyboard.down('KeyW');
+  await page.waitForTimeout(2200);
+  expect((await getState(page)).speedKmh).toBeGreaterThan(30);
+
+  await page.keyboard.press('KeyP');
+  await expect(page.locator('#pause')).toBeVisible();
+  const frozen = (await getState(page)).tick;
+  await page.waitForTimeout(500);
+  expect((await getState(page)).tick).toBe(frozen);
+  await page.locator('#btnResume').click();
+  await expect(page.locator('#pause')).toBeHidden();
+  await page.waitForTimeout(300);
+  expect((await getState(page)).tick).toBeGreaterThan(frozen);
+  await page.keyboard.up('KeyW');
+
+  // restart from the pause menu: a fresh race on the grid
+  await page.keyboard.press('Escape');
+  await page.locator('#btnRestart').click();
+  await expect(page.locator('#pause')).toBeHidden();
+  const restarted = await getState(page);
+  expect(restarted.phase).toBe('countdown');
+  expect(restarted.raceTime).toBe(0);
+
+  // back to setup
+  await page.keyboard.press('KeyP');
+  await page.locator('#btnPauseSetup').click();
+  await expect(page.locator('#setup')).toBeVisible();
+  expect((await getState(page)).ui).toBe('setup');
+
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('French: setup, HUD and finish are in French from the start', async ({ page }) => {
+  const errors = trackErrors(page);
+  await boot(page, 'lang=fr&seed=6');
+  await expect(page.locator('#setup')).toContainText('Course de tuk-tuk électriques');
+  await expect(page.locator('#btnStart')).toHaveText('DÉMARRER LA COURSE');
+  await expect(page.locator('#optDiff .chip', { hasText: 'FACILE' })).toBeVisible();
+  await page.locator('#optLaps .chip', { hasText: /^1$/ }).click();
+  await page.locator('#btnStart').click();
+  await expect(page.locator('#lapText')).toHaveText('TOUR 1/1');
+  await expect(page.locator('#posText')).toHaveText(/^\d+(er|e)$/);
+  await page.screenshot({ path: 'docs/screenshots/phase2-hud-fr.png' });
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('keyboard: gas, brake, cameras, reset, horn, mute during a race', async ({ page }) => {
+  const errors = trackErrors(page);
+  await boot(page, 'start=1&laps=3&seed=2&lang=en');
+  await page.locator('body').click();
+  await waitPhase(page, 'racing');
+
+  await page.keyboard.down('KeyW');
+  await page.waitForTimeout(2500);
+  expect((await getState(page)).speedKmh).toBeGreaterThan(40);
+
+  await page.keyboard.press('KeyC');
+  expect((await getState(page)).camera).toBe('FAR CHASE');
+  await page.keyboard.press('KeyC');
+  expect((await getState(page)).camera).toBe('DRIVER VIEW');
+  await page.screenshot({ path: 'docs/screenshots/phase2-driver-view.png' });
+  await page.keyboard.press('KeyC');
+  expect((await getState(page)).camera).toBe('TOP-DOWN');
+  await page.keyboard.press('KeyC');
+  expect((await getState(page)).camera).toBe('CHASE');
+
+  await page.keyboard.press('KeyH');
+  await page.keyboard.press('KeyM');
+  await page.keyboard.up('KeyW');
+  await page.keyboard.down('KeyS');
+  await page.waitForTimeout(1500);
+  await page.keyboard.up('KeyS');
+  await page.keyboard.press('KeyR');
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('night, sunset and every camera render with rivals and drivers, without errors', async ({ page }) => {
+  const errors = trackErrors(page);
+  await boot(page, 'start=1&laps=1&autopilot=1&seed=3&lang=en');
+  await waitPhase(page, 'racing');
+  for (const tod of ['sunset', 'night'] as const) {
+    await page.evaluate((t) => (window as unknown as { __paname: Api }).__paname.setNight(t), tod);
+    await advance(page, 6);
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: `docs/screenshots/phase2-${tod}.png` });
+  }
+  for (let m = 0; m < 4; m++) {
+    await page.evaluate((mode) => (window as unknown as { __paname: Api }).__paname.setCamera(mode), m);
+    await advance(page, 1);
+  }
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+for (const [param, label] of [
+  ['08', '8e'],
+  ['18', '18e'],
+] as const) {
+  test(`real Paris ${label}: loads the baked district, races a lap, stays within budget`, async ({ page }) => {
+    const errors = trackErrors(page);
+    await boot(page, `start=1&laps=1&autopilot=1&seed=3&lang=en&track=${param}`);
+    const s0 = await getState(page);
+    expect(s0.track.startsWith(param)).toBe(true);
+    expect(s0.model).toBe('glb');
+    await waitPhase(page, 'racing');
+    await advance(page, 8);
+    await page.waitForTimeout(800);
+    const mid = await getState(page);
+    await page.screenshot({ path: `docs/screenshots/phase3-${label}-chase.png` });
+    expect(mid.drawCalls).toBeLessThan(150);
+    expect(mid.triangles).toBeLessThan(400_000);
+    await expect(page.locator('#osm')).toBeVisible();
+    console.log(`${label}: ${mid.drawCalls} draw calls, ${mid.triangles} triangles`);
+
+    await page.evaluate(() => (window as unknown as { __paname: Api }).__paname.setCamera(1));
+    await advance(page, 14);
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `docs/screenshots/phase3-${label}-far.png` });
+    await page.evaluate(() => (window as unknown as { __paname: Api }).__paname.setCamera(3));
+    await advance(page, 1);
+    await page.screenshot({ path: `docs/screenshots/phase3-${label}-topdown.png` });
+    await page.evaluate(() => (window as unknown as { __paname: Api }).__paname.setCamera(0));
+
+    for (let i = 0; i < 60 && (await getState(page)).ui !== 'finished'; i++) await advance(page, 3);
+    const done = await getState(page);
+    expect(done.ui).toBe('finished');
+    expect(done.racers.every((r) => r.finished)).toBe(true);
+    expect(done.bestLap).toBeGreaterThan(40);
+    expect(done.bestLap).toBeLessThan(110);
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+}
+
+for (const [param, label, seconds, shot] of [
+  ['08', 'Arc de Triomphe at the Étoile', 46, 'phase3-arc'],
+  ['18', 'Moulin Rouge windmill at Place Blanche', 63, 'phase3-windmill'],
+] as const) {
+  test(`hero landmark models load: ${label}`, async ({ page }) => {
+    const errors = trackErrors(page);
+    const warnings: string[] = [];
+    page.on('console', (m) => {
+      if (m.type() === 'warning' && m.text().includes('[landmark]')) warnings.push(m.text());
+    });
+    await boot(page, `start=1&laps=3&autopilot=1&seed=3&lang=en&track=${param}&camera=1`);
+    await waitPhase(page, 'racing');
+    await advance(page, seconds);
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: `docs/screenshots/${shot}.png` });
+    expect(warnings, warnings.join('\n')).toEqual([]);
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------- Phase 4: every district
+
+interface IndexEntry {
+  id: string;
+  arrondissement: number;
+}
+const districts = (JSON.parse(readFileSync('apps/game/public/districts/index.json', 'utf8')) as IndexEntry[]).filter((d) => d.arrondissement > 0);
+
+test('facade kit: the atlas images are served and the district builds without the code-drawn fallback', async ({ page }) => {
+  const warnings: string[] = [];
+  page.on('console', (m) => m.type() === 'warning' && warnings.push(m.text()));
+  for (const file of ['facade_kit.webp', 'facade_kit_emissive.webp']) {
+    const res = await page.request.get(`/textures/${file}`);
+    expect(res.status(), file).toBe(200);
+    expect(res.headers()['content-type'] ?? '', file).toContain('image/webp');
+  }
+  const errors = trackErrors(page);
+  await boot(page, 'start=1&laps=1&autopilot=1&seed=3&lang=en&track=09');
+  await waitPhase(page, 'racing');
+  expect(warnings.filter((w) => w.includes('facade kit')), warnings.join('\n')).toEqual([]);
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('street props and pedestrians: the Blender models are served and the district builds with them', async ({ page }) => {
+  const warnings: string[] = [];
+  page.on('console', (m) => m.type() === 'warning' && warnings.push(m.text()));
+  for (const id of ['morris', 'fountain', 'metro', 'lamp', 'tree', 'kiosk']) {
+    const res = await page.request.get(`/models/props/prop_${id}.glb`);
+    expect(res.status(), id).toBe(200);
+    expect((await res.body()).subarray(0, 4).toString('ascii'), id).toBe('glTF');
+  }
+  for (const id of ['businessman', 'grandma', 'tourist', 'jogger', 'student', 'artist', 'waiter', 'child']) {
+    const res = await page.request.get(`/models/peds/ped_${id}.glb`);
+    expect(res.status(), `ped ${id}`).toBe(200);
+    expect((await res.body()).subarray(0, 4).toString('ascii'), `ped ${id}`).toBe('glTF');
+  }
+  const errors = trackErrors(page);
+  await boot(page, 'start=1&laps=1&autopilot=1&seed=3&lang=en&track=18');
+  await waitPhase(page, 'racing');
+  expect(warnings.filter((w) => w.includes('[props]') || w.includes('[peds]')), warnings.join('\n')).toEqual([]);
+  const s = await getState(page);
+  expect(s.drawCalls).toBeLessThan(150);
+  expect(s.triangles).toBeLessThan(400_000);
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('ship: credits screen (EN and FR), privacy page, ad slot hidden by default and shown only for the demo', async ({ page }) => {
+  const errors = trackErrors(page);
+  await boot(page, 'lang=en');
+  await page.waitForFunction(() => document.querySelectorAll('#optTrack .chip').length > 3);
+  await expect(page.locator('#adslot')).toHaveAttribute('hidden', ''); // no ad code, no ad box
+  await page.locator('#btnCredits').click();
+  await expect(page.locator('#credits')).toBeVisible();
+  await expect(page.locator('#credits')).toContainText('OpenStreetMap');
+  await expect(page.locator('#credits')).toContainText('IGN');
+  await expect(page.locator('#credits')).toContainText('Version');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#credits')).toBeHidden();
+  await page.locator('#setup [data-langswitch] .chip', { hasText: 'FR' }).first().click();
+  await page.locator('#btnCredits').click();
+  await expect(page.locator('#credits')).toContainText('CRÉDITS');
+  await expect(page.locator('#credits')).toContainText('contributeurs');
+  // the policy and licence pages are served, in both languages, with no placeholder left behind in the source tree
+  const privacy = await page.request.get('/privacy.html');
+  expect(privacy.status()).toBe(200);
+  const body = await privacy.text();
+  expect(body).toContain('collects nothing');
+  expect(body).toContain('ne collecte rien');
+  expect((await page.request.get('/licenses.txt')).status()).toBe(200);
+  expect(errors, errors.join('\n')).toEqual([]);
+  // the demo box is for checking the layout only
+  await page.goto('/?help=0&lang=en&adsdemo=1');
+  await expect(page.locator('#adslot')).toHaveClass(/demo/);
+  await expect(page.locator('#adslot')).not.toHaveAttribute('hidden', '');
+});
+
+test('the track list offers every baked arrondissement', async ({ page }) => {
+  await boot(page, 'lang=en');
+  // debug builds (the e2e boots with ?debug=1) also list the hand-built test circuit
+  const chips = (await page.locator('#optTrack .chip').allTextContents()).filter((c) => c !== 'TEST');
+  expect(chips).toHaveLength(districts.length);
+  expect(chips).toContain('8th II');
+  expect(chips[0]).toBe('1st');
+  await page.locator('#setup').waitFor({ state: 'visible' });
+  await page.locator('#optTrack .chip[data-value^="07-"]').click();
+  await expect(page.locator('#trackName')).toContainText('Eiffel');
+  await page.locator('#langFr, [data-langswitch] .chip', { hasText: 'FRANÇAIS' }).first().click();
+  await expect(page.locator('#optTrack .chip').first()).toHaveText('1er');
+});
+
+for (const d of districts) {
+  test(`district ${d.id}: loads, races 30 s on its hills, stays within the desktop budget`, async ({ page }) => {
+    const errors = trackErrors(page);
+    await boot(page, `start=1&laps=1&autopilot=1&seed=3&lang=en&track=${d.id}&camera=1`);
+    const s0 = await getState(page);
+    expect(s0.track).toBe(d.id);
+    expect(s0.model).toBe('glb');
+    await waitPhase(page, 'racing');
+    await advance(page, 30);
+    await page.waitForTimeout(600);
+    const s = await getState(page);
+    expect(s.ui).toBe('racing');
+    expect(s.speedKmh).toBeGreaterThan(20);
+    expect(s.drawCalls, `${d.id} draw calls`).toBeLessThan(150);
+    expect(s.triangles, `${d.id} triangles`).toBeLessThan(400_000);
+    await page.screenshot({ path: `docs/screenshots/phase4/${d.id}.png` });
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+}
+
+test('rain: wet roads, grey sky and the race still finishes', async ({ page }) => {
+  const errors = trackErrors(page);
+  await boot(page, 'start=1&laps=1&autopilot=1&seed=3&lang=en&track=18&weather=rain&camera=1');
+  await waitPhase(page, 'racing');
+  await advance(page, 20);
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: 'docs/screenshots/phase4-rain-18.png' });
+  for (let i = 0; i < 80 && (await getState(page)).ui !== 'finished'; i++) await advance(page, 3);
+  const done = await getState(page);
+  expect(done.ui).toBe('finished');
+  expect(done.racers.every((r) => r.finished)).toBe(true);
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('night: lit windows, stars and lamp pools', async ({ page }) => {
+  const errors = trackErrors(page);
+  await boot(page, 'start=1&laps=1&autopilot=1&seed=3&lang=en&track=02&tod=night&camera=1');
+  await waitPhase(page, 'racing');
+  await advance(page, 15);
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: 'docs/screenshots/phase4-night-02.png' });
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('phone budget: low quality stays under 80 draw calls and 150k triangles on every district', async ({ page }) => {
+  test.setTimeout(900_000);
+  const errors = trackErrors(page);
+  await boot(page, `start=1&laps=1&autopilot=1&seed=3&lang=en&track=${districts[0]!.id}`, 'low');
+  const rows: string[] = [];
+  for (const d of districts) {
+    await page.goto(`/?debug=1&quality=low&help=0&start=1&laps=1&autopilot=1&seed=3&lang=en&track=${d.id}`);
+    await page.waitForFunction(() => (window as unknown as { __paname?: { ready: boolean } }).__paname?.ready === true, undefined, { timeout: 60_000 });
+    await waitPhase(page, 'racing', 20_000);
+    await advance(page, 20);
+    await page.waitForTimeout(400);
+    const s = await getState(page);
+    rows.push(`${d.id}: ${s.drawCalls} calls, ${s.triangles} tris`);
+    expect(s.drawCalls, `${d.id} draw calls (low)`).toBeLessThan(80);
+    expect(s.triangles, `${d.id} triangles (low)`).toBeLessThan(150_000);
+  }
+  console.log(rows.join('\n'));
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+// ---------------------------------------------------------------------------------------------------- Phase 5: action
+
+const api = <T extends keyof Api>(page: Page, fn: T, ...args: Parameters<Api[T]>): Promise<void> =>
+  page.evaluate(([f, a]) => ((window as unknown as { __paname: Record<string, (...x: unknown[]) => unknown> }).__paname[f as string]!(...(a as unknown[])) as void), [fn, args] as const);
+
+test('action: pedestrians, a punch KO with a French shout, heat, police, minimap and weapon HUD', async ({ page }) => {
+  const errors = trackErrors(page);
+  await boot(page, 'start=1&laps=3&seed=3&lang=en&track=02&camera=1');
+  await waitPhase(page, 'racing');
+  const s0 = await getState(page);
+  expect(s0.combat.enabled).toBe(true);
+  expect(s0.combat.peds).toBeGreaterThan(30);
+  expect(s0.combat.ammo).toBe(24);
+  await expect(page.locator('#cMini')).toBeVisible();
+  await expect(page.locator('#cWeapon')).toContainText('STUN BLASTER');
+  await advance(page, 4);
+  await api(page, 'parkNextToPed');
+  await advance(page, 0.2);
+  await api(page, 'input', { punch: true });
+  await advance(page, 0.15);
+  await api(page, 'input', null);
+  await page.waitForTimeout(300);
+  const s1 = await getState(page);
+  expect(s1.combat.kos).toBe(1);
+  expect(s1.combat.pedsKo).toBe(1);
+  expect(s1.combat.stars).toBe(1);
+  await expect(page.locator('#cKos')).toContainText('1');
+  await page.screenshot({ path: 'docs/screenshots/phase5-ko.png' });
+  // the knocked-out pedestrian gets up again: nobody is hurt
+  await advance(page, 5);
+  expect((await getState(page)).combat.pedsKo).toBe(0);
+  // the police arrive for a wanted player
+  await api(page, 'giveHeat', 95);
+  await advance(page, 5);
+  const s2 = await getState(page);
+  expect(s2.combat.police).toBeGreaterThanOrEqual(2);
+  await expect(page.locator('#cWanted')).toBeVisible();
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('action: the blaster spends ammo and the weapon swaps to fireworks', async ({ page }) => {
+  const errors = trackErrors(page);
+  await boot(page, 'start=1&laps=3&seed=3&lang=en&track=07&camera=1&autopilot=1');
+  await waitPhase(page, 'racing');
+  await api(page, 'input', { fire: true });
+  await advance(page, 1.5);
+  await api(page, 'input', null);
+  expect((await getState(page)).combat.ammo).toBeLessThan(24);
+  await api(page, 'input', { swap: true });
+  await advance(page, 0.1);
+  await api(page, 'input', null);
+  expect((await getState(page)).combat.weapon).toBe('rocket');
+  await expect(page.locator('#cWeapon')).toContainText('FIREWORKS');
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('action: driving against the traffic shows the wrong-way warning in both languages', async ({ page }) => {
+  const errors = trackErrors(page);
+  await boot(page, 'start=1&laps=3&seed=3&lang=en&track=02&camera=0');
+  await waitPhase(page, 'racing');
+  await advance(page, 5);
+  await api(page, 'turnAround');
+  await api(page, 'input', { throttle: 1 });
+  await advance(page, 1);
+  expect((await getState(page)).combat.wrongWay).toBe(true);
+  await expect(page.locator('#cBanner')).toHaveText('WRONG WAY');
+  await page.screenshot({ path: 'docs/screenshots/phase5-wrongway.png' });
+  await page.locator('#langFr').click();
+  await advance(page, 0.1);
+  await expect(page.locator('#cBanner')).toHaveText('SENS INTERDIT');
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('action off gives the plain Phase 4 race: no pedestrians, no combat HUD', async ({ page }) => {
+  const errors = trackErrors(page);
+  await boot(page, 'start=1&laps=1&seed=3&lang=en&track=02&action=0&autopilot=1');
+  await waitPhase(page, 'racing');
+  await advance(page, 3);
+  const s = await getState(page);
+  expect(s.combat.enabled).toBe(false);
+  expect(s.combat.peds).toBe(0);
+  await expect(page.locator('#combat')).toBeHidden();
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('police chase on every few districts still finishes a lap within budget', async ({ page }) => {
+  const errors = trackErrors(page);
+  for (const id of ['04', '09', '18']) {
+    await page.goto(`/?debug=1&quality=high&help=0&start=1&laps=1&autopilot=1&seed=3&lang=en&track=${id}&camera=1`);
+    await page.waitForFunction(() => (window as unknown as { __paname?: { ready: boolean } }).__paname?.ready === true, undefined, { timeout: 60_000 });
+    await waitPhase(page, 'racing');
+    await api(page, 'giveHeat', 100);
+    await advance(page, 12);
+    const s = await getState(page);
+    expect(s.combat.police, id).toBeGreaterThanOrEqual(2);
+    expect(s.drawCalls, `${id} draw calls`).toBeLessThan(150);
+    expect(s.triangles, `${id} triangles`).toBeLessThan(400_000);
+  }
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+// ---------------------------------------------------------------------------------------------------- Phase 6: profile
+
+test('points: a finished race pays out, shows the breakdown, and the balance survives a reload', async ({ page }) => {
+  const errors = trackErrors(page);
+  await boot(page, 'start=1&laps=1&autopilot=1&seed=3&lang=en&track=02');
+  await waitPhase(page, 'racing');
+  for (let i = 0; i < 80 && (await getState(page)).ui !== 'finished'; i++) await advance(page, 3);
+  await expect(page.locator('#award .row.total')).toBeVisible();
+  const total = Number((await page.locator('#award .row.total span').last().textContent())!.replace('+', ''));
+  expect(total).toBeGreaterThan(0);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('paname.save') ?? 'null') as { version: number; points: number; stats: { races: number } });
+  expect(saved.version).toBe(2);
+  expect(saved.points).toBe(total);
+  expect(saved.stats.races).toBe(1);
+  await page.reload();
+  await page.waitForFunction(() => document.querySelectorAll('#optTrack .chip').length > 3);
+  await expect(page.locator('#pPoints')).toHaveText(`${total} pts`);
+  await expect(page.locator('#pDaily')).toContainText('DAILY CHALLENGE');
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('saves: an old v1 setup save is upgraded and a corrupt save is backed up, not erased', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('paname.save')) localStorage.setItem('paname.setup', JSON.stringify({ v: 1, track: '07-tour-eiffel-champ-de-mars', laps: 5, difficulty: 'hard', tod: 'night', weather: 'rain' }));
+  });
+  await boot(page, 'lang=en');
+  await expect(page.locator('#optTrack .chip.on')).toHaveAttribute('data-value', '07-tour-eiffel-champ-de-mars');
+  await expect(page.locator('#optDiff .chip.on')).toHaveText('HARD');
+  await page.evaluate(() => localStorage.setItem('paname.save', '{not json'));
+  await page.reload();
+  await page.waitForFunction(() => document.querySelectorAll('#optTrack .chip').length > 3);
+  const backup = await page.evaluate(() => localStorage.getItem('paname.save.backup'));
+  expect(backup).toBe('{not json');
+});
+
+test('garage: buy a toy racer with points, drive it, punch with its glove; the choice is saved', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('paname.save')) localStorage.setItem('paname.save', JSON.stringify({ version: 2, points: 1500 }));
+  });
+  await boot(page, 'lang=en&track=02');
+  await page.waitForFunction(() => document.querySelectorAll('#optTrack .chip').length > 3);
+  await page.locator('#btnGarage').click();
+  await expect(page.locator('#garage')).toBeVisible();
+  // the Rocket costs 1200: affordable; the Muscle costs 2200: not
+  await page.locator('#garage .car .name span', { hasText: 'Métro Muscle' }).click();
+  await expect(page.locator('#garage .car.view .btn')).toBeDisabled();
+  await expect(page.locator('#garage .car.view .btn')).toContainText('NEED 700');
+  await page.locator('#garage .car .name span', { hasText: 'Paname Rocket' }).click();
+  await page.locator('#garage .car.view .btn').click(); // buy
+  await expect(page.locator('#garage h2 b')).toHaveText('300 pts');
+  await expect(page.locator('#garage .car.view .btn')).toContainText('IN USE');
+  await page.locator('#garage .panel > .btn').click(); // back
+  await expect(page.locator('#garage')).toBeHidden();
+  await expect(page.locator('#pPoints')).toHaveText('300 pts');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('paname.save')!) as { vehicle: string; vehicles: string[]; points: number });
+  expect(saved.vehicle).toBe('paname_rocket');
+  expect(saved.vehicles).toContain('paname_rocket');
+  expect(saved.points).toBe(300);
+  await page.locator('#btnStart').click();
+  await waitPhase(page, 'racing');
+  expect((await getState(page)).vehicle).toBe('paname_rocket');
+  await advance(page, 4);
+  await api(page, 'parkNextToPed');
+  await advance(page, 0.2);
+  await api(page, 'input', { punch: true });
+  await advance(page, 0.12);
+  await api(page, 'input', null);
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: 'docs/screenshots/phase6-toy-punch.png' });
+  expect((await getState(page)).combat.kos).toBe(1);
+  // it is still the chosen car after a reload
+  await page.reload();
+  await page.waitForFunction(() => (window as unknown as { __paname?: { ready: boolean } }).__paname?.ready === true, undefined, { timeout: 60_000 });
+  await page.locator('#optTrack .chip').first().waitFor();
+  expect((await getState(page)).vehicle).toBe('paname_rocket');
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('settings: volume and options are saved, and the controls help is shown', async ({ page }) => {
+  const errors = trackErrors(page);
+  await boot(page, 'lang=en');
+  await page.waitForFunction(() => document.querySelectorAll('#optTrack .chip').length > 3);
+  await page.locator('#btnSettings').click();
+  await expect(page.locator('#settings')).toBeVisible();
+  const music = page.locator('#settings input[type=range]').nth(2);
+  await music.fill('20');
+  await page.locator('#settings .chip', { hasText: 'LOW' }).click();
+  await page.locator('#settings .chip', { hasText: 'ON' }).first().click(); // touch controls on
+  await expect(page.locator('#settings .help')).toContainText('Gamepad');
+  await page.locator('#settings .btn').click();
+  await expect(page.locator('#settings')).toBeHidden();
+  await expect(page.locator('#touch')).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('paname.save')!) as { settings: { music: number; quality: string; touchControls: string } });
+  expect(saved.settings.music).toBeCloseTo(0.2, 2);
+  expect(saved.settings.quality).toBe('low');
+  expect(saved.settings.touchControls).toBe('on');
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test.describe('touch device', () => {
+  test.use({ hasTouch: true, viewport: { width: 844, height: 390 } });
+
+  test('the on-screen buttons appear and drive the car with multi-touch', async ({ page }) => {
+    const errors = trackErrors(page);
+    await boot(page, 'start=1&laps=1&seed=3&lang=en&track=02&camera=0');
+    await waitPhase(page, 'racing');
+    await expect(page.locator('#touch')).toBeVisible();
+    const press = (key: string): Promise<void> => page.locator(`#touch [data-key=${key}]`).dispatchEvent('pointerdown', { pointerId: 1, isPrimary: true });
+    const release = (key: string): Promise<void> => page.locator(`#touch [data-key=${key}]`).dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
+    await press('gas');
+    await advance(page, 3);
+    expect((await getState(page)).speedKmh).toBeGreaterThan(25);
+    await press('right');
+    await advance(page, 0.5);
+    await release('right');
+    await release('gas');
+    await press('punch');
+    await advance(page, 0.2);
+    await release('punch');
+    await page.screenshot({ path: 'docs/screenshots/phase6-touch.png' });
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+});

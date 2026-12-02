@@ -1,0 +1,37 @@
+{
+  "id": "03-haut-marais-temple",
+  "arrondissement": 3,
+  "names": {
+    "en": "Upper Marais & Temple",
+    "fr": "Haut-Marais et Temple"
+  },
+  "bbox": {
+    "south": 48.855,
+    "west": 2.345,
+    "north": 48.874,
+    "east": 2.373
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.864546,
+      "lon": 2.36575,
+      "note": "START/FINISH: Rue de Saintonge"
+    },
+    {
+      "lat": 48.862295,
+      "lon": 2.363711,
+      "note": "Rue Debelleyme / Rue de Bretagne"
+    },
+    {
+      "lat": 48.86523,
+      "lon": 2.357118,
+      "note": "Rue Réaumur / Rue Volta"
+    },
+    {
+      "lat": 48.867383,
+      "lon": 2.363318,
+      "note": "Rue du Temple / Place de la République"
+    }
+  ]
+}

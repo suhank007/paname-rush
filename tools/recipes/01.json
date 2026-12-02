@@ -1,0 +1,69 @@
+{
+  "id": "01-louvre-palais-royal",
+  "arrondissement": 1,
+  "names": {
+    "en": "Louvre & Palais-Royal",
+    "fr": "Louvre et Palais-Royal"
+  },
+  "bbox": {
+    "south": 48.853,
+    "west": 2.3225,
+    "north": 48.872,
+    "east": 2.3505
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "street": "Quai François Mitterrand",
+      "near": {
+        "lat": 48.8602,
+        "lon": 2.333
+      },
+      "note": "START/FINISH: Quai François Mitterrand, along the Seine"
+    },
+    {
+      "streets": [
+        "Quai François Mitterrand",
+        "Avenue du Général Lemonnier"
+      ],
+      "note": "Pont Royal end: Quai François Mitterrand / Avenue du Général Lemonnier"
+    },
+    {
+      "streets": [
+        "Rue des Pyramides",
+        "Rue Saint-Honoré"
+      ],
+      "note": "Rue des Pyramides / Rue Saint-Honoré"
+    },
+    {
+      "streets": [
+        "Rue Saint-Honoré",
+        "Rue du Louvre"
+      ],
+      "note": "Rue Saint-Honoré / Rue du Louvre"
+    },
+    {
+      "streets": [
+        "Rue de l'Amiral de Coligny",
+        "Quai du Louvre"
+      ],
+      "note": "Rue de l'Amiral de Coligny / Quai du Louvre"
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "louvre_pyramid",
+      "model": "landmarks/louvre_pyramid.glb",
+      "lat": 48.86094,
+      "lon": 2.33583,
+      "size": [
+        36,
+        36,
+        22
+      ],
+      "rotY": -1.26,
+      "keepBuilding": true,
+      "note": "Cour Napoléon; axis aligned with the Louvre (bearing 252°)"
+    }
+  ]
+}

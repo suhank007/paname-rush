@@ -1,0 +1,83 @@
+{
+  "id": "14-denfert-montparnasse",
+  "lengthM": 1590.2,
+  "minRadiusM": 10.2,
+  "minSeparationM": 43.7,
+  "maxHalfWidthM": 7.4,
+  "streets": [
+    {
+      "name": "Rue Gassendi",
+      "meters": 229
+    },
+    {
+      "name": "Rue Froidevaux",
+      "meters": 301
+    },
+    {
+      "name": "Place Denfert-Rochereau",
+      "meters": 105
+    },
+    {
+      "name": "Avenue du Général Leclerc",
+      "meters": 361
+    },
+    {
+      "name": "Rue Brézin",
+      "meters": 320
+    },
+    {
+      "name": "Avenue du Maine",
+      "meters": 78
+    },
+    {
+      "name": "Rue Gassendi",
+      "meters": 196
+    }
+  ],
+  "snappedWaypointsOffM": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "buildings": {
+    "total": 3424,
+    "built": 2464,
+    "clipped": 333,
+    "dropped": 273,
+    "mansard": 307,
+    "flat": 2157,
+    "triangles": 99439
+  },
+  "roadSegments": 1202,
+  "areas": 112,
+  "props": {
+    "tree": 900,
+    "lamp": 450,
+    "morris": 4,
+    "metro": 14,
+    "fountain": 12
+  },
+  "landmarks": [],
+  "chunks": {
+    "count": 71,
+    "totalBytes": 2651892,
+    "largestBytes": 101052
+  },
+  "elevation": {
+    "source": "IGN RGE ALTI",
+    "baseM": 49,
+    "routeMinM": 57.9,
+    "routeMaxM": 64.5,
+    "maxGradePct": 1.8,
+    "gradeLimited": 0,
+    "terrainMinM": 49.7,
+    "terrainMaxM": 67.3
+  },
+  "trackJsonBytes": 26574,
+  "osmTimestamp": "2026-12-01T12:54:58Z",
+  "errors": [],
+  "warnings": []
+}

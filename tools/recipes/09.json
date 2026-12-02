@@ -1,0 +1,53 @@
+{
+  "id": "09-opera-grands-boulevards",
+  "arrondissement": 9,
+  "names": {
+    "en": "Opéra Garnier & Grands Boulevards",
+    "fr": "Opéra Garnier et Grands Boulevards"
+  },
+  "bbox": {
+    "south": 48.8624,
+    "west": 2.3176,
+    "north": 48.8814,
+    "east": 2.3456
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.873152,
+      "lon": 2.328104,
+      "note": "START/FINISH: Rue Auber"
+    },
+    {
+      "lat": 48.875573,
+      "lon": 2.326594,
+      "note": "Rue du Havre / Rue Saint-Lazare"
+    },
+    {
+      "lat": 48.876253,
+      "lon": 2.331859,
+      "note": "Rue Saint-Lazare / Rue de la Chaussée-d'Antin"
+    },
+    {
+      "lat": 48.871063,
+      "lon": 2.331863,
+      "note": "Place de l'Opéra / Rue Auber"
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "opera_garnier",
+      "model": "landmarks/opera_garnier.glb",
+      "lat": 48.87196,
+      "lon": 2.3316,
+      "size": [
+        70,
+        100,
+        60
+      ],
+      "rotY": 0.35,
+      "note": "Main front towards Place de l'Opéra (bearing 160°)",
+      "fit": "footprint"
+    }
+  ]
+}

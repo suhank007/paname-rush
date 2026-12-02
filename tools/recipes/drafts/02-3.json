@@ -1,0 +1,47 @@
+{
+  "id": "02-bourse-sentier",
+  "arrondissement": 2,
+  "names": {
+    "en": "Bourse & Sentier",
+    "fr": "Bourse et Sentier"
+  },
+  "bbox": {
+    "south": 48.8595,
+    "west": 2.33,
+    "north": 48.8785,
+    "east": 2.358
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.868776,
+      "lon": 2.343351,
+      "note": "START/FINISH: Rue Montmartre"
+    },
+    {
+      "lat": 48.871482,
+      "lon": 2.343068,
+      "note": "Rue Montmartre / Boulevard Poissonnière"
+    },
+    {
+      "lat": 48.87052,
+      "lon": 2.348703,
+      "note": "Boulevard de Bonne Nouvelle / Rue de la Ville Neuve"
+    },
+    {
+      "lat": 48.869225,
+      "lon": 2.348517,
+      "note": "Rue de la Ville Neuve / Rue Beauregard"
+    },
+    {
+      "lat": 48.869183,
+      "lon": 2.347777,
+      "note": "Rue Beauregard / Rue Poissonnière"
+    },
+    {
+      "lat": 48.86845,
+      "lon": 2.347678,
+      "note": "Rue Poissonnière / Rue de Cléry"
+    }
+  ]
+}

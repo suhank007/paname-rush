@@ -1,0 +1,37 @@
+{
+  "id": "05-quartier-latin-pantheon",
+  "arrondissement": 5,
+  "names": {
+    "en": "Latin Quarter & Panthéon",
+    "fr": "Quartier latin et Panthéon"
+  },
+  "bbox": {
+    "south": 48.8367,
+    "west": 2.3324,
+    "north": 48.8557,
+    "east": 2.3604
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.844658,
+      "lon": 2.347175,
+      "note": "START/FINISH: Rue de l'Estrapade"
+    },
+    {
+      "lat": 48.846106,
+      "lon": 2.34297,
+      "note": "Rue des Fossés Saint-Jacques / Rue Saint-Jacques"
+    },
+    {
+      "lat": 48.8496,
+      "lon": 2.34483,
+      "note": "Rue Saint-Jacques / Rue des Écoles"
+    },
+    {
+      "lat": 48.846604,
+      "lon": 2.351635,
+      "note": "Rue Monge / Rue du Cardinal Lemoine"
+    }
+  ]
+}

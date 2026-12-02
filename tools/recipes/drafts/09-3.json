@@ -1,0 +1,42 @@
+{
+  "id": "09-opera-grands-boulevards",
+  "arrondissement": 9,
+  "names": {
+    "en": "Opéra Garnier & Grands Boulevards",
+    "fr": "Opéra Garnier et Grands Boulevards"
+  },
+  "bbox": {
+    "south": 48.8624,
+    "west": 2.3176,
+    "north": 48.8814,
+    "east": 2.3456
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.870527,
+      "lon": 2.329981,
+      "note": "START/FINISH: Rue Scribe"
+    },
+    {
+      "lat": 48.873127,
+      "lon": 2.331149,
+      "note": "Rue Scribe"
+    },
+    {
+      "lat": 48.872362,
+      "lon": 2.337424,
+      "note": "Boulevard Haussmann / Rue Laffitte"
+    },
+    {
+      "lat": 48.871476,
+      "lon": 2.337111,
+      "note": "Rue Laffitte / Boulevard des Italiens"
+    },
+    {
+      "lat": 48.869042,
+      "lon": 2.332733,
+      "note": "Rue Louis Le Grand / Rue Daunou"
+    }
+  ]
+}

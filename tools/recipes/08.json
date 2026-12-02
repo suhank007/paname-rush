@@ -1,0 +1,65 @@
+{
+  "id": "08-etoile-george-v",
+  "arrondissement": 8,
+  "names": {
+    "en": "Étoile & Avenue George V",
+    "fr": "Étoile et avenue George-V"
+  },
+  "origin": {
+    "lat": 48.8715,
+    "lon": 2.2995
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.87261,
+      "lon": 2.29871,
+      "note": "Avenue des Champs-Élysées, just after the Étoile (start/finish)"
+    },
+    {
+      "lat": 48.87087,
+      "lon": 2.30092,
+      "note": "Avenue George V, just south of the Champs-Élysées"
+    },
+    {
+      "lat": 48.86935,
+      "lon": 2.30012,
+      "note": "Rue Quentin Bauchart"
+    },
+    {
+      "lat": 48.86829,
+      "lon": 2.29638,
+      "note": "Rue de Bassano"
+    },
+    {
+      "lat": 48.86864,
+      "lon": 2.29571,
+      "note": "Avenue d'Iéna"
+    },
+    {
+      "lat": 48.87063,
+      "lon": 2.29555,
+      "note": "Avenue d'Iéna, heading back to the Étoile"
+    },
+    {
+      "lat": 48.87317,
+      "lon": 2.29515,
+      "note": "Étoile roundabout"
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "arc_de_triomphe",
+      "model": "landmarks/arc_de_triomphe.glb",
+      "lat": 48.873792,
+      "lon": 2.295028,
+      "size": [
+        45,
+        22,
+        50
+      ],
+      "rotY": 1.117,
+      "note": "Centre of the Étoile roundabout; passage axis along the Champs-Élysées"
+    }
+  ]
+}

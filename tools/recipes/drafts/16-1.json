@@ -1,0 +1,37 @@
+{
+  "id": "16-trocadero-passy",
+  "arrondissement": 16,
+  "names": {
+    "en": "Trocadéro & Passy",
+    "fr": "Trocadéro et Passy"
+  },
+  "bbox": {
+    "south": 48.8534,
+    "west": 2.2734,
+    "north": 48.8724,
+    "east": 2.3014
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.860147,
+      "lon": 2.290124,
+      "note": "START/FINISH: Avenue des Nations-Unies"
+    },
+    {
+      "lat": 48.858625,
+      "lon": 2.284842,
+      "note": "Place du Costa Rica"
+    },
+    {
+      "lat": 48.862451,
+      "lon": 2.286805,
+      "note": "Avenue Paul Doumer"
+    },
+    {
+      "lat": 48.863919,
+      "lon": 2.290481,
+      "note": "Avenue du Président Wilson"
+    }
+  ]
+}

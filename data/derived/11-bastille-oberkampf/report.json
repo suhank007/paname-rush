@@ -1,0 +1,96 @@
+{
+  "id": "11-bastille-oberkampf",
+  "lengthM": 2023.4,
+  "minRadiusM": 7.6,
+  "minSeparationM": 30.3,
+  "maxHalfWidthM": 8.8,
+  "streets": [
+    {
+      "name": "Boulevard de la Bastille",
+      "meters": 651
+    },
+    {
+      "name": "Quai de la Rapée",
+      "meters": 26
+    },
+    {
+      "name": "Pont Morland",
+      "meters": 119
+    },
+    {
+      "name": "Boulevard Morland",
+      "meters": 463
+    },
+    {
+      "name": "Boulevard Henri IV",
+      "meters": 470
+    },
+    {
+      "name": "Place de la Bastille",
+      "meters": 254
+    },
+    {
+      "name": "Rue de Lyon",
+      "meters": 33
+    },
+    {
+      "name": "Boulevard de la Bastille",
+      "meters": 7
+    }
+  ],
+  "snappedWaypointsOffM": [
+    0,
+    0,
+    0
+  ],
+  "buildings": {
+    "total": 2264,
+    "built": 1445,
+    "clipped": 190,
+    "dropped": 107,
+    "mansard": 267,
+    "flat": 1178,
+    "triangles": 76200
+  },
+  "roadSegments": 1426,
+  "areas": 339,
+  "props": {
+    "tree": 900,
+    "lamp": 450,
+    "morris": 6,
+    "metro": 15,
+    "fountain": 14
+  },
+  "landmarks": [
+    {
+      "id": "bastille_column",
+      "fromOsm": true,
+      "size": [
+        18,
+        18,
+        52
+      ]
+    }
+  ],
+  "chunks": {
+    "count": 81,
+    "totalBytes": 2152996,
+    "largestBytes": 72960
+  },
+  "elevation": {
+    "source": "IGN RGE ALTI",
+    "baseM": 26,
+    "routeMinM": 34,
+    "routeMaxM": 38.4,
+    "maxGradePct": 1.7,
+    "gradeLimited": 0,
+    "terrainMinM": 27,
+    "terrainMaxM": 45.6
+  },
+  "trackJsonBytes": 32167,
+  "osmTimestamp": "2026-12-01T13:20:13Z",
+  "errors": [],
+  "warnings": [
+    "minimum corner radius 7.6 m is very tight (below 9 m)"
+  ]
+}

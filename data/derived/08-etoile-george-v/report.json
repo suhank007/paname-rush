@@ -1,0 +1,104 @@
+{
+  "id": "08-etoile-george-v",
+  "lengthM": 1723,
+  "minRadiusM": 7.7,
+  "minSeparationM": 26.6,
+  "maxHalfWidthM": 10.5,
+  "streets": [
+    {
+      "name": "Avenue des Champs-Élysées",
+      "meters": 177
+    },
+    {
+      "name": "Avenue George V",
+      "meters": 217
+    },
+    {
+      "name": "Rue Quentin Bauchart",
+      "meters": 51
+    },
+    {
+      "name": "Rue Magellan",
+      "meters": 45
+    },
+    {
+      "name": "Rue Christophe Colomb",
+      "meters": 142
+    },
+    {
+      "name": "Rue de Bassano",
+      "meters": 266
+    },
+    {
+      "name": "Avenue d'Iéna",
+      "meters": 547
+    },
+    {
+      "name": "Place Charles de Gaulle",
+      "meters": 83
+    },
+    {
+      "name": "Avenue des Champs-Élysées",
+      "meters": 195
+    }
+  ],
+  "snappedWaypointsOffM": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+  ],
+  "buildings": {
+    "total": 2050,
+    "built": 1478,
+    "clipped": 155,
+    "dropped": 94,
+    "mansard": 509,
+    "flat": 969,
+    "triangles": 98732
+  },
+  "roadSegments": 1266,
+  "areas": 86,
+  "props": {
+    "tree": 900,
+    "lamp": 347,
+    "morris": 5,
+    "metro": 17,
+    "fountain": 4
+  },
+  "landmarks": [
+    {
+      "id": "arc_de_triomphe",
+      "fromOsm": true,
+      "size": [
+        28,
+        50,
+        50
+      ]
+    }
+  ],
+  "chunks": {
+    "count": 74,
+    "totalBytes": 2420492,
+    "largestBytes": 67696
+  },
+  "elevation": {
+    "source": "IGN RGE ALTI",
+    "baseM": 28,
+    "routeMinM": 43.4,
+    "routeMaxM": 61.2,
+    "maxGradePct": 6.9,
+    "gradeLimited": 0,
+    "terrainMinM": 28.6,
+    "terrainMaxM": 67.9
+  },
+  "trackJsonBytes": 28432,
+  "osmTimestamp": "2026-12-01T10:03:20Z",
+  "errors": [],
+  "warnings": [
+    "minimum corner radius 7.7 m is very tight (below 9 m)"
+  ]
+}

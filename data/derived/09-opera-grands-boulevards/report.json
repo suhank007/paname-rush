@@ -1,0 +1,97 @@
+{
+  "id": "09-opera-grands-boulevards",
+  "lengthM": 1666.8,
+  "minRadiusM": 7.6,
+  "minSeparationM": 44,
+  "maxHalfWidthM": 6.5,
+  "streets": [
+    {
+      "name": "Rue Auber",
+      "meters": 101
+    },
+    {
+      "name": "Rue du Havre",
+      "meters": 206
+    },
+    {
+      "name": "Rue Saint-Lazare",
+      "meters": 386
+    },
+    {
+      "name": "Rue de la Chaussée-d'Antin",
+      "meters": 364
+    },
+    {
+      "name": "Place Théophile Bader",
+      "meters": 32
+    },
+    {
+      "name": "Rue Halévy",
+      "meters": 190
+    },
+    {
+      "name": "Place de l'Opéra",
+      "meters": 43
+    },
+    {
+      "name": "Rue Auber",
+      "meters": 345
+    }
+  ],
+  "snappedWaypointsOffM": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "buildings": {
+    "total": 2579,
+    "built": 1488,
+    "clipped": 181,
+    "dropped": 136,
+    "mansard": 441,
+    "flat": 1047,
+    "triangles": 88323
+  },
+  "roadSegments": 1165,
+  "areas": 78,
+  "props": {
+    "tree": 568,
+    "lamp": 91,
+    "morris": 7,
+    "metro": 45,
+    "fountain": 8
+  },
+  "landmarks": [
+    {
+      "id": "opera_garnier",
+      "fromOsm": true,
+      "size": [
+        101,
+        149,
+        60
+      ]
+    }
+  ],
+  "chunks": {
+    "count": 73,
+    "totalBytes": 2248456,
+    "largestBytes": 61244
+  },
+  "elevation": {
+    "source": "IGN RGE ALTI",
+    "baseM": 30,
+    "routeMinM": 31.9,
+    "routeMaxM": 35.9,
+    "maxGradePct": 1.8,
+    "gradeLimited": 0,
+    "terrainMinM": 30.3,
+    "terrainMaxM": 52.2
+  },
+  "trackJsonBytes": 27436,
+  "osmTimestamp": "2026-12-01T13:15:07Z",
+  "errors": [],
+  "warnings": [
+    "minimum corner radius 7.6 m is very tight (below 9 m)"
+  ]
+}

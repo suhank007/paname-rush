@@ -1,0 +1,53 @@
+{
+  "id": "04-ile-de-la-cite-notre-dame",
+  "arrondissement": 4,
+  "names": {
+    "en": "Île de la Cité & Notre-Dame",
+    "fr": "Île de la Cité et Notre-Dame"
+  },
+  "bbox": {
+    "south": 48.8435,
+    "west": 2.3359,
+    "north": 48.8625,
+    "east": 2.3639
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.854048,
+      "lon": 2.351726,
+      "note": "START/FINISH: Quai aux Fleurs"
+    },
+    {
+      "lat": 48.851112,
+      "lon": 2.351307,
+      "note": "Pont de l'Archevêché / Quai de la Tournelle"
+    },
+    {
+      "lat": 48.853768,
+      "lon": 2.34434,
+      "note": "Quai Saint-Michel / Pont Saint-Michel"
+    },
+    {
+      "lat": 48.856198,
+      "lon": 2.346481,
+      "note": "Boulevard du Palais / Quai de la Corse - Pasquale Paoli"
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "notre_dame",
+      "model": "landmarks/notre_dame.glb",
+      "lat": 48.853,
+      "lon": 2.3499,
+      "size": [
+        48,
+        128,
+        96
+      ],
+      "rotY": -1.344,
+      "note": "West front towards the parvis (bearing 257°)",
+      "fit": "footprint"
+    }
+  ]
+}

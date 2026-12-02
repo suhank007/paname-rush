@@ -1,0 +1,37 @@
+{
+  "id": "06-saint-germain-luxembourg",
+  "arrondissement": 6,
+  "names": {
+    "en": "Saint-Germain & Luxembourg",
+    "fr": "Saint-Germain et Luxembourg"
+  },
+  "bbox": {
+    "south": 48.8415,
+    "west": 2.32,
+    "north": 48.8605,
+    "east": 2.348
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.852233,
+      "lon": 2.331718,
+      "note": "START/FINISH: Rue de Rennes"
+    },
+    {
+      "lat": 48.852902,
+      "lon": 2.336992,
+      "note": "Boulevard Saint-Germain / Rue de Seine"
+    },
+    {
+      "lat": 48.849294,
+      "lon": 2.33732,
+      "note": "Rue de Tournon / Rue de Vaugirard"
+    },
+    {
+      "lat": 48.847816,
+      "lon": 2.329563,
+      "note": "Rue de Vaugirard / Rue d'Assas"
+    }
+  ]
+}

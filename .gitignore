@@ -1,0 +1,21 @@
+node_modules
+dist
+.DS_Store
+*.log
+.env*
+apps/game/public/models
+apps/game/public/liveries
+apps/game/public/draco
+apps/game/public/districts
+data/raw
+test-results
+playwright-report
+
+# private tooling, deploy staging, caches (never published)
+.claude
+.vercel
+.vercel-deploy
+*.blend1
+
+# Open Paris (Phase 9): large, regenerable downloads and builds (IGN BD TOPO / BD ORTHO / RGE ALTI)
+data/city

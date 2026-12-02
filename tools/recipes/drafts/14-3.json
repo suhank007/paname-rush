@@ -1,0 +1,57 @@
+{
+  "id": "14-denfert-montparnasse",
+  "arrondissement": 14,
+  "names": {
+    "en": "Denfert & Montparnasse",
+    "fr": "Denfert et Montparnasse"
+  },
+  "bbox": {
+    "south": 48.8243,
+    "west": 2.3184,
+    "north": 48.8433,
+    "east": 2.3464
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.834681,
+      "lon": 2.337015,
+      "note": "START/FINISH: Rue du Faubourg Saint-Jacques"
+    },
+    {
+      "lat": 48.833051,
+      "lon": 2.335992,
+      "note": "Rue du Faubourg Saint-Jacques / Boulevard Saint-Jacques"
+    },
+    {
+      "lat": 48.833754,
+      "lon": 2.333421,
+      "note": "Boulevard Saint-Jacques / Place Denfert-Rochereau"
+    },
+    {
+      "lat": 48.833373,
+      "lon": 2.333124,
+      "note": "Place Denfert-Rochereau"
+    },
+    {
+      "lat": 48.834108,
+      "lon": 2.330904,
+      "note": "Place Denfert-Rochereau"
+    },
+    {
+      "lat": 48.834557,
+      "lon": 2.332643,
+      "note": "Place Denfert-Rochereau / Avenue Denfert-Rochereau"
+    },
+    {
+      "lat": 48.837663,
+      "lon": 2.335602,
+      "note": "Avenue Denfert-Rochereau / Rue Cassini"
+    },
+    {
+      "lat": 48.836713,
+      "lon": 2.338269,
+      "note": "Rue Cassini / Rue du Faubourg Saint-Jacques"
+    }
+  ]
+}

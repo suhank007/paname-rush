@@ -1,0 +1,42 @@
+{
+  "id": "15-convention-vaugirard",
+  "arrondissement": 15,
+  "names": {
+    "en": "Convention & Vaugirard",
+    "fr": "Convention et Vaugirard"
+  },
+  "bbox": {
+    "south": 48.8305,
+    "west": 2.282,
+    "north": 48.8495,
+    "east": 2.31
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.843007,
+      "lon": 2.295168,
+      "note": "START/FINISH: Rue de la Croix Nivert"
+    },
+    {
+      "lat": 48.843688,
+      "lon": 2.298494,
+      "note": "Rue Mademoiselle / Rue Péclet"
+    },
+    {
+      "lat": 48.841575,
+      "lon": 2.299109,
+      "note": "Rue Pétel / Rue Lecourbe"
+    },
+    {
+      "lat": 48.8396,
+      "lon": 2.29309,
+      "note": "Rue Lecourbe / Rue de Javel"
+    },
+    {
+      "lat": 48.840995,
+      "lon": 2.29142,
+      "note": "Rue de Javel / Rue de la Croix Nivert"
+    }
+  ]
+}

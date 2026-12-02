@@ -1,0 +1,123 @@
+{
+  "id": "18-montmartre",
+  "lengthM": 2200.1,
+  "minRadiusM": 7.1,
+  "minSeparationM": 14.8,
+  "maxHalfWidthM": 6.5,
+  "streets": [
+    {
+      "name": "Boulevard de Clichy",
+      "meters": 141
+    },
+    {
+      "name": "Rue Caulaincourt",
+      "meters": 774
+    },
+    {
+      "name": "Avenue Junot",
+      "meters": 346
+    },
+    {
+      "name": "Rue Girardon",
+      "meters": 44
+    },
+    {
+      "name": "Rue Lepic",
+      "meters": 587
+    },
+    {
+      "name": "Rue Coustou",
+      "meters": 59
+    },
+    {
+      "name": "Rue Puget",
+      "meters": 98
+    },
+    {
+      "name": "Boulevard de Clichy",
+      "meters": 19
+    },
+    {
+      "name": "Place Blanche",
+      "meters": 31
+    },
+    {
+      "name": "Boulevard de Clichy",
+      "meters": 99
+    }
+  ],
+  "snappedWaypointsOffM": [
+    10,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0
+  ],
+  "buildings": {
+    "total": 4517,
+    "built": 2823,
+    "clipped": 388,
+    "dropped": 228,
+    "mansard": 379,
+    "flat": 2444,
+    "triangles": 129734
+  },
+  "roadSegments": 1290,
+  "areas": 147,
+  "props": {
+    "tree": 900,
+    "lamp": 54,
+    "morris": 4,
+    "metro": 5,
+    "fountain": 27
+  },
+  "landmarks": [
+    {
+      "id": "moulin_rouge_windmill",
+      "fromOsm": true,
+      "size": [
+        76,
+        85,
+        14
+      ]
+    },
+    {
+      "id": "sacre_coeur",
+      "fromOsm": false,
+      "size": [
+        40,
+        100,
+        85
+      ]
+    }
+  ],
+  "chunks": {
+    "count": 75,
+    "totalBytes": 3445388,
+    "largestBytes": 97488
+  },
+  "elevation": {
+    "source": "IGN RGE ALTI",
+    "baseM": 40,
+    "routeMinM": 61.6,
+    "routeMaxM": 110.5,
+    "maxGradePct": 18,
+    "gradeLimited": 3,
+    "terrainMinM": 40.3,
+    "terrainMaxM": 130.5
+  },
+  "trackJsonBytes": 35669,
+  "osmTimestamp": "2026-12-01T10:15:30Z",
+  "errors": [],
+  "warnings": [
+    "the road climbs at up to 18 % (3 control points were limited to 18 %)",
+    "landmark \"sacre_coeur\": no OSM building contains its coordinates, using the recipe size",
+    "length 2200 m is outside the 1100–2200 m target",
+    "minimum corner radius 7.1 m is very tight (below 9 m)"
+  ]
+}

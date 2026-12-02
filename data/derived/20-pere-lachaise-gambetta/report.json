@@ -1,0 +1,89 @@
+{
+  "id": "20-pere-lachaise-gambetta",
+  "lengthM": 1311.1,
+  "minRadiusM": 7.6,
+  "minSeparationM": 37.1,
+  "maxHalfWidthM": 6.5,
+  "streets": [
+    {
+      "name": "Rue Orfila",
+      "meters": 238
+    },
+    {
+      "name": "Rue Dupont de l'Eure",
+      "meters": 90
+    },
+    {
+      "name": "Avenue Gambetta",
+      "meters": 287
+    },
+    {
+      "name": "Place Gambetta",
+      "meters": 43
+    },
+    {
+      "name": "Avenue du Père Lachaise",
+      "meters": 160
+    },
+    {
+      "name": "Rue des Rondeaux",
+      "meters": 199
+    },
+    {
+      "name": "Rue de la Bidassoa",
+      "meters": 66
+    },
+    {
+      "name": "Rue Orfila",
+      "meters": 228
+    }
+  ],
+  "snappedWaypointsOffM": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "buildings": {
+    "total": 2518,
+    "built": 1512,
+    "clipped": 268,
+    "dropped": 177,
+    "mansard": 271,
+    "flat": 1241,
+    "triangles": 71246
+  },
+  "roadSegments": 1052,
+  "areas": 73,
+  "props": {
+    "tree": 900,
+    "lamp": 66,
+    "morris": 1,
+    "metro": 6,
+    "fountain": 17
+  },
+  "landmarks": [],
+  "chunks": {
+    "count": 62,
+    "totalBytes": 1851832,
+    "largestBytes": 84564
+  },
+  "elevation": {
+    "source": "IGN RGE ALTI",
+    "baseM": 57,
+    "routeMinM": 86.1,
+    "routeMaxM": 97.8,
+    "maxGradePct": 7.7,
+    "gradeLimited": 0,
+    "terrainMinM": 57.5,
+    "terrainMaxM": 119.9
+  },
+  "trackJsonBytes": 22014,
+  "osmTimestamp": "2026-12-01T12:59:57Z",
+  "errors": [],
+  "warnings": [
+    "minimum corner radius 7.6 m is very tight (below 9 m)"
+  ]
+}

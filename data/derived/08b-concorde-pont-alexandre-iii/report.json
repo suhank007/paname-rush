@@ -1,0 +1,102 @@
+{
+  "id": "08b-concorde-pont-alexandre-iii",
+  "lengthM": 1319.2,
+  "minRadiusM": 10.1,
+  "minSeparationM": 44.2,
+  "maxHalfWidthM": 9.9,
+  "streets": [
+    {
+      "name": "Quai d'Orsay",
+      "meters": 43
+    },
+    {
+      "name": "Pont de la Concorde",
+      "meters": 165
+    },
+    {
+      "name": "Place de la Concorde",
+      "meters": 145
+    },
+    {
+      "name": "Cours la Reine",
+      "meters": 397
+    },
+    {
+      "name": "primary",
+      "meters": 33
+    },
+    {
+      "name": "Pont Alexandre III",
+      "meters": 195
+    },
+    {
+      "name": "Quai d'Orsay",
+      "meters": 341
+    }
+  ],
+  "snappedWaypointsOffM": [
+    5,
+    26,
+    31,
+    55
+  ],
+  "buildings": {
+    "total": 635,
+    "built": 303,
+    "clipped": 9,
+    "dropped": 26,
+    "mansard": 97,
+    "flat": 206,
+    "triangles": 26663
+  },
+  "roadSegments": 851,
+  "areas": 253,
+  "props": {
+    "tree": 900,
+    "lamp": 450,
+    "morris": 1,
+    "metro": 9,
+    "fountain": 14
+  },
+  "landmarks": [
+    {
+      "id": "obelisque_concorde",
+      "fromOsm": false,
+      "size": [
+        5,
+        5,
+        25
+      ]
+    },
+    {
+      "id": "pont_alexandre_iii",
+      "fromOsm": false,
+      "size": [
+        40,
+        110,
+        17
+      ]
+    }
+  ],
+  "chunks": {
+    "count": 58,
+    "totalBytes": 851468,
+    "largestBytes": 63480
+  },
+  "elevation": {
+    "source": "IGN RGE ALTI",
+    "baseM": 26,
+    "routeMinM": 32.3,
+    "routeMaxM": 34.7,
+    "maxGradePct": 5.9,
+    "gradeLimited": 0,
+    "terrainMinM": 26.4,
+    "terrainMaxM": 36.3
+  },
+  "trackJsonBytes": 21936,
+  "osmTimestamp": "2026-12-01T13:11:06Z",
+  "errors": [],
+  "warnings": [
+    "the start/finish grid area is not straight (radius 31 m)"
+  ]
+}

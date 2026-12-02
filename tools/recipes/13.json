@@ -1,0 +1,38 @@
+{
+  "id": "13-place-d-italie-butte-aux-cailles",
+  "arrondissement": 13,
+  "names": {
+    "en": "Place d'Italie & Butte-aux-Cailles",
+    "fr": "Place d'Italie et Butte-aux-Cailles"
+  },
+  "bbox": {
+    "south": 48.8217,
+    "west": 2.3416,
+    "north": 48.8407,
+    "east": 2.3696
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.830561,
+      "lon": 2.35593,
+      "note": "START/FINISH: Avenue d'Italie"
+    },
+    {
+      "lat": 48.827432,
+      "lon": 2.356884,
+      "note": "Avenue d'Italie / Rue du Moulinet"
+    },
+    {
+      "lat": 48.826804,
+      "lon": 2.353277,
+      "note": "Rue du Moulinet / Rue du Moulin des Prés"
+    },
+    {
+      "lat": 48.830642,
+      "lon": 2.352643,
+      "note": "residential / Boulevard Auguste Blanqui"
+    }
+  ],
+  "landmarks": []
+}

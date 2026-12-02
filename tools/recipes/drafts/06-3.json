@@ -1,0 +1,42 @@
+{
+  "id": "06-saint-germain-luxembourg",
+  "arrondissement": 6,
+  "names": {
+    "en": "Saint-Germain & Luxembourg",
+    "fr": "Saint-Germain et Luxembourg"
+  },
+  "bbox": {
+    "south": 48.8415,
+    "west": 2.32,
+    "north": 48.8605,
+    "east": 2.348
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.851255,
+      "lon": 2.333478,
+      "note": "START/FINISH: Place Saint-Sulpice"
+    },
+    {
+      "lat": 48.852086,
+      "lon": 2.329883,
+      "note": "Rue du Vieux Colombier / Place Michel Debré"
+    },
+    {
+      "lat": 48.853795,
+      "lon": 2.333342,
+      "note": "Place Jean-Paul Sartre et Simone de Beauvoir / Boulevard Saint-Germain"
+    },
+    {
+      "lat": 48.852475,
+      "lon": 2.338754,
+      "note": "Boulevard Saint-Germain / Carrefour de l'Odéon"
+    },
+    {
+      "lat": 48.851529,
+      "lon": 2.338261,
+      "note": "Rue de Condé / Rue Saint-Sulpice"
+    }
+  ]
+}

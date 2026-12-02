@@ -1,0 +1,87 @@
+{
+  "id": "10-canal-saint-martin-gare-de-l-est",
+  "lengthM": 1838.7,
+  "minRadiusM": 9.5,
+  "minSeparationM": 40.7,
+  "maxHalfWidthM": 6.5,
+  "streets": [
+    {
+      "name": "Rue du Faubourg Saint-Martin",
+      "meters": 197
+    },
+    {
+      "name": "secondary",
+      "meters": 16
+    },
+    {
+      "name": "Rue du Faubourg Saint-Martin",
+      "meters": 76
+    },
+    {
+      "name": "Rue Saint-Laurent",
+      "meters": 197
+    },
+    {
+      "name": "Boulevard de Magenta",
+      "meters": 376
+    },
+    {
+      "name": "Rue La Fayette",
+      "meters": 607
+    },
+    {
+      "name": "Rue du Château Landon",
+      "meters": 204
+    },
+    {
+      "name": "Rue du Faubourg Saint-Martin",
+      "meters": 165
+    }
+  ],
+  "snappedWaypointsOffM": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "buildings": {
+    "total": 2355,
+    "built": 1630,
+    "clipped": 240,
+    "dropped": 146,
+    "mansard": 369,
+    "flat": 1261,
+    "triangles": 95742
+  },
+  "roadSegments": 1828,
+  "areas": 120,
+  "props": {
+    "tree": 900,
+    "lamp": 96,
+    "morris": 9,
+    "metro": 27,
+    "fountain": 23
+  },
+  "landmarks": [],
+  "chunks": {
+    "count": 77,
+    "totalBytes": 2525648,
+    "largestBytes": 66372
+  },
+  "elevation": {
+    "source": "IGN RGE ALTI",
+    "baseM": 33,
+    "routeMinM": 41.4,
+    "routeMaxM": 54.9,
+    "maxGradePct": 18,
+    "gradeLimited": 3,
+    "terrainMinM": 33.4,
+    "terrainMaxM": 62.4
+  },
+  "trackJsonBytes": 29986,
+  "osmTimestamp": "2026-12-01T13:14:08Z",
+  "errors": [],
+  "warnings": [
+    "the road climbs at up to 18 % (3 control points were limited to 18 %)"
+  ]
+}

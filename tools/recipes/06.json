@@ -1,0 +1,43 @@
+{
+  "id": "06-saint-germain-luxembourg",
+  "arrondissement": 6,
+  "names": {
+    "en": "Saint-Germain & Luxembourg",
+    "fr": "Saint-Germain et Luxembourg"
+  },
+  "bbox": {
+    "south": 48.8415,
+    "west": 2.32,
+    "north": 48.8605,
+    "east": 2.348
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.848617,
+      "lon": 2.332392,
+      "note": "START/FINISH: Rue de Vaugirard"
+    },
+    {
+      "lat": 48.847816,
+      "lon": 2.329563,
+      "note": "Rue de Vaugirard / Rue d'Assas"
+    },
+    {
+      "lat": 48.85159,
+      "lon": 2.331117,
+      "note": "Rue de Rennes / Rue du Vieux Colombier"
+    },
+    {
+      "lat": 48.851317,
+      "lon": 2.33572,
+      "note": "Rue Saint-Sulpice / Rue Garancière"
+    },
+    {
+      "lat": 48.849268,
+      "lon": 2.335984,
+      "note": "Rue Garancière / Rue de Vaugirard"
+    }
+  ],
+  "landmarks": []
+}

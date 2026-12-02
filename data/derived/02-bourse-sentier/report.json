@@ -1,0 +1,82 @@
+{
+  "id": "02-bourse-sentier",
+  "lengthM": 1825.9,
+  "minRadiusM": 7.7,
+  "minSeparationM": 33.9,
+  "maxHalfWidthM": 6.5,
+  "streets": [
+    {
+      "name": "Rue Réaumur",
+      "meters": 127
+    },
+    {
+      "name": "Rue Montmartre",
+      "meters": 380
+    },
+    {
+      "name": "Boulevard Poissonnière",
+      "meters": 361
+    },
+    {
+      "name": "Boulevard de Bonne Nouvelle",
+      "meters": 355
+    },
+    {
+      "name": "Rue Saint-Denis",
+      "meters": 36
+    },
+    {
+      "name": "Rue d'Aboukir",
+      "meters": 490
+    },
+    {
+      "name": "Rue Réaumur",
+      "meters": 77
+    }
+  ],
+  "snappedWaypointsOffM": [
+    0,
+    0,
+    0
+  ],
+  "buildings": {
+    "total": 3557,
+    "built": 2509,
+    "clipped": 394,
+    "dropped": 123,
+    "mansard": 483,
+    "flat": 2026,
+    "triangles": 121600
+  },
+  "roadSegments": 1256,
+  "areas": 68,
+  "props": {
+    "tree": 557,
+    "lamp": 67,
+    "morris": 7,
+    "metro": 35,
+    "fountain": 13
+  },
+  "landmarks": [],
+  "chunks": {
+    "count": 77,
+    "totalBytes": 3208924,
+    "largestBytes": 100432
+  },
+  "elevation": {
+    "source": "IGN RGE ALTI",
+    "baseM": 32,
+    "routeMinM": 34.8,
+    "routeMaxM": 40.3,
+    "maxGradePct": 3.7,
+    "gradeLimited": 0,
+    "terrainMinM": 32.1,
+    "terrainMaxM": 46.1
+  },
+  "trackJsonBytes": 28732,
+  "osmTimestamp": "2026-12-01T13:09:05Z",
+  "errors": [],
+  "warnings": [
+    "minimum corner radius 7.7 m is very tight (below 9 m)"
+  ]
+}

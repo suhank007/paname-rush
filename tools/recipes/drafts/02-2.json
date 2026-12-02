@@ -1,0 +1,42 @@
+{
+  "id": "02-bourse-sentier",
+  "arrondissement": 2,
+  "names": {
+    "en": "Bourse & Sentier",
+    "fr": "Bourse et Sentier"
+  },
+  "bbox": {
+    "south": 48.8595,
+    "west": 2.33,
+    "north": 48.8785,
+    "east": 2.358
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.868489,
+      "lon": 2.342131,
+      "note": "START/FINISH: Rue Réaumur"
+    },
+    {
+      "lat": 48.8689,
+      "lon": 2.340094,
+      "note": "Place de la Bourse / Rue Vivienne"
+    },
+    {
+      "lat": 48.871714,
+      "lon": 2.341604,
+      "note": "Rue Vivienne / Boulevard Montmartre"
+    },
+    {
+      "lat": 48.870874,
+      "lon": 2.346733,
+      "note": "Boulevard Poissonnière / Rue du Sentier"
+    },
+    {
+      "lat": 48.867779,
+      "lon": 2.34534,
+      "note": "Rue du Sentier / Rue Réaumur"
+    }
+  ]
+}

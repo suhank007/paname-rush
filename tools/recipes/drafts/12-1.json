@@ -1,0 +1,37 @@
+{
+  "id": "12-gare-de-lyon-bercy",
+  "arrondissement": 12,
+  "names": {
+    "en": "Gare de Lyon & Bercy",
+    "fr": "Gare de Lyon et Bercy"
+  },
+  "bbox": {
+    "south": 48.8345,
+    "west": 2.36,
+    "north": 48.8535,
+    "east": 2.388
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.845587,
+      "lon": 2.371958,
+      "note": "START/FINISH: Boulevard Diderot"
+    },
+    {
+      "lat": 48.845826,
+      "lon": 2.367605,
+      "note": "Quai de la Rapée / Avenue Ledru-Rollin"
+    },
+    {
+      "lat": 48.848629,
+      "lon": 2.372538,
+      "note": "Avenue Ledru-Rollin / Avenue Daumesnil"
+    },
+    {
+      "lat": 48.846279,
+      "lon": 2.377406,
+      "note": "Avenue Daumesnil / Boulevard Diderot"
+    }
+  ]
+}

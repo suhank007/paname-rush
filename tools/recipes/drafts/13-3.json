@@ -1,0 +1,62 @@
+{
+  "id": "13-place-d-italie-butte-aux-cailles",
+  "arrondissement": 13,
+  "names": {
+    "en": "Place d'Italie & Butte-aux-Cailles",
+    "fr": "Place d'Italie et Butte-aux-Cailles"
+  },
+  "bbox": {
+    "south": 48.8217,
+    "west": 2.3416,
+    "north": 48.8407,
+    "east": 2.3696
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.829383,
+      "lon": 2.356279,
+      "note": "START/FINISH: Avenue d'Italie"
+    },
+    {
+      "lat": 48.831833,
+      "lon": 2.35581,
+      "note": "Place d'Italie / Boulevard de l'Hôpital"
+    },
+    {
+      "lat": 48.832807,
+      "lon": 2.356489,
+      "note": "Boulevard de l'Hôpital / Rue Fagon"
+    },
+    {
+      "lat": 48.832186,
+      "lon": 2.35841,
+      "note": "Rue Fagon / Place des Alpes"
+    },
+    {
+      "lat": 48.831693,
+      "lon": 2.357943,
+      "note": "Boulevard Vincent Auriol / Rue Albert Bayet"
+    },
+    {
+      "lat": 48.831395,
+      "lon": 2.358168,
+      "note": "Rue Albert Bayet / Boulevard Vincent Auriol"
+    },
+    {
+      "lat": 48.830806,
+      "lon": 2.356395,
+      "note": "Boulevard Vincent Auriol / Avenue de Choisy"
+    },
+    {
+      "lat": 48.827267,
+      "lon": 2.359068,
+      "note": "Avenue de Choisy / Rue Toussaint-Féron"
+    },
+    {
+      "lat": 48.826754,
+      "lon": 2.35709,
+      "note": "Rue Toussaint-Féron / Avenue d'Italie"
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "scale": 2,
+  "layout": {
+    "W": 1152,
+    "H": 768,
+    "shopW": 288,
+    "shopH": 168,
+    "cellW": 144,
+    "cellH": 128,
+    "upperTop": 336,
+    "shopCount": 8,
+    "upperCount": 8
+  },
+  "sources": {
+    "shop1": "assets/incoming/higgsfield/facades/kit_shopfronts_v1.png",
+    "shop2": "assets/incoming/higgsfield/facades/kit_shopfronts_v2.png",
+    "upper": "assets/incoming/higgsfield/facades/kit_upper_floors.png"
+  },
+  "shops": [
+    {
+      "name": "cafe",
+      "sheet": "shop2",
+      "cell": 0
+    },
+    {
+      "name": "bakery",
+      "sheet": "shop1",
+      "cell": 1
+    },
+    {
+      "name": "pharmacy",
+      "sheet": "shop2",
+      "cell": 2
+    },
+    {
+      "name": "florist",
+      "sheet": "shop2",
+      "cell": 3
+    },
+    {
+      "name": "arcade",
+      "sheet": "shop2",
+      "cell": 4
+    },
+    {
+      "name": "residential",
+      "sheet": "shop1",
+      "cell": 5
+    },
+    {
+      "name": "bistro",
+      "sheet": "shop2",
+      "cell": 6
+    },
+    {
+      "name": "greengrocer",
+      "sheet": "shop1",
+      "cell": 7
+    }
+  ],
+  "upper": [
+    "plain-green-shutters-open",
+    "plain-shutters-closed",
+    "plain-navy-shutters-open",
+    "plain-flower-box",
+    "balcony-shutters-closed",
+    "balcony-shutters-open",
+    "balcony-curtains",
+    "balcony-plants"
+  ]
+}

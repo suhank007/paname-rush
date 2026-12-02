@@ -1,0 +1,99 @@
+{
+  "id": "03-haut-marais-temple",
+  "lengthM": 1775.8,
+  "minRadiusM": 10.6,
+  "minSeparationM": 43.5,
+  "maxHalfWidthM": 8.9,
+  "streets": [
+    {
+      "name": "Rue de Saintonge",
+      "meters": 135
+    },
+    {
+      "name": "Rue de Turenne",
+      "meters": 89
+    },
+    {
+      "name": "Rue Debelleyme",
+      "meters": 83
+    },
+    {
+      "name": "Rue de Bretagne",
+      "meters": 389
+    },
+    {
+      "name": "Rue Réaumur",
+      "meters": 192
+    },
+    {
+      "name": "Rue Volta",
+      "meters": 65
+    },
+    {
+      "name": "Rue de Turbigo",
+      "meters": 341
+    },
+    {
+      "name": "Rue du Temple",
+      "meters": 116
+    },
+    {
+      "name": "Place de la République",
+      "meters": 144
+    },
+    {
+      "name": "Boulevard du Temple",
+      "meters": 212
+    },
+    {
+      "name": "Rue de Saintonge",
+      "meters": 10
+    }
+  ],
+  "snappedWaypointsOffM": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "buildings": {
+    "total": 3223,
+    "built": 2238,
+    "clipped": 367,
+    "dropped": 101,
+    "mansard": 396,
+    "flat": 1842,
+    "triangles": 111920
+  },
+  "roadSegments": 1251,
+  "areas": 115,
+  "props": {
+    "tree": 900,
+    "lamp": 349,
+    "morris": 12,
+    "metro": 25,
+    "fountain": 12
+  },
+  "landmarks": [],
+  "chunks": {
+    "count": 77,
+    "totalBytes": 3019216,
+    "largestBytes": 94732
+  },
+  "elevation": {
+    "source": "IGN RGE ALTI",
+    "baseM": 30,
+    "routeMinM": 33.8,
+    "routeMaxM": 37.9,
+    "maxGradePct": 2.7,
+    "gradeLimited": 0,
+    "terrainMinM": 30.8,
+    "terrainMaxM": 45.6
+  },
+  "trackJsonBytes": 28003,
+  "osmTimestamp": "2026-12-01T13:09:05Z",
+  "errors": [],
+  "warnings": [
+    "the start/finish grid area is not straight (radius 32 m)"
+  ]
+}

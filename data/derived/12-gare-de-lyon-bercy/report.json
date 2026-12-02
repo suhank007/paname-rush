@@ -1,0 +1,76 @@
+{
+  "id": "12-gare-de-lyon-bercy",
+  "lengthM": 1670.7,
+  "minRadiusM": 7.9,
+  "minSeparationM": 32.5,
+  "maxHalfWidthM": 6.5,
+  "streets": [
+    {
+      "name": "Boulevard Diderot",
+      "meters": 228
+    },
+    {
+      "name": "Rue de Bercy",
+      "meters": 194
+    },
+    {
+      "name": "Avenue Ledru-Rollin",
+      "meters": 452
+    },
+    {
+      "name": "Rue de Charenton",
+      "meters": 478
+    },
+    {
+      "name": "Boulevard Diderot",
+      "meters": 319
+    }
+  ],
+  "snappedWaypointsOffM": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "buildings": {
+    "total": 1922,
+    "built": 1266,
+    "clipped": 248,
+    "dropped": 131,
+    "mansard": 253,
+    "flat": 1013,
+    "triangles": 68270
+  },
+  "roadSegments": 1522,
+  "areas": 81,
+  "props": {
+    "tree": 900,
+    "lamp": 450,
+    "morris": 1,
+    "metro": 39,
+    "fountain": 14
+  },
+  "landmarks": [],
+  "chunks": {
+    "count": 72,
+    "totalBytes": 1826164,
+    "largestBytes": 69544
+  },
+  "elevation": {
+    "source": "IGN RGE ALTI",
+    "baseM": 27,
+    "routeMinM": 32.5,
+    "routeMaxM": 35.2,
+    "maxGradePct": 1.7,
+    "gradeLimited": 0,
+    "terrainMinM": 27,
+    "terrainMaxM": 40.7
+  },
+  "trackJsonBytes": 27878,
+  "osmTimestamp": "2026-12-01T12:49:52Z",
+  "errors": [],
+  "warnings": [
+    "minimum corner radius 7.9 m is very tight (below 9 m)"
+  ]
+}

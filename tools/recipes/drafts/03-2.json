@@ -1,0 +1,37 @@
+{
+  "id": "03-haut-marais-temple",
+  "arrondissement": 3,
+  "names": {
+    "en": "Upper Marais & Temple",
+    "fr": "Haut-Marais et Temple"
+  },
+  "bbox": {
+    "south": 48.855,
+    "west": 2.345,
+    "north": 48.874,
+    "east": 2.373
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.865395,
+      "lon": 2.356371,
+      "note": "START/FINISH: Rue Réaumur"
+    },
+    {
+      "lat": 48.86372,
+      "lon": 2.361093,
+      "note": "Rue de Bretagne / Rue des Archives"
+    },
+    {
+      "lat": 48.861232,
+      "lon": 2.358204,
+      "note": "Rue des Archives / Rue des Haudriettes"
+    },
+    {
+      "lat": 48.863402,
+      "lon": 2.350966,
+      "note": "Rue aux Ours / Boulevard de Sébastopol"
+    }
+  ]
+}

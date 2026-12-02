@@ -1,0 +1,42 @@
+{
+  "id": "01-louvre-palais-royal",
+  "arrondissement": 1,
+  "names": {
+    "en": "Louvre & Palais-Royal",
+    "fr": "Louvre et Palais-Royal"
+  },
+  "bbox": {
+    "south": 48.853,
+    "west": 2.3225,
+    "north": 48.872,
+    "east": 2.3505
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.864023,
+      "lon": 2.340024,
+      "note": "START/FINISH: Rue Croix des Petits Champs"
+    },
+    {
+      "lat": 48.862222,
+      "lon": 2.339167,
+      "note": "Rue Croix des Petits Champs / Rue Saint-Honoré"
+    },
+    {
+      "lat": 48.863223,
+      "lon": 2.335518,
+      "note": "Rue Saint-Honoré / Rue de Richelieu"
+    },
+    {
+      "lat": 48.866641,
+      "lon": 2.337363,
+      "note": "Rue de Richelieu / Rue des Petits Champs"
+    },
+    {
+      "lat": 48.866049,
+      "lon": 2.339896,
+      "note": "Rue des Petits Champs / Rue La Vrillière"
+    }
+  ]
+}

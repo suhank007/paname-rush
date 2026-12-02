@@ -1,0 +1,37 @@
+{
+  "id": "17-batignolles-monceau",
+  "arrondissement": 17,
+  "names": {
+    "en": "Batignolles & Monceau",
+    "fr": "Batignolles et Monceau"
+  },
+  "bbox": {
+    "south": 48.8735,
+    "west": 2.304,
+    "north": 48.8925,
+    "east": 2.332
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.881536,
+      "lon": 2.315694,
+      "note": "START/FINISH: Avenue de Villiers"
+    },
+    {
+      "lat": 48.88327,
+      "lon": 2.312739,
+      "note": "Rue de Tocqueville / Rue Legendre"
+    },
+    {
+      "lat": 48.885669,
+      "lon": 2.316825,
+      "note": "Rue Legendre / Rue de Rome"
+    },
+    {
+      "lat": 48.881984,
+      "lon": 2.320499,
+      "note": "Rue de Rome / Boulevard des Batignolles"
+    }
+  ]
+}

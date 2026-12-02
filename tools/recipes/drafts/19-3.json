@@ -1,0 +1,52 @@
+{
+  "id": "19-buttes-chaumont-la-villette",
+  "arrondissement": 19,
+  "names": {
+    "en": "Buttes-Chaumont & La Villette",
+    "fr": "Buttes-Chaumont et La Villette"
+  },
+  "bbox": {
+    "south": 48.8714,
+    "west": 2.369,
+    "north": 48.8904,
+    "east": 2.397
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.882263,
+      "lon": 2.386404,
+      "note": "START/FINISH: Rue de Crimée"
+    },
+    {
+      "lat": 48.884181,
+      "lon": 2.384259,
+      "note": "Rue de Crimée / Rue Meynadier"
+    },
+    {
+      "lat": 48.882819,
+      "lon": 2.382439,
+      "note": "Rue Meynadier / Rue du Rhin"
+    },
+    {
+      "lat": 48.882481,
+      "lon": 2.382638,
+      "note": "Rue du Rhin / Rue Manin"
+    },
+    {
+      "lat": 48.883231,
+      "lon": 2.388121,
+      "note": "Rue Manin / Rue David d'Angers"
+    },
+    {
+      "lat": 48.880014,
+      "lon": 2.390172,
+      "note": "Rue Compans / Rue du Général Brunet"
+    },
+    {
+      "lat": 48.87958,
+      "lon": 2.389518,
+      "note": "Rue du Général Brunet / Rue de Crimée"
+    }
+  ]
+}

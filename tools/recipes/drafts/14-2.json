@@ -1,0 +1,42 @@
+{
+  "id": "14-denfert-montparnasse",
+  "arrondissement": 14,
+  "names": {
+    "en": "Denfert & Montparnasse",
+    "fr": "Denfert et Montparnasse"
+  },
+  "bbox": {
+    "south": 48.8243,
+    "west": 2.3184,
+    "north": 48.8433,
+    "east": 2.3464
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.830791,
+      "lon": 2.333579,
+      "note": "START/FINISH: Avenue René Coty"
+    },
+    {
+      "lat": 48.834108,
+      "lon": 2.330904,
+      "note": "Place Denfert-Rochereau"
+    },
+    {
+      "lat": 48.833326,
+      "lon": 2.336172,
+      "note": "Boulevard Saint-Jacques / Rue du Faubourg Saint-Jacques"
+    },
+    {
+      "lat": 48.830269,
+      "lon": 2.334045,
+      "note": "Rue de la Tombe Issoire / Avenue René Coty"
+    },
+    {
+      "lat": 48.827431,
+      "lon": 2.335112,
+      "note": "Avenue René Coty / Rue d'Alésia"
+    }
+  ]
+}

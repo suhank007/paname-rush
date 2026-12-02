@@ -1,0 +1,52 @@
+{
+  "id": "07-tour-eiffel-champ-de-mars",
+  "arrondissement": 7,
+  "names": {
+    "en": "Eiffel Tower & Champ-de-Mars",
+    "fr": "Tour Eiffel et Champ-de-Mars"
+  },
+  "bbox": {
+    "south": 48.8489,
+    "west": 2.2805,
+    "north": 48.8679,
+    "east": 2.3085
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.859127,
+      "lon": 2.293607,
+      "note": "START/FINISH: Quai Jacques Chirac"
+    },
+    {
+      "lat": 48.860542,
+      "lon": 2.295619,
+      "note": "Quai Jacques Chirac / Avenue de la Bourdonnais"
+    },
+    {
+      "lat": 48.857658,
+      "lon": 2.300131,
+      "note": "Avenue de la Bourdonnais / Place du Général Gouraud"
+    },
+    {
+      "lat": 48.855038,
+      "lon": 2.296123,
+      "note": "Avenue Joseph Bouvard / Avenue Charles Floquet"
+    },
+    {
+      "lat": 48.856682,
+      "lon": 2.293561,
+      "note": "Avenue Charles Floquet / Avenue Octave Gréard"
+    },
+    {
+      "lat": 48.856269,
+      "lon": 2.292933,
+      "note": "Avenue Octave Gréard / Avenue de Suffren"
+    },
+    {
+      "lat": 48.857439,
+      "lon": 2.291072,
+      "note": "Avenue de Suffren / Quai Jacques Chirac"
+    }
+  ]
+}

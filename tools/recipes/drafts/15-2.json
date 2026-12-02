@@ -1,0 +1,37 @@
+{
+  "id": "15-convention-vaugirard",
+  "arrondissement": 15,
+  "names": {
+    "en": "Convention & Vaugirard",
+    "fr": "Convention et Vaugirard"
+  },
+  "bbox": {
+    "south": 48.8305,
+    "west": 2.282,
+    "north": 48.8495,
+    "east": 2.31
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.841223,
+      "lon": 2.291889,
+      "note": "START/FINISH: Rue de la Croix Nivert"
+    },
+    {
+      "lat": 48.842892,
+      "lon": 2.295057,
+      "note": "Rue de la Croix Nivert / Rue Théophraste Renaudot"
+    },
+    {
+      "lat": 48.840925,
+      "lon": 2.296989,
+      "note": "Rue Théophraste Renaudot / Rue Lecourbe"
+    },
+    {
+      "lat": 48.838597,
+      "lon": 2.289416,
+      "note": "Rue Lecourbe / Rue de la Croix Nivert"
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "id": "01-louvre-palais-royal",
+  "arrondissement": 1,
+  "names": {
+    "en": "Louvre & Palais-Royal",
+    "fr": "Louvre et Palais-Royal"
+  },
+  "bbox": {
+    "south": 48.853,
+    "west": 2.3225,
+    "north": 48.872,
+    "east": 2.3505
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.862035,
+      "lon": 2.339769,
+      "note": "START/FINISH: Rue Saint-Honoré"
+    },
+    {
+      "lat": 48.86267,
+      "lon": 2.337476,
+      "note": "Rue Saint-Honoré / Rue de Valois"
+    },
+    {
+      "lat": 48.863809,
+      "lon": 2.338092,
+      "note": "Rue de Valois"
+    },
+    {
+      "lat": 48.863912,
+      "lon": 2.33815,
+      "note": "Rue de Valois / Rue du Colonel Driant"
+    },
+    {
+      "lat": 48.86305,
+      "lon": 2.341914,
+      "note": "Rue du Colonel Driant / Rue du Louvre"
+    },
+    {
+      "lat": 48.860961,
+      "lon": 2.340845,
+      "note": "Rue du Louvre / Rue de Rivoli"
+    },
+    {
+      "lat": 48.860457,
+      "lon": 2.342351,
+      "note": "Rue de Rivoli / Rue de l'Arbre Sec"
+    },
+    {
+      "lat": 48.861428,
+      "lon": 2.342565,
+      "note": "Place Paul et Marcelle Vergara"
+    }
+  ]
+}

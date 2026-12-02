@@ -1,0 +1,32 @@
+{
+  "id": "02-bourse-sentier",
+  "arrondissement": 2,
+  "names": {
+    "en": "Bourse & Sentier",
+    "fr": "Bourse et Sentier"
+  },
+  "bbox": {
+    "south": 48.8595,
+    "west": 2.33,
+    "north": 48.8785,
+    "east": 2.358
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.867804,
+      "lon": 2.345211,
+      "note": "START/FINISH: Rue Réaumur"
+    },
+    {
+      "lat": 48.871482,
+      "lon": 2.343068,
+      "note": "Rue Montmartre / Boulevard Poissonnière"
+    },
+    {
+      "lat": 48.86968,
+      "lon": 2.35261,
+      "note": "Boulevard de Bonne Nouvelle / Rue Saint-Denis"
+    }
+  ]
+}

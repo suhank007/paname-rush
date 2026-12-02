@@ -1,0 +1,42 @@
+{
+  "id": "04-ile-de-la-cite-notre-dame",
+  "arrondissement": 4,
+  "names": {
+    "en": "Île de la Cité & Notre-Dame",
+    "fr": "Île de la Cité et Notre-Dame"
+  },
+  "bbox": {
+    "south": 48.8435,
+    "west": 2.3359,
+    "north": 48.8625,
+    "east": 2.3639
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.852641,
+      "lon": 2.347632,
+      "note": "START/FINISH: Quai de Montebello"
+    },
+    {
+      "lat": 48.851434,
+      "lon": 2.350421,
+      "note": "Quai de Montebello / Rue Maître Albert"
+    },
+    {
+      "lat": 48.850132,
+      "lon": 2.348411,
+      "note": "Place Maubert / Boulevard Saint-Germain"
+    },
+    {
+      "lat": 48.851398,
+      "lon": 2.343172,
+      "note": "Boulevard Saint-Germain / Boulevard Saint-Michel"
+    },
+    {
+      "lat": 48.853768,
+      "lon": 2.34434,
+      "note": "Place Saint-Michel / Quai Saint-Michel"
+    }
+  ]
+}

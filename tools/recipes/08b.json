@@ -1,0 +1,84 @@
+{
+  "id": "08b-concorde-pont-alexandre-iii",
+  "arrondissement": 8,
+  "names": {
+    "en": "Concorde & Pont Alexandre III",
+    "fr": "Concorde et pont Alexandre III"
+  },
+  "bbox": {
+    "south": 48.856,
+    "west": 2.301,
+    "north": 48.871,
+    "east": 2.334
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "street": "Quai d'Orsay",
+      "near": {
+        "lat": 48.8628,
+        "lon": 2.3185
+      },
+      "note": "START/FINISH: Quai d'Orsay (left bank)"
+    },
+    {
+      "street": "Pont de la Concorde",
+      "near": {
+        "lat": 48.8638,
+        "lon": 2.3203
+      },
+      "note": "Pont de la Concorde"
+    },
+    {
+      "street": "Cours la Reine",
+      "near": {
+        "lat": 48.8648,
+        "lon": 2.3165
+      },
+      "note": "Cours la Reine (right bank)"
+    },
+    {
+      "street": "Pont Alexandre III",
+      "near": {
+        "lat": 48.8635,
+        "lon": 2.3135
+      },
+      "note": "Pont Alexandre III"
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "obelisque_concorde",
+      "model": "landmarks/obelisque_concorde.glb",
+      "lat": 48.86556,
+      "lon": 2.32115,
+      "size": [
+        5,
+        5,
+        25
+      ],
+      "rotY": 0,
+      "keepBuilding": true,
+      "note": "Centre of Place de la Concorde"
+    },
+    {
+      "id": "pont_alexandre_iii",
+      "model": "landmarks/pont_alexandre_iii.glb",
+      "lat": 48.86385,
+      "lon": 2.31355,
+      "size": [
+        40,
+        110,
+        17
+      ],
+      "rotY": 0.17,
+      "keepBuilding": true,
+      "onRoute": true,
+      "note": "Bridge axis runs north-south; the model carries pylons, lamps and balustrades over the road ribbon"
+    }
+  ],
+  "gameplay": {
+    "sigmaM": 12,
+    "minRadiusM": 11
+  }
+}

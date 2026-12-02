@@ -1,0 +1,42 @@
+{
+  "id": "12-gare-de-lyon-bercy",
+  "arrondissement": 12,
+  "names": {
+    "en": "Gare de Lyon & Bercy",
+    "fr": "Gare de Lyon et Bercy"
+  },
+  "bbox": {
+    "south": 48.8345,
+    "west": 2.36,
+    "north": 48.8535,
+    "east": 2.388
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.84099,
+      "lon": 2.373501,
+      "note": "START/FINISH: Quai de la Rapée"
+    },
+    {
+      "lat": 48.838776,
+      "lon": 2.375596,
+      "note": "primary_link / Quai de la Rapée"
+    },
+    {
+      "lat": 48.843195,
+      "lon": 2.370327,
+      "note": "Quai de la Rapée / Pont Charles de Gaulle"
+    },
+    {
+      "lat": 48.844498,
+      "lon": 2.372231,
+      "note": "Rue de Bercy / Rue Van Gogh"
+    },
+    {
+      "lat": 48.843483,
+      "lon": 2.370648,
+      "note": "Rue Van Gogh / Quai de la Rapée"
+    }
+  ]
+}

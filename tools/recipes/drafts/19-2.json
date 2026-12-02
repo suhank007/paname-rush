@@ -1,0 +1,42 @@
+{
+  "id": "19-buttes-chaumont-la-villette",
+  "arrondissement": 19,
+  "names": {
+    "en": "Buttes-Chaumont & La Villette",
+    "fr": "Buttes-Chaumont et La Villette"
+  },
+  "bbox": {
+    "south": 48.8714,
+    "west": 2.369,
+    "north": 48.8904,
+    "east": 2.397
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.885262,
+      "lon": 2.384727,
+      "note": "START/FINISH: Rue Petit"
+    },
+    {
+      "lat": 48.883213,
+      "lon": 2.387924,
+      "note": "Rue d'Hautpoul / Rue Manin"
+    },
+    {
+      "lat": 48.882249,
+      "lon": 2.381946,
+      "note": "Rue Manin / Avenue de Laumière"
+    },
+    {
+      "lat": 48.88259,
+      "lon": 2.380309,
+      "note": "Rue Armand Carrel / Rue Cavendish"
+    },
+    {
+      "lat": 48.884518,
+      "lon": 2.378755,
+      "note": "Rue Cavendish / Rue de Meaux"
+    }
+  ]
+}

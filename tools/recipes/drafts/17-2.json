@@ -1,0 +1,47 @@
+{
+  "id": "17-batignolles-monceau",
+  "arrondissement": 17,
+  "names": {
+    "en": "Batignolles & Monceau",
+    "fr": "Batignolles et Monceau"
+  },
+  "bbox": {
+    "south": 48.8735,
+    "west": 2.304,
+    "north": 48.8925,
+    "east": 2.332
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.881486,
+      "lon": 2.315929,
+      "note": "START/FINISH: Avenue de Villiers"
+    },
+    {
+      "lat": 48.881258,
+      "lon": 2.318994,
+      "note": "Rue Pelouze / Rue Andrieux"
+    },
+    {
+      "lat": 48.881638,
+      "lon": 2.318834,
+      "note": "Rue Andrieux / Boulevard des Batignolles"
+    },
+    {
+      "lat": 48.880851,
+      "lon": 2.31254,
+      "note": "Boulevard de Courcelles / Boulevard Malesherbes"
+    },
+    {
+      "lat": 48.883369,
+      "lon": 2.309523,
+      "note": "Place du Général Catroux"
+    },
+    {
+      "lat": 48.88234,
+      "lon": 2.311735,
+      "note": "Place du Général Catroux / Avenue de Villiers"
+    }
+  ]
+}

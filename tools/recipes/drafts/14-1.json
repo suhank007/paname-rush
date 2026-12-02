@@ -1,0 +1,47 @@
+{
+  "id": "14-denfert-montparnasse",
+  "arrondissement": 14,
+  "names": {
+    "en": "Denfert & Montparnasse",
+    "fr": "Denfert et Montparnasse"
+  },
+  "bbox": {
+    "south": 48.8243,
+    "west": 2.3184,
+    "north": 48.8433,
+    "east": 2.3464
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.834163,
+      "lon": 2.326251,
+      "note": "START/FINISH: Rue Gassendi"
+    },
+    {
+      "lat": 48.836008,
+      "lon": 2.327628,
+      "note": "Rue Gassendi / Rue Froidevaux"
+    },
+    {
+      "lat": 48.834077,
+      "lon": 2.330922,
+      "note": "Place Denfert-Rochereau"
+    },
+    {
+      "lat": 48.833724,
+      "lon": 2.331862,
+      "note": "Place Denfert-Rochereau / Avenue du Général Leclerc"
+    },
+    {
+      "lat": 48.830788,
+      "lon": 2.329443,
+      "note": "Avenue du Général Leclerc / Rue Brézin"
+    },
+    {
+      "lat": 48.83183,
+      "lon": 2.325247,
+      "note": "Rue Brézin / Avenue du Maine"
+    }
+  ]
+}

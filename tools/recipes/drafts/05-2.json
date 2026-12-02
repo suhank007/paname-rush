@@ -1,0 +1,42 @@
+{
+  "id": "05-quartier-latin-pantheon",
+  "arrondissement": 5,
+  "names": {
+    "en": "Latin Quarter & Panthéon",
+    "fr": "Quartier latin et Panthéon"
+  },
+  "bbox": {
+    "south": 48.8367,
+    "west": 2.3324,
+    "north": 48.8557,
+    "east": 2.3604
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.846445,
+      "lon": 2.347373,
+      "note": "START/FINISH: Rue Clovis"
+    },
+    {
+      "lat": 48.847365,
+      "lon": 2.343616,
+      "note": "Rue Cujas / Rue Saint-Jacques"
+    },
+    {
+      "lat": 48.850842,
+      "lon": 2.345516,
+      "note": "Rue Saint-Jacques / Boulevard Saint-Germain"
+    },
+    {
+      "lat": 48.849645,
+      "lon": 2.350367,
+      "note": "Boulevard Saint-Germain / Rue des Bernardins"
+    },
+    {
+      "lat": 48.846604,
+      "lon": 2.351635,
+      "note": "Rue Monge / Rue du Cardinal Lemoine"
+    }
+  ]
+}

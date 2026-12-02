@@ -1,0 +1,99 @@
+{
+  "id": "01-louvre-palais-royal",
+  "lengthM": 2192,
+  "minRadiusM": 7.3,
+  "minSeparationM": 40.2,
+  "maxHalfWidthM": 7.4,
+  "streets": [
+    {
+      "name": "Quai François Mitterrand",
+      "meters": 227
+    },
+    {
+      "name": "Avenue du Général Lemonnier",
+      "meters": 348
+    },
+    {
+      "name": "Place des Pyramides",
+      "meters": 57
+    },
+    {
+      "name": "Rue des Pyramides",
+      "meters": 46
+    },
+    {
+      "name": "Rue Saint-Honoré",
+      "meters": 693
+    },
+    {
+      "name": "Rue du Louvre",
+      "meters": 90
+    },
+    {
+      "name": "Rue de l'Amiral de Coligny",
+      "meters": 227
+    },
+    {
+      "name": "Quai François Mitterrand",
+      "meters": 504
+    }
+  ],
+  "snappedWaypointsOffM": [
+    1,
+    503,
+    361,
+    356,
+    461
+  ],
+  "buildings": {
+    "total": 2529,
+    "built": 1474,
+    "clipped": 128,
+    "dropped": 76,
+    "mansard": 320,
+    "flat": 1154,
+    "triangles": 86320
+  },
+  "roadSegments": 1285,
+  "areas": 293,
+  "props": {
+    "tree": 900,
+    "lamp": 450,
+    "morris": 8,
+    "metro": 24,
+    "fountain": 16
+  },
+  "landmarks": [
+    {
+      "id": "louvre_pyramid",
+      "fromOsm": false,
+      "size": [
+        36,
+        36,
+        22
+      ]
+    }
+  ],
+  "chunks": {
+    "count": 88,
+    "totalBytes": 2501912,
+    "largestBytes": 94128
+  },
+  "elevation": {
+    "source": "IGN RGE ALTI",
+    "baseM": 26,
+    "routeMinM": 31.5,
+    "routeMaxM": 35.4,
+    "maxGradePct": 13.2,
+    "gradeLimited": 0,
+    "terrainMinM": 26.6,
+    "terrainMaxM": 39.9
+  },
+  "trackJsonBytes": 34978,
+  "osmTimestamp": "2026-12-01T13:04:02Z",
+  "errors": [],
+  "warnings": [
+    "the road climbs at up to 13 % (0 control points were limited to 18 %)",
+    "minimum corner radius 7.3 m is very tight (below 9 m)"
+  ]
+}

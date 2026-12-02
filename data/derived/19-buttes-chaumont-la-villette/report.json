@@ -1,0 +1,81 @@
+{
+  "id": "19-buttes-chaumont-la-villette",
+  "lengthM": 1405.2,
+  "minRadiusM": 8,
+  "minSeparationM": 42,
+  "maxHalfWidthM": 6.5,
+  "streets": [
+    {
+      "name": "Rue Botzaris",
+      "meters": 263
+    },
+    {
+      "name": "Rue de la Villette",
+      "meters": 262
+    },
+    {
+      "name": "Rue Carducci",
+      "meters": 171
+    },
+    {
+      "name": "Rue des Alouettes",
+      "meters": 79
+    },
+    {
+      "name": "Rue Fessart",
+      "meters": 316
+    },
+    {
+      "name": "Rue Botzaris",
+      "meters": 314
+    }
+  ],
+  "snappedWaypointsOffM": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "buildings": {
+    "total": 2416,
+    "built": 1700,
+    "clipped": 137,
+    "dropped": 173,
+    "mansard": 260,
+    "flat": 1440,
+    "triangles": 72437
+  },
+  "roadSegments": 1038,
+  "areas": 155,
+  "props": {
+    "tree": 900,
+    "lamp": 67,
+    "morris": 2,
+    "metro": 5,
+    "fountain": 9
+  },
+  "landmarks": [],
+  "chunks": {
+    "count": 62,
+    "totalBytes": 1959232,
+    "largestBytes": 82836
+  },
+  "elevation": {
+    "source": "IGN RGE ALTI",
+    "baseM": 52,
+    "routeMinM": 91.5,
+    "routeMaxM": 100.5,
+    "maxGradePct": 9.2,
+    "gradeLimited": 0,
+    "terrainMinM": 53,
+    "terrainMaxM": 117.4
+  },
+  "trackJsonBytes": 22887,
+  "osmTimestamp": "2026-12-01T12:58:58Z",
+  "errors": [],
+  "warnings": [
+    "minimum corner radius 8.0 m is very tight (below 9 m)"
+  ]
+}

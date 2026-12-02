@@ -1,0 +1,47 @@
+{
+  "id": "13-place-d-italie-butte-aux-cailles",
+  "arrondissement": 13,
+  "names": {
+    "en": "Place d'Italie & Butte-aux-Cailles",
+    "fr": "Place d'Italie et Butte-aux-Cailles"
+  },
+  "bbox": {
+    "south": 48.8217,
+    "west": 2.3416,
+    "north": 48.8407,
+    "east": 2.3696
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.83398,
+      "lon": 2.359693,
+      "note": "START/FINISH: Rue Pinel"
+    },
+    {
+      "lat": 48.833274,
+      "lon": 2.361387,
+      "note": "Place Pinel"
+    },
+    {
+      "lat": 48.832687,
+      "lon": 2.36204,
+      "note": "Place Pinel / Boulevard Vincent Auriol"
+    },
+    {
+      "lat": 48.830843,
+      "lon": 2.356243,
+      "note": "Boulevard Vincent Auriol / Avenue de Choisy"
+    },
+    {
+      "lat": 48.834359,
+      "lon": 2.353555,
+      "note": "Avenue des Gobelins / Rue du Banquier"
+    },
+    {
+      "lat": 48.835533,
+      "lon": 2.356112,
+      "note": "Rue du Banquier / Rue Watteau"
+    }
+  ]
+}

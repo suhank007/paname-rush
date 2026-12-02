@@ -1,0 +1,91 @@
+{
+  "id": "13-place-d-italie-butte-aux-cailles",
+  "lengthM": 1346.6,
+  "minRadiusM": 9.9,
+  "minSeparationM": 47.4,
+  "maxHalfWidthM": 7.4,
+  "streets": [
+    {
+      "name": "Avenue d'Italie",
+      "meters": 350
+    },
+    {
+      "name": "Rue du Moulinet",
+      "meters": 270
+    },
+    {
+      "name": "Rue du Moulin des Prés",
+      "meters": 145
+    },
+    {
+      "name": "Rue Bobillot",
+      "meters": 10
+    },
+    {
+      "name": "Rue du Moulin-des-Prés",
+      "meters": 241
+    },
+    {
+      "name": "residential",
+      "meters": 37
+    },
+    {
+      "name": "Boulevard Auguste Blanqui",
+      "meters": 173
+    },
+    {
+      "name": "Place d'Italie",
+      "meters": 76
+    },
+    {
+      "name": "Avenue d'Italie",
+      "meters": 44
+    }
+  ],
+  "snappedWaypointsOffM": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "buildings": {
+    "total": 2122,
+    "built": 1518,
+    "clipped": 207,
+    "dropped": 162,
+    "mansard": 226,
+    "flat": 1292,
+    "triangles": 71561
+  },
+  "roadSegments": 1287,
+  "areas": 146,
+  "props": {
+    "tree": 900,
+    "lamp": 450,
+    "morris": 10,
+    "metro": 14,
+    "fountain": 16
+  },
+  "landmarks": [],
+  "chunks": {
+    "count": 62,
+    "totalBytes": 1922848,
+    "largestBytes": 94360
+  },
+  "elevation": {
+    "source": "IGN RGE ALTI",
+    "baseM": 33,
+    "routeMinM": 56.5,
+    "routeMaxM": 62.6,
+    "maxGradePct": 6.7,
+    "gradeLimited": 0,
+    "terrainMinM": 33.6,
+    "terrainMaxM": 64.5
+  },
+  "trackJsonBytes": 21701,
+  "osmTimestamp": "2026-12-01T12:54:58Z",
+  "errors": [],
+  "warnings": [
+    "the start/finish grid area is not straight (radius 56 m)"
+  ]
+}

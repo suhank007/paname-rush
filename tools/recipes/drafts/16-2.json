@@ -1,0 +1,47 @@
+{
+  "id": "16-trocadero-passy",
+  "arrondissement": 16,
+  "names": {
+    "en": "Trocadéro & Passy",
+    "fr": "Trocadéro et Passy"
+  },
+  "bbox": {
+    "south": 48.8534,
+    "west": 2.2734,
+    "north": 48.8724,
+    "east": 2.3014
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.860022,
+      "lon": 2.281468,
+      "note": "START/FINISH: Rue de la Tour"
+    },
+    {
+      "lat": 48.861205,
+      "lon": 2.279305,
+      "note": "Rue de la Tour / Rue Cortambert"
+    },
+    {
+      "lat": 48.863654,
+      "lon": 2.281697,
+      "note": "unclassified / Avenue Georges Mandel"
+    },
+    {
+      "lat": 48.863113,
+      "lon": 2.286459,
+      "note": "Avenue Georges Mandel / Place du Trocadéro et du 11 Novembre 1918"
+    },
+    {
+      "lat": 48.862451,
+      "lon": 2.286805,
+      "note": "Avenue Paul Doumer"
+    },
+    {
+      "lat": 48.858593,
+      "lon": 2.284535,
+      "note": "Place du Costa Rica / Rue de la Tour"
+    }
+  ]
+}

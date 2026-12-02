@@ -1,0 +1,88 @@
+{
+  "id": "06-saint-germain-luxembourg",
+  "lengthM": 1523.5,
+  "minRadiusM": 7.9,
+  "minSeparationM": 44.5,
+  "maxHalfWidthM": 6.5,
+  "streets": [
+    {
+      "name": "Rue de Vaugirard",
+      "meters": 225
+    },
+    {
+      "name": "Rue d'Assas",
+      "meters": 144
+    },
+    {
+      "name": "Rue de Rennes",
+      "meters": 332
+    },
+    {
+      "name": "Rue du Vieux Colombier",
+      "meters": 133
+    },
+    {
+      "name": "Place Saint-Sulpice",
+      "meters": 119
+    },
+    {
+      "name": "Rue Saint-Sulpice",
+      "meters": 81
+    },
+    {
+      "name": "Rue Garancière",
+      "meters": 225
+    },
+    {
+      "name": "Rue de Vaugirard",
+      "meters": 265
+    }
+  ],
+  "snappedWaypointsOffM": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "buildings": {
+    "total": 2697,
+    "built": 1950,
+    "clipped": 238,
+    "dropped": 174,
+    "mansard": 309,
+    "flat": 1641,
+    "triangles": 100006
+  },
+  "roadSegments": 1080,
+  "areas": 213,
+  "props": {
+    "tree": 710,
+    "lamp": 450,
+    "morris": 5,
+    "metro": 14,
+    "fountain": 13
+  },
+  "landmarks": [],
+  "chunks": {
+    "count": 68,
+    "totalBytes": 2716528,
+    "largestBytes": 103032
+  },
+  "elevation": {
+    "source": "IGN RGE ALTI",
+    "baseM": 32,
+    "routeMinM": 34.5,
+    "routeMaxM": 40.8,
+    "maxGradePct": 6.4,
+    "gradeLimited": 0,
+    "terrainMinM": 32.3,
+    "terrainMaxM": 56.7
+  },
+  "trackJsonBytes": 24785,
+  "osmTimestamp": "2026-12-01T13:11:06Z",
+  "errors": [],
+  "warnings": [
+    "minimum corner radius 7.9 m is very tight (below 9 m)"
+  ]
+}

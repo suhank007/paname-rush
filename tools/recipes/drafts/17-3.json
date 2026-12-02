@@ -1,0 +1,47 @@
+{
+  "id": "17-batignolles-monceau",
+  "arrondissement": 17,
+  "names": {
+    "en": "Batignolles & Monceau",
+    "fr": "Batignolles et Monceau"
+  },
+  "bbox": {
+    "south": 48.8735,
+    "west": 2.304,
+    "north": 48.8925,
+    "east": 2.332
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.881975,
+      "lon": 2.319189,
+      "note": "START/FINISH: Boulevard des Batignolles"
+    },
+    {
+      "lat": 48.88256,
+      "lon": 2.322066,
+      "note": "Boulevard des Batignolles / Rue Louis Puteaux"
+    },
+    {
+      "lat": 48.883823,
+      "lon": 2.321472,
+      "note": "Rue Louis Puteaux / Rue des Dames"
+    },
+    {
+      "lat": 48.883288,
+      "lon": 2.319268,
+      "note": "Rue des Dames / Rue de Rome"
+    },
+    {
+      "lat": 48.880461,
+      "lon": 2.321332,
+      "note": "Rue de Rome / Rue de Copenhague"
+    },
+    {
+      "lat": 48.881233,
+      "lon": 2.31556,
+      "note": "Avenue de Villiers / Boulevard de Courcelles"
+    }
+  ]
+}

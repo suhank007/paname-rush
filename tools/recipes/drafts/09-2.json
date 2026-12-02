@@ -1,0 +1,32 @@
+{
+  "id": "09-opera-grands-boulevards",
+  "arrondissement": 9,
+  "names": {
+    "en": "Opéra Garnier & Grands Boulevards",
+    "fr": "Opéra Garnier et Grands Boulevards"
+  },
+  "bbox": {
+    "south": 48.8624,
+    "west": 2.3176,
+    "north": 48.8814,
+    "east": 2.3456
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.871263,
+      "lon": 2.334035,
+      "note": "START/FINISH: Rue de la Chaussée-d'Antin"
+    },
+    {
+      "lat": 48.867956,
+      "lon": 2.331727,
+      "note": "Rue Louis Le Grand / Rue Danielle Casanova"
+    },
+    {
+      "lat": 48.873586,
+      "lon": 2.328348,
+      "note": "Rue de Caumartin / Boulevard Haussmann"
+    }
+  ]
+}

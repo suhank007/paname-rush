@@ -1,0 +1,83 @@
+{
+  "id": "17-batignolles-monceau",
+  "lengthM": 1531.2,
+  "minRadiusM": 7.7,
+  "minSeparationM": 39.6,
+  "maxHalfWidthM": 6.5,
+  "streets": [
+    {
+      "name": "Avenue de Villiers",
+      "meters": 78
+    },
+    {
+      "name": "Rue de Tocqueville",
+      "meters": 222
+    },
+    {
+      "name": "Rue Legendre",
+      "meters": 391
+    },
+    {
+      "name": "Rue de Rome",
+      "meters": 482
+    },
+    {
+      "name": "Boulevard des Batignolles",
+      "meters": 293
+    },
+    {
+      "name": "Place Prosper Goubaux",
+      "meters": 19
+    },
+    {
+      "name": "Avenue de Villiers",
+      "meters": 46
+    }
+  ],
+  "snappedWaypointsOffM": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "buildings": {
+    "total": 3419,
+    "built": 2298,
+    "clipped": 288,
+    "dropped": 216,
+    "mansard": 409,
+    "flat": 1889,
+    "triangles": 114386
+  },
+  "roadSegments": 975,
+  "areas": 117,
+  "props": {
+    "tree": 900,
+    "lamp": 25,
+    "morris": 5,
+    "metro": 6,
+    "fountain": 7
+  },
+  "landmarks": [],
+  "chunks": {
+    "count": 70,
+    "totalBytes": 2967276,
+    "largestBytes": 93684
+  },
+  "elevation": {
+    "source": "IGN RGE ALTI",
+    "baseM": 33,
+    "routeMinM": 45.8,
+    "routeMaxM": 52.9,
+    "maxGradePct": 2.2,
+    "gradeLimited": 0,
+    "terrainMinM": 33.8,
+    "terrainMaxM": 63
+  },
+  "trackJsonBytes": 25153,
+  "osmTimestamp": "2026-05-31T22:37:44Z",
+  "errors": [],
+  "warnings": [
+    "minimum corner radius 7.7 m is very tight (below 9 m)"
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "16-trocadero-passy",
+  "arrondissement": 16,
+  "names": {
+    "en": "Trocadéro & Passy",
+    "fr": "Trocadéro et Passy"
+  },
+  "bbox": {
+    "south": 48.8534,
+    "west": 2.2734,
+    "north": 48.8724,
+    "east": 2.3014
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.865307,
+      "lon": 2.283143,
+      "note": "START/FINISH: Rue des Sablons"
+    },
+    {
+      "lat": 48.865071,
+      "lon": 2.286505,
+      "note": "Rue de Longchamp / Avenue Raymond Poincaré"
+    },
+    {
+      "lat": 48.863434,
+      "lon": 2.286941,
+      "note": "Avenue Raymond Poincaré / Place du Trocadéro et du 11 Novembre 1918"
+    },
+    {
+      "lat": 48.862356,
+      "lon": 2.287055,
+      "note": "Avenue Paul Doumer"
+    },
+    {
+      "lat": 48.861008,
+      "lon": 2.283391,
+      "note": "Avenue Paul Doumer / Rue Scheffer"
+    },
+    {
+      "lat": 48.862822,
+      "lon": 2.280974,
+      "note": "Rue Scheffer / Rue du Pasteur Marc Boegner"
+    }
+  ]
+}

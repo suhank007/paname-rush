@@ -1,0 +1,80 @@
+{
+  "id": "15-convention-vaugirard",
+  "lengthM": 1563.1,
+  "minRadiusM": 8.5,
+  "minSeparationM": 33.7,
+  "maxHalfWidthM": 6.5,
+  "streets": [
+    {
+      "name": "Rue Lecourbe",
+      "meters": 262
+    },
+    {
+      "name": "Rue Pétel",
+      "meters": 113
+    },
+    {
+      "name": "Rue Maublanc",
+      "meters": 156
+    },
+    {
+      "name": "Rue de Vaugirard",
+      "meters": 352
+    },
+    {
+      "name": "Rue de la Convention",
+      "meters": 386
+    },
+    {
+      "name": "Rue Lecourbe",
+      "meters": 294
+    }
+  ],
+  "snappedWaypointsOffM": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "buildings": {
+    "total": 2977,
+    "built": 1869,
+    "clipped": 333,
+    "dropped": 315,
+    "mansard": 406,
+    "flat": 1463,
+    "triangles": 99115
+  },
+  "roadSegments": 962,
+  "areas": 73,
+  "props": {
+    "tree": 900,
+    "lamp": 32,
+    "morris": 0,
+    "metro": 6,
+    "fountain": 15
+  },
+  "landmarks": [],
+  "chunks": {
+    "count": 71,
+    "totalBytes": 2509184,
+    "largestBytes": 82108
+  },
+  "elevation": {
+    "source": "IGN RGE ALTI",
+    "baseM": 30,
+    "routeMinM": 32.8,
+    "routeMaxM": 43.9,
+    "maxGradePct": 4.7,
+    "gradeLimited": 0,
+    "terrainMinM": 30.4,
+    "terrainMaxM": 52.6
+  },
+  "trackJsonBytes": 24846,
+  "osmTimestamp": "2026-12-01T12:54:58Z",
+  "errors": [],
+  "warnings": [
+    "minimum corner radius 8.5 m is very tight (below 9 m)"
+  ]
+}

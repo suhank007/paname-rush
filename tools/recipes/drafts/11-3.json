@@ -1,0 +1,57 @@
+{
+  "id": "11-bastille-oberkampf",
+  "arrondissement": 11,
+  "names": {
+    "en": "Bastille & Oberkampf",
+    "fr": "Bastille et Oberkampf"
+  },
+  "bbox": {
+    "south": 48.8437,
+    "west": 2.3551,
+    "north": 48.8627,
+    "east": 2.3831
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.852353,
+      "lon": 2.36649,
+      "note": "START/FINISH: Boulevard Henri IV"
+    },
+    {
+      "lat": 48.852638,
+      "lon": 2.364169,
+      "note": "Rue de la Cerisaie / Rue du Petit Musc"
+    },
+    {
+      "lat": 48.852404,
+      "lon": 2.36382,
+      "note": "Rue du Petit Musc / Rue Charles V"
+    },
+    {
+      "lat": 48.853447,
+      "lon": 2.36168,
+      "note": "Rue Charles V / Rue Saint-Paul"
+    },
+    {
+      "lat": 48.854613,
+      "lon": 2.362716,
+      "note": "Rue Saint-Paul"
+    },
+    {
+      "lat": 48.856464,
+      "lon": 2.364288,
+      "note": "Rue de Turenne / Rue des Francs Bourgeois"
+    },
+    {
+      "lat": 48.855825,
+      "lon": 2.368498,
+      "note": "Rue du Pas de la Mule / Boulevard Beaumarchais"
+    },
+    {
+      "lat": 48.853554,
+      "lon": 2.36906,
+      "note": "Boulevard Beaumarchais / Place de la Bastille"
+    }
+  ]
+}

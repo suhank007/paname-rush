@@ -1,0 +1,37 @@
+{
+  "id": "04-ile-de-la-cite-notre-dame",
+  "arrondissement": 4,
+  "names": {
+    "en": "Île de la Cité & Notre-Dame",
+    "fr": "Île de la Cité et Notre-Dame"
+  },
+  "bbox": {
+    "south": 48.8435,
+    "west": 2.3359,
+    "north": 48.8625,
+    "east": 2.3639
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.852753,
+      "lon": 2.352169,
+      "note": "START/FINISH: Quai aux Fleurs"
+    },
+    {
+      "lat": 48.849645,
+      "lon": 2.350367,
+      "note": "Rue des Bernardins / Boulevard Saint-Germain"
+    },
+    {
+      "lat": 48.850842,
+      "lon": 2.345516,
+      "note": "Boulevard Saint-Germain / Rue Saint-Jacques"
+    },
+    {
+      "lat": 48.855662,
+      "lon": 2.348337,
+      "note": "Rue de la Cité / Quai de la Corse - Pasquale Paoli"
+    }
+  ]
+}

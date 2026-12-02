@@ -1,0 +1,93 @@
+{
+  "id": "18-montmartre",
+  "arrondissement": 18,
+  "names": {
+    "en": "Montmartre",
+    "fr": "Montmartre"
+  },
+  "origin": {
+    "lat": 48.8865,
+    "lon": 2.334
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.88418,
+      "lon": 2.33085,
+      "note": "Boulevard de Clichy, straight section (start/finish)"
+    },
+    {
+      "lat": 48.88441,
+      "lon": 2.32945,
+      "note": "Boulevard de Clichy at Place de Clichy"
+    },
+    {
+      "lat": 48.88536,
+      "lon": 2.3307,
+      "note": "Rue Caulaincourt, lower part"
+    },
+    {
+      "lat": 48.8865,
+      "lon": 2.33246,
+      "note": "Rue Caulaincourt, over the cemetery bridge"
+    },
+    {
+      "lat": 48.88921,
+      "lon": 2.33475,
+      "note": "Rue Caulaincourt, top junction"
+    },
+    {
+      "lat": 48.88874,
+      "lon": 2.33556,
+      "note": "Avenue Junot"
+    },
+    {
+      "lat": 48.88726,
+      "lon": 2.33722,
+      "note": "Rue Girardon / Rue Lepic junction"
+    },
+    {
+      "lat": 48.88752,
+      "lon": 2.33422,
+      "note": "Rue Lepic, upper hairpin"
+    },
+    {
+      "lat": 48.88583,
+      "lon": 2.33479,
+      "note": "Rue Lepic, middle bends"
+    },
+    {
+      "lat": 48.88396,
+      "lon": 2.33232,
+      "note": "Place Blanche (Moulin Rouge)"
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "moulin_rouge_windmill",
+      "model": "landmarks/moulin_rouge_windmill.glb",
+      "lat": 48.88412,
+      "lon": 2.3323,
+      "size": [
+        16,
+        16,
+        14
+      ],
+      "rotY": 0,
+      "note": "Place Blanche (generic windmill, no lettering)"
+    },
+    {
+      "id": "sacre_coeur",
+      "model": "landmarks/sacre_coeur.glb",
+      "lat": 48.8867,
+      "lon": 2.3431,
+      "size": [
+        40,
+        100,
+        85
+      ],
+      "rotY": 0.6,
+      "note": "Top of the hill, east of the route (visible landmark)"
+    }
+  ]
+}

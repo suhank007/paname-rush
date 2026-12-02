@@ -1,0 +1,98 @@
+{
+  "id": "07-tour-eiffel-champ-de-mars",
+  "lengthM": 1882.6,
+  "minRadiusM": 8.8,
+  "minSeparationM": 42.8,
+  "maxHalfWidthM": 7.2,
+  "streets": [
+    {
+      "name": "Place Jacques Rueff",
+      "meters": 60
+    },
+    {
+      "name": "Avenue Joseph Bouvard",
+      "meters": 159
+    },
+    {
+      "name": "Avenue de Suffren",
+      "meters": 471
+    },
+    {
+      "name": "Quai Jacques Chirac",
+      "meters": 466
+    },
+    {
+      "name": "Avenue de la Bourdonnais",
+      "meters": 469
+    },
+    {
+      "name": "Place du Général Gouraud",
+      "meters": 18
+    },
+    {
+      "name": "Avenue Joseph Bouvard",
+      "meters": 173
+    },
+    {
+      "name": "Place Jacques Rueff",
+      "meters": 67
+    }
+  ],
+  "snappedWaypointsOffM": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "buildings": {
+    "total": 1665,
+    "built": 955,
+    "clipped": 173,
+    "dropped": 201,
+    "mansard": 250,
+    "flat": 705,
+    "triangles": 60814
+  },
+  "roadSegments": 1231,
+  "areas": 255,
+  "props": {
+    "tree": 900,
+    "lamp": 293,
+    "morris": 0,
+    "metro": 0,
+    "fountain": 26
+  },
+  "landmarks": [
+    {
+      "id": "eiffel_tower",
+      "fromOsm": true,
+      "size": [
+        124,
+        123,
+        330
+      ]
+    }
+  ],
+  "chunks": {
+    "count": 85,
+    "totalBytes": 1723868,
+    "largestBytes": 97724
+  },
+  "elevation": {
+    "source": "IGN RGE ALTI",
+    "baseM": 26,
+    "routeMinM": 31.8,
+    "routeMaxM": 35.8,
+    "maxGradePct": 2.9,
+    "gradeLimited": 0,
+    "terrainMinM": 26.3,
+    "terrainMaxM": 68.1
+  },
+  "trackJsonBytes": 29903,
+  "osmTimestamp": "2026-12-01T13:18:08Z",
+  "errors": [],
+  "warnings": [
+    "minimum corner radius 8.8 m is very tight (below 9 m)"
+  ]
+}

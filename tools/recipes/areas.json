@@ -1,0 +1,363 @@
+[
+  {
+    "arrondissement": 1,
+    "id": "01-louvre-palais-royal",
+    "names": {
+      "en": "Louvre & Palais-Royal",
+      "fr": "Louvre et Palais-Royal"
+    },
+    "anchor": {
+      "lat": 48.8625,
+      "lon": 2.3365,
+      "radiusM": 200
+    },
+    "bbox": {
+      "south": 48.853,
+      "west": 2.3225,
+      "north": 48.872,
+      "east": 2.3505
+    }
+  },
+  {
+    "arrondissement": 2,
+    "id": "02-bourse-sentier",
+    "names": {
+      "en": "Bourse & Sentier",
+      "fr": "Bourse et Sentier"
+    },
+    "anchor": {
+      "lat": 48.869,
+      "lon": 2.344,
+      "radiusM": 200
+    },
+    "bbox": {
+      "south": 48.8595,
+      "west": 2.33,
+      "north": 48.8785,
+      "east": 2.358
+    }
+  },
+  {
+    "arrondissement": 3,
+    "id": "03-haut-marais-temple",
+    "names": {
+      "en": "Upper Marais & Temple",
+      "fr": "Haut-Marais et Temple"
+    },
+    "anchor": {
+      "lat": 48.8645,
+      "lon": 2.359,
+      "radiusM": 200
+    },
+    "bbox": {
+      "south": 48.855,
+      "west": 2.345,
+      "north": 48.874,
+      "east": 2.373
+    }
+  },
+  {
+    "arrondissement": 4,
+    "id": "04-ile-de-la-cite-notre-dame",
+    "names": {
+      "en": "Île de la Cité & Notre-Dame",
+      "fr": "Île de la Cité et Notre-Dame"
+    },
+    "anchor": {
+      "lat": 48.853,
+      "lon": 2.3499,
+      "radiusM": 150
+    },
+    "bbox": {
+      "south": 48.8435,
+      "west": 2.3359,
+      "north": 48.8625,
+      "east": 2.3639
+    }
+  },
+  {
+    "arrondissement": 5,
+    "id": "05-quartier-latin-pantheon",
+    "names": {
+      "en": "Latin Quarter & Panthéon",
+      "fr": "Quartier latin et Panthéon"
+    },
+    "anchor": {
+      "lat": 48.8462,
+      "lon": 2.3464,
+      "radiusM": 200
+    },
+    "bbox": {
+      "south": 48.8367,
+      "west": 2.3324,
+      "north": 48.8557,
+      "east": 2.3604
+    }
+  },
+  {
+    "arrondissement": 6,
+    "id": "06-saint-germain-luxembourg",
+    "names": {
+      "en": "Saint-Germain & Luxembourg",
+      "fr": "Saint-Germain et Luxembourg"
+    },
+    "anchor": {
+      "lat": 48.851,
+      "lon": 2.334,
+      "radiusM": 200
+    },
+    "bbox": {
+      "south": 48.8415,
+      "west": 2.32,
+      "north": 48.8605,
+      "east": 2.348
+    }
+  },
+  {
+    "arrondissement": 7,
+    "id": "07-tour-eiffel-champ-de-mars",
+    "names": {
+      "en": "Eiffel Tower & Champ-de-Mars",
+      "fr": "Tour Eiffel et Champ-de-Mars"
+    },
+    "anchor": {
+      "lat": 48.8584,
+      "lon": 2.2945,
+      "radiusM": 200
+    },
+    "bbox": {
+      "south": 48.8489,
+      "west": 2.2805,
+      "north": 48.8679,
+      "east": 2.3085
+    }
+  },
+  {
+    "arrondissement": 9,
+    "id": "09-opera-grands-boulevards",
+    "names": {
+      "en": "Opéra Garnier & Grands Boulevards",
+      "fr": "Opéra Garnier et Grands Boulevards"
+    },
+    "anchor": {
+      "lat": 48.8719,
+      "lon": 2.3316,
+      "radiusM": 150
+    },
+    "bbox": {
+      "south": 48.8624,
+      "west": 2.3176,
+      "north": 48.8814,
+      "east": 2.3456
+    }
+  },
+  {
+    "arrondissement": 10,
+    "id": "10-canal-saint-martin-gare-de-l-est",
+    "names": {
+      "en": "Canal Saint-Martin & Gare de l'Est",
+      "fr": "Canal Saint-Martin et gare de l'Est"
+    },
+    "anchor": {
+      "lat": 48.876,
+      "lon": 2.358,
+      "radiusM": 200
+    },
+    "bbox": {
+      "south": 48.8665,
+      "west": 2.344,
+      "north": 48.8855,
+      "east": 2.372
+    }
+  },
+  {
+    "arrondissement": 11,
+    "id": "11-bastille-oberkampf",
+    "names": {
+      "en": "Bastille & Oberkampf",
+      "fr": "Bastille et Oberkampf"
+    },
+    "anchor": {
+      "lat": 48.8532,
+      "lon": 2.3691,
+      "radiusM": 150
+    },
+    "bbox": {
+      "south": 48.8437,
+      "west": 2.3551,
+      "north": 48.8627,
+      "east": 2.3831
+    }
+  },
+  {
+    "arrondissement": 12,
+    "id": "12-gare-de-lyon-bercy",
+    "names": {
+      "en": "Gare de Lyon & Bercy",
+      "fr": "Gare de Lyon et Bercy"
+    },
+    "anchor": {
+      "lat": 48.844,
+      "lon": 2.374,
+      "radiusM": 200
+    },
+    "bbox": {
+      "south": 48.8345,
+      "west": 2.36,
+      "north": 48.8535,
+      "east": 2.388
+    }
+  },
+  {
+    "arrondissement": 13,
+    "id": "13-place-d-italie-butte-aux-cailles",
+    "names": {
+      "en": "Place d'Italie & Butte-aux-Cailles",
+      "fr": "Place d'Italie et Butte-aux-Cailles"
+    },
+    "anchor": {
+      "lat": 48.8312,
+      "lon": 2.3556,
+      "radiusM": 200
+    },
+    "bbox": {
+      "south": 48.8217,
+      "west": 2.3416,
+      "north": 48.8407,
+      "east": 2.3696
+    }
+  },
+  {
+    "arrondissement": 14,
+    "id": "14-denfert-montparnasse",
+    "names": {
+      "en": "Denfert & Montparnasse",
+      "fr": "Denfert et Montparnasse"
+    },
+    "anchor": {
+      "lat": 48.8338,
+      "lon": 2.3324,
+      "radiusM": 200
+    },
+    "bbox": {
+      "south": 48.8243,
+      "west": 2.3184,
+      "north": 48.8433,
+      "east": 2.3464
+    }
+  },
+  {
+    "arrondissement": 15,
+    "id": "15-convention-vaugirard",
+    "names": {
+      "en": "Convention & Vaugirard",
+      "fr": "Convention et Vaugirard"
+    },
+    "anchor": {
+      "lat": 48.84,
+      "lon": 2.296,
+      "radiusM": 200
+    },
+    "bbox": {
+      "south": 48.8305,
+      "west": 2.282,
+      "north": 48.8495,
+      "east": 2.31
+    }
+  },
+  {
+    "arrondissement": 16,
+    "id": "16-trocadero-passy",
+    "names": {
+      "en": "Trocadéro & Passy",
+      "fr": "Trocadéro et Passy"
+    },
+    "anchor": {
+      "lat": 48.8629,
+      "lon": 2.2874,
+      "radiusM": 200
+    },
+    "bbox": {
+      "south": 48.8534,
+      "west": 2.2734,
+      "north": 48.8724,
+      "east": 2.3014
+    }
+  },
+  {
+    "arrondissement": 17,
+    "id": "17-batignolles-monceau",
+    "names": {
+      "en": "Batignolles & Monceau",
+      "fr": "Batignolles et Monceau"
+    },
+    "anchor": {
+      "lat": 48.883,
+      "lon": 2.318,
+      "radiusM": 200
+    },
+    "bbox": {
+      "south": 48.8735,
+      "west": 2.304,
+      "north": 48.8925,
+      "east": 2.332
+    }
+  },
+  {
+    "arrondissement": 19,
+    "id": "19-buttes-chaumont-la-villette",
+    "names": {
+      "en": "Buttes-Chaumont & La Villette",
+      "fr": "Buttes-Chaumont et La Villette"
+    },
+    "anchor": {
+      "lat": 48.8809,
+      "lon": 2.383,
+      "radiusM": 200
+    },
+    "bbox": {
+      "south": 48.8714,
+      "west": 2.369,
+      "north": 48.8904,
+      "east": 2.397
+    }
+  },
+  {
+    "arrondissement": 20,
+    "id": "20-pere-lachaise-gambetta",
+    "names": {
+      "en": "Père-Lachaise & Gambetta",
+      "fr": "Père-Lachaise et Gambetta"
+    },
+    "anchor": {
+      "lat": 48.864,
+      "lon": 2.399,
+      "radiusM": 200
+    },
+    "bbox": {
+      "south": 48.8545,
+      "west": 2.385,
+      "north": 48.8735,
+      "east": 2.413
+    }
+  },
+  {
+    "arrondissement": 8,
+    "id": "08b-concorde-pont-alexandre-iii",
+    "names": {
+      "en": "Concorde & Pont Alexandre III",
+      "fr": "Concorde et pont Alexandre III"
+    },
+    "anchor": {
+      "lat": 48.8638,
+      "lon": 2.3175,
+      "radiusM": 250
+    },
+    "bbox": {
+      "south": 48.856,
+      "west": 2.301,
+      "north": 48.871,
+      "east": 2.334
+    }
+  }
+]

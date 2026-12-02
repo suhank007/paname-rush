@@ -1,0 +1,47 @@
+{
+  "id": "11-bastille-oberkampf",
+  "arrondissement": 11,
+  "names": {
+    "en": "Bastille & Oberkampf",
+    "fr": "Bastille et Oberkampf"
+  },
+  "bbox": {
+    "south": 48.8437,
+    "west": 2.3551,
+    "north": 48.8627,
+    "east": 2.3831
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.853926,
+      "lon": 2.367377,
+      "note": "START/FINISH: Rue des Tournelles"
+    },
+    {
+      "lat": 48.855945,
+      "lon": 2.367313,
+      "note": "Rue des Tournelles / Rue du Pas de la Mule"
+    },
+    {
+      "lat": 48.85569,
+      "lon": 2.371648,
+      "note": "Rue Sedaine / Rue Saint-Sabin"
+    },
+    {
+      "lat": 48.853277,
+      "lon": 2.370286,
+      "note": "Rue de la Roquette / Rue du Faubourg Saint-Antoine"
+    },
+    {
+      "lat": 48.851755,
+      "lon": 2.367008,
+      "note": "Rue Jacques Cœur / Rue de la Cerisaie"
+    },
+    {
+      "lat": 48.851834,
+      "lon": 2.366492,
+      "note": "Rue de la Cerisaie / Rue de Lesdiguières"
+    }
+  ]
+}

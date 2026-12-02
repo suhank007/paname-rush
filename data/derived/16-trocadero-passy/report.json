@@ -1,0 +1,103 @@
+{
+  "id": "16-trocadero-passy",
+  "lengthM": 1707.5,
+  "minRadiusM": 9.4,
+  "minSeparationM": 33.8,
+  "maxHalfWidthM": 10.5,
+  "streets": [
+    {
+      "name": "Avenue des Nations-Unies",
+      "meters": 188
+    },
+    {
+      "name": "Boulevard Delessert",
+      "meters": 232
+    },
+    {
+      "name": "Place du Costa Rica",
+      "meters": 13
+    },
+    {
+      "name": "Rue Benjamin Franklin",
+      "meters": 391
+    },
+    {
+      "name": "Avenue Paul Doumer",
+      "meters": 59
+    },
+    {
+      "name": "Place du Trocadéro et du 11 Novembre 1918",
+      "meters": 131
+    },
+    {
+      "name": "Avenue du Président Wilson",
+      "meters": 224
+    },
+    {
+      "name": "Avenue Albert de Mun",
+      "meters": 130
+    },
+    {
+      "name": "primary",
+      "meters": 8
+    },
+    {
+      "name": "Avenue des Nations-Unies",
+      "meters": 212
+    },
+    {
+      "name": "Place de Varsovie",
+      "meters": 104
+    },
+    {
+      "name": "Avenue des Nations-Unies",
+      "meters": 15
+    }
+  ],
+  "snappedWaypointsOffM": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "buildings": {
+    "total": 1994,
+    "built": 1134,
+    "clipped": 123,
+    "dropped": 132,
+    "mansard": 303,
+    "flat": 831,
+    "triangles": 75687
+  },
+  "roadSegments": 1191,
+  "areas": 200,
+  "props": {
+    "tree": 900,
+    "lamp": 100,
+    "morris": 1,
+    "metro": 11,
+    "fountain": 60
+  },
+  "landmarks": [],
+  "chunks": {
+    "count": 71,
+    "totalBytes": 2016360,
+    "largestBytes": 81392
+  },
+  "elevation": {
+    "source": "IGN RGE ALTI",
+    "baseM": 26,
+    "routeMinM": 36.8,
+    "routeMaxM": 62.2,
+    "maxGradePct": 7.3,
+    "gradeLimited": 0,
+    "terrainMinM": 26.3,
+    "terrainMaxM": 70.6
+  },
+  "trackJsonBytes": 27194,
+  "osmTimestamp": "2026-12-01T12:56:58Z",
+  "errors": [],
+  "warnings": [
+    "the start/finish grid area is not straight (radius 18 m)"
+  ]
+}

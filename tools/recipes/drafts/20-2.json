@@ -1,0 +1,47 @@
+{
+  "id": "20-pere-lachaise-gambetta",
+  "arrondissement": 20,
+  "names": {
+    "en": "Père-Lachaise & Gambetta",
+    "fr": "Père-Lachaise et Gambetta"
+  },
+  "bbox": {
+    "south": 48.8545,
+    "west": 2.385,
+    "north": 48.8735,
+    "east": 2.413
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.866618,
+      "lon": 2.397,
+      "note": "START/FINISH: Rue Orfila"
+    },
+    {
+      "lat": 48.867476,
+      "lon": 2.398854,
+      "note": "Rue Orfila / Rue de la Chine"
+    },
+    {
+      "lat": 48.864807,
+      "lon": 2.401304,
+      "note": "Rue de la Chine / Rue Belgrand"
+    },
+    {
+      "lat": 48.865015,
+      "lon": 2.398516,
+      "note": "Place Gambetta"
+    },
+    {
+      "lat": 48.864688,
+      "lon": 2.394507,
+      "note": "Avenue Gambetta / Rue Sorbier"
+    },
+    {
+      "lat": 48.864996,
+      "lon": 2.39425,
+      "note": "Rue Orfila"
+    }
+  ]
+}

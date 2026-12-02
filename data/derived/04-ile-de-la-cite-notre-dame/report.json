@@ -1,0 +1,105 @@
+{
+  "id": "04-ile-de-la-cite-notre-dame",
+  "lengthM": 1682.2,
+  "minRadiusM": 7.2,
+  "minSeparationM": 40.1,
+  "maxHalfWidthM": 6.5,
+  "streets": [
+    {
+      "name": "Quai aux Fleurs",
+      "meters": 162
+    },
+    {
+      "name": "Quai de l'Archevêché",
+      "meters": 131
+    },
+    {
+      "name": "Pont de l'Archevêché",
+      "meters": 53
+    },
+    {
+      "name": "Quai de la Tournelle",
+      "meters": 69
+    },
+    {
+      "name": "Quai de Montebello",
+      "meters": 317
+    },
+    {
+      "name": "Quai Saint-Michel",
+      "meters": 190
+    },
+    {
+      "name": "Pont Saint-Michel",
+      "meters": 69
+    },
+    {
+      "name": "Boulevard du Palais",
+      "meters": 244
+    },
+    {
+      "name": "Quai de la Corse - Pasquale Paoli",
+      "meters": 297
+    },
+    {
+      "name": "Quai aux Fleurs",
+      "meters": 150
+    }
+  ],
+  "snappedWaypointsOffM": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "buildings": {
+    "total": 3032,
+    "built": 1743,
+    "clipped": 135,
+    "dropped": 182,
+    "mansard": 270,
+    "flat": 1473,
+    "triangles": 88043
+  },
+  "roadSegments": 1575,
+  "areas": 166,
+  "props": {
+    "tree": 900,
+    "lamp": 450,
+    "morris": 9,
+    "metro": 29,
+    "fountain": 21
+  },
+  "landmarks": [
+    {
+      "id": "notre_dame",
+      "fromOsm": true,
+      "size": [
+        81,
+        136,
+        96
+      ]
+    }
+  ],
+  "chunks": {
+    "count": 75,
+    "totalBytes": 2436472,
+    "largestBytes": 105548
+  },
+  "elevation": {
+    "source": "IGN RGE ALTI",
+    "baseM": 26,
+    "routeMinM": 33.3,
+    "routeMaxM": 36.4,
+    "maxGradePct": 2,
+    "gradeLimited": 0,
+    "terrainMinM": 26.8,
+    "terrainMaxM": 53.7
+  },
+  "trackJsonBytes": 27451,
+  "osmTimestamp": "2026-12-01T13:16:08Z",
+  "errors": [],
+  "warnings": [
+    "minimum corner radius 7.2 m is very tight (below 9 m)"
+  ]
+}

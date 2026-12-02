@@ -1,0 +1,42 @@
+{
+  "id": "20-pere-lachaise-gambetta",
+  "arrondissement": 20,
+  "names": {
+    "en": "Père-Lachaise & Gambetta",
+    "fr": "Père-Lachaise et Gambetta"
+  },
+  "bbox": {
+    "south": 48.8545,
+    "west": 2.385,
+    "north": 48.8735,
+    "east": 2.413
+  },
+  "mode": "loop",
+  "waypoints": [
+    {
+      "lat": 48.864896,
+      "lon": 2.399159,
+      "note": "START/FINISH: Rue Belgrand"
+    },
+    {
+      "lat": 48.866663,
+      "lon": 2.397095,
+      "note": "Rue des Pyrénées / Rue Orfila"
+    },
+    {
+      "lat": 48.868306,
+      "lon": 2.401421,
+      "note": "Rue Orfila / Rue Pelleport"
+    },
+    {
+      "lat": 48.864766,
+      "lon": 2.404099,
+      "note": "Rue Pelleport"
+    },
+    {
+      "lat": 48.864687,
+      "lon": 2.404158,
+      "note": "Rue Pelleport / Rue Belgrand"
+    }
+  ]
+}
