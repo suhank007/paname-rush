@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About · Fast and Notorious</title>
+<meta name="description" content="Fast and Notorious is a free browser driving game: drift nine cars through a miniature Paris built from real map data, past the Eiffel Tower and along the Seine, with the police on your tail. What is in it, how it is built, and who and what made it.">
+<meta name="robots" content="index,follow">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #141a1f; color: #efe6d2; font: 16px/1.6 ui-rounded, 'Avenir Next', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  .brand { font-size: 14px; letter-spacing: .12em; text-transform: uppercase; margin: 0; opacity: .7; }
+  h1 { font-size: 30px; letter-spacing: .04em; margin: 4px 0 4px; }
+  h2 { font-size: 19px; margin: 0 0 6px; color: #f2c230; letter-spacing: .02em; }
+  p, li { opacity: .92; }
+  li { margin: 4px 0; }
+  a { color: #f2c230; }
+  nav { margin: 8px 0 20px; display: flex; gap: 16px; flex-wrap: wrap; }
+  section { border-top: 1px solid rgba(239,230,210,.18); padding-top: 14px; margin-top: 28px; }
+  .lede { font-size: 17px; }
+  .small { font-size: 13px; opacity: .65; }
+</style>
+</head>
+<body>
+<main>
+<p class="brand">Fast and Notorious</p>
+<h1>About Fast and Notorious</h1>
+<nav><a href="./">← Play</a><a href="changelog.html">Updates</a><a href="privacy.html">Privacy</a></nav>
+<p class="lede">A free browser driving game set in a miniature Paris. You drift nine cars through real streets, past the Eiffel Tower, Notre-Dame and the Seine, with the police on your tail.</p>
+
+<section id="idea">
+  <h2>The idea</h2>
+  <p>It is an arcade racer about sliding a heavy car through a real city and getting away with it. The streets are the real ones, built from open map data, with the hills left in, and ten landmarks stand along the way, from the Eiffel Tower to the Moulin Rouge windmill.</p>
+  <p>Hold <b>Shift</b> in a corner to drift. The charge you build turns into a boost when you let go. <b>Space</b> is nitro, which fills from pickups and from drifting.</p>
+</section>
+
+<section id="inside">
+  <h2>What is in it</h2>
+  <ul>
+    <li>A Grand Prix through the real streets of Paris against rivals, on Easy, Normal or Hard.</li>
+    <li>Nine cars, each with its own speed, pick-up, grip, turning and drift, and a garage that shows how they compare.</li>
+    <li>Morning, sunset and night, in clear weather or rain. Rain makes the roads wet and the grip worse.</li>
+    <li>A roof machine gun and a rocket pod, with an armour bar. Cars scorch and smoke as the armour runs out.</li>
+    <li>Police chases: patrol cars that shoot, mounted officers on horses, and French shouting. The shouting is family-friendly by default.</li>
+    <li>Points, a garage and a daily challenge.</li>
+    <li>English and French. Keyboard, gamepad or touch.</li>
+  </ul>
+</section>
+
+<section id="built">
+  <h2>How it is built</h2>
+  <p>Fast and Notorious is a web game, written in TypeScript and drawn with <a href="https://threejs.org">three.js</a> on WebGL. There is no engine licence, no plugin and no download: the whole thing is a page.</p>
+  <p>The city is not generated while you load. It was built ahead of time from open map data and cut into about 1,500 pieces of 160 metres each, and the game streams in the ones around your car as you drive. The first race downloads about 6.5 MB, and the rest of the map arrives while you play.</p>
+  <p>The driving is a fixed-step simulation, so the same inputs always give the same result. The game has no server of its own and no accounts. Your points, garage and settings are saved in your browser (see <a href="privacy.html">Privacy</a>).</p>
+  <p>It picks a detail level to suit your device, and you can set it to high or low in settings. Phones get lighter copies of the cars. It is built and tested for Chrome on desktop and Android.</p>
+</section>
+
+<section id="sound">
+  <h2>Sound</h2>
+  <p>The engines, tyres, wind, rain, weapons, sirens and interface sounds are made live in your browser, so there are no recordings of them.</p>
+  <p>Two things are recordings. One is the French shouting: 72 lines spoken by six voices. The other is the studio voice line at the start. All of them are AI voices made with <a href="https://elevenlabs.io">ElevenLabs</a> text to speech, not actors.</p>
+</section>
+
+<section id="maps">
+  <h2>Maps and hills</h2>
+  <p>The streets, buildings, parks and water come from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. Map data © OpenStreetMap contributors, available under the Open Database Licence.</p>
+  <p>The hills come from IGN RGE ALTI® (© IGN, Licence Ouverte 2.0). Where that had no answer, the game uses Copernicus DEM GLO-90 through Open-Meteo. No Google data is used anywhere.</p>
+</section>
+
+<section id="art">
+  <h2>3D models and art</h2>
+  <p>All the 3D models were made for this game in Blender: the nine cars and three patrol cars, the mounted officer on a horse, the ten landmarks, the street props and the pedestrians. The landmarks are stylised.</p>
+  <p>Some reference sheets were generated with AI image tools (Higgsfield) and then rebuilt by hand. The shopfronts and upper floors of the buildings are cut from two such sheets, and the cars, props and people were modelled from drawings made that way. The logo mark was also made that way.</p>
+</section>
+
+<section id="software">
+  <h2>Software and licences</h2>
+  <p>Built with three.js (MIT), the Draco decoder (Apache-2.0) and zod (MIT). The full licence texts are in <a href="licenses.txt">licenses.txt</a>. The game's code is MIT-licensed, the map data it is built from is under the ODbL, and the art and models are all rights reserved.</p>
+</section>
+
+<section id="who">
+  <h2>Who made it</h2>
+  <p>Fast and Notorious is made by Bivonix Studios, an independent studio. It is free to play. To get in touch, the contact address is on the <a href="privacy.html">Privacy</a> page.</p>
+  <p>It is an independent game. It is not affiliated with or endorsed by the City of Paris, the RATP, any car or toy maker, or any real company.</p>
+  <p class="small">Credits are also in the game: Setup, then Credits.</p>
+</section>
+
+<p class="lede" style="margin-top:40px"><a href="./">Play Fast and Notorious ›</a></p>
+</main>
+</body>
+</html>

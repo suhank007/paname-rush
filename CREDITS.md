@@ -38,7 +38,7 @@ Source: IGN, BD TOPO®, BD ORTHO® and RGE ALTI®, Licence Ouverte 2.0. No Googl
 
 All 3D models were made for this game in Blender (`tools/blender/*.py`): the nine cars and three patrol cars (built from the project owner's reference sheets), the mounted police officer on a horse, the ten stylised landmarks, the street props and the eight pedestrians. Some **reference sheets were generated with AI image tools** (Higgsfield, model GPT Image 2.6) and then rebuilt by hand: the facade kit atlas (shopfronts and upper floors, cut from two sheets), and the props, cars and people (used only as drawings to model from). The logo mark was also generated that way. Every generation (date, model, prompt, job ID) is in `docs/ASSET_LOG.md`, and the project owner confirmed their plan permits commercial use.
 
-All sound is synthesised in the browser (Web Audio); there are no audio files. The game uses the system fonts, no web fonts.
+The engines, tyres, wind, rain, weapons, sirens and interface sounds are synthesised in the browser (Web Audio). The only recordings are the studio voice line and the 72 spoken French shouts (`apps/game/public/audio/`), which are AI voices made with ElevenLabs text to speech (see `docs/ASSET_LOG.md`). The game uses the system fonts, no web fonts.
 
 Third-party assets, if any are ever added, are listed with their licences in `docs/ASSET_LOG.md` and here. Today there are none.
 

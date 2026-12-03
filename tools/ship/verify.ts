@@ -55,6 +55,10 @@ try {
   for (const needle of ['OpenStreetMap', 'IGN', 'three.js', 'Version']) if (!credits.includes(needle)) problems.push(`Credits screen does not mention "${needle}"`);
   await page.goto(`${base}/privacy.html`, NAV);
   if (!(await page.textContent('body'))?.includes('collects nothing')) problems.push('privacy.html did not render');
+  await page.goto(`${base}/changelog.html`, NAV);
+  if (!(await page.textContent('body'))?.includes('goes live')) problems.push('changelog.html did not render');
+  await page.goto(`${base}/about.html`, NAV);
+  if (!(await page.textContent('body'))?.includes('Who made it')) problems.push('about.html did not render');
   ignoreConsole = true; // the browser logs the 404 below as a console error
   const res404 = await page.goto(`${base}/no-such-street`, NAV);
   if (res404?.status() !== 404) problems.push(`a missing path returned ${res404?.status()}, not 404`);

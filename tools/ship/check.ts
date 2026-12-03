@@ -31,7 +31,7 @@ const rel = (p: string): string => relative(dist, p);
 const has = (f: string): boolean => existsSync(join(dist, f));
 
 // ---- required files
-for (const f of ['index.html', '404.html', '_headers', 'robots.txt', 'site.webmanifest', 'privacy.html', 'licenses.txt', 'og.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png']) {
+for (const f of ['index.html', '404.html', '_headers', 'robots.txt', 'site.webmanifest', 'privacy.html', 'changelog.html', 'about.html', 'licenses.txt', 'og.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png']) {
   if (!has(f)) errors.push(`missing ${f}`);
 }
 const count = (dir: string, ext: string): number => (has(dir) ? readdirSync(join(dist, dir)).filter((f) => f.endsWith(ext)).length : 0);
