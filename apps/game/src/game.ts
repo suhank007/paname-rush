@@ -63,6 +63,7 @@ import { TouchControls } from './input/touch';
 import { buildTrackWorld, DISTRICT_ROAD_Y, type TrackWorld } from './world/trackWorld';
 import { loadDistrictWorld, type DistrictWorld } from './world/districtWorld';
 import { loadCityWorld } from './world/cityWorld';
+import { LoadGate } from './world/loadGate';
 import { MotionFx, prefersReducedMotion } from './ui/motion';
 import { PostFx } from './render/post';
 import { landmarkNear, LANDMARK_NAMES } from './ui/motionMath';
@@ -194,6 +195,8 @@ const CITY_MAP = 'world-paris';
 const isRouteId = (id: string): boolean => id.startsWith('world-') && id !== CITY_MAP && id !== 'world-centre';
 /** A car's tyres sit this far above the road strip's surface (m). */
 const ROAM_LIFT = 0.05;
+/** The longest the car waits in one go for the map around it, seconds: a chunk that cannot be had must not freeze the race for good. */
+const ROAM_HOLD_MAX = 6;
 
 async function loadTrack(name: string): Promise<Track> {
   try {
@@ -322,6 +325,7 @@ export class Game {
   private roamY = 0;
   private roamSnap = true;
   private roamHeld = false;
+  private readonly roamGate = new LoadGate(ROAM_HOLD_MAX);
   private readonly surf = { y: 0, pitch: 0 };
   private fx!: MotionFx;
   private readonly shownLandmarks = new Set<string>();
@@ -920,10 +924,15 @@ export class Game {
     const running = this.ui === 'racing';
     if (running) {
       this.acc += dt;
+      // the map around the car is still arriving: hold the car (never let it drive through a wall that is not loaded yet), but only for a few seconds
+      const mapOk = this.roamGate.open(!this.track.routeRace || this.roamGround(), dt);
+      if (mapOk && this.roamHeld) {
+        this.roamHeld = false;
+        this.hud.setTrackLoading(false);
+      }
       let steps = 0;
       while (this.acc >= SIM_DT && steps < 6 && this.ui === 'racing') {
-        if (this.track.routeRace && !this.roamGround()) {
-          // the map around the car is still arriving: hold the car (never let it drive through a wall that is not loaded yet)
+        if (!mapOk) {
           if (!this.roamHeld) {
             this.roamHeld = true;
             this.hud.setTrackLoading(true);
@@ -931,15 +940,18 @@ export class Game {
           this.acc = 0;
           break;
         }
-        if (this.roamHeld) {
-          this.roamHeld = false;
-          this.hud.setTrackLoading(false);
-        }
         this.stepSim();
         this.acc -= SIM_DT;
         steps++;
       }
       if (steps === 6) this.acc = 0;
+    } else {
+      // paused, finished or back at the menu: a hold that was showing must not stay on the screen, and the next race gets its full wait
+      this.roamGate.reset();
+      if (this.roamHeld) {
+        this.roamHeld = false;
+        this.hud.setTrackLoading(false);
+      }
     }
     this.renderFrame(running ? dt : 0, running ? this.acc / SIM_DT : 1);
   };

@@ -4,6 +4,7 @@ import { decodeChunk, FreeGround, HeightField, WorldManifestSchema, type ChunkDa
 import type { Quality } from '../core/config';
 import { buildBoats, type BoatSpot, type Boats } from './boats';
 import { addLandmarks, createFacadeMaterial, createWaterMaterial, mergeChunk, toGeometry, type CityHandle, type DistrictWorld } from './districtWorld';
+import { fetchBytes } from './fetchBytes';
 import { buildTerrainApron, buildTerrainTile } from './terrain';
 import { loadFacadeKitImages, paverTexture } from './textures';
 
@@ -31,6 +32,8 @@ interface Live {
   triangles: number;
   /** The facade mesh, which is the one that casts shadows. */
   body: THREE.Mesh | null;
+  /** Built from the ground alone because the chunk file did not arrive; it is fetched again once the retry wait is over and the buildings replace this. */
+  partial: boolean;
 }
 
 /** Chunks farther than the view radius from the camera are not drawn; only the nearest cast shadows. */
@@ -39,6 +42,8 @@ const MAX_IN_FLIGHT = 4;
 const BUILDS_PER_FRAME = 1;
 /** How long a chunk that failed to load is left alone before it is tried again, seconds. */
 const RETRY_AFTER = 8;
+/** A chunk file is 40 to 100 KB: if one has not arrived in this long the connection has stalled, and the request is dropped and counted as failed, milliseconds. */
+const FETCH_TIMEOUT = 8000;
 
 interface SceneFile {
   boats?: BoatSpot[];
@@ -139,13 +144,13 @@ export async function loadCityWorld(track: Track, id: string, quality: Quality, 
     if (!p) {
       const file = e.file;
       const raw: Promise<ChunkData | null> = file
-        ? fetch(new URL(file, base).href)
-            .then((r) => {
-              if (!r.ok) throw new Error(`chunk ${file}: HTTP ${r.status}`);
-              return r.arrayBuffer();
-            })
+        ? fetchBytes(new URL(file, base).href, FETCH_TIMEOUT)
             .then((b) => inflateIfGzip(b))
             .then((b) => decodeChunk(b))
+            .then((data) => {
+              failedAt.delete(e.key);
+              return data;
+            })
         : Promise.resolve(null);
       p = raw
         .catch((err: unknown) => {
@@ -162,9 +167,23 @@ export async function loadCityWorld(track: Track, id: string, quality: Quality, 
     return p;
   };
 
+  const unload = (key: string): void => {
+    const l = live.get(key);
+    if (!l) return;
+    for (const m of l.meshes) group.remove(m);
+    for (const g of l.geos) g.dispose();
+    ground.removeChunk(key);
+    live.delete(key);
+  };
+
   const build = (e: Entry, data: ChunkData | null): void => {
-    if (live.has(e.key)) return;
-    const l: Live = { meshes: [], geos: [], triangles: 0, body: null };
+    const was = live.get(e.key);
+    if (was) {
+      // a chunk that came back after its file failed takes the place of its ground-only version; anything else already built stays as it is
+      if (!was.partial || !data) return;
+      unload(e.key);
+    }
+    const l: Live = { meshes: [], geos: [], triangles: 0, body: null, partial: e.file !== null && data === null };
     const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, z: number, order: number): THREE.Mesh => {
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.set(x, 0, z);
@@ -179,38 +198,34 @@ export async function loadCityWorld(track: Track, id: string, quality: Quality, 
     const half = size / 2;
     const tile = buildTerrainTile(field, e.x - half, e.z - half, e.x + half, e.z + half);
     if (tile) add(tile, groundMat, 0, 0, -2);
-    if (data) {
-      const merge = mergeChunk(data);
-      if (merge.idx.length > 0) l.body = add(toGeometry(merge), facadeMat, e.x, e.z, 0);
-      // the river: drawn right after the ground and ignoring depth, so the water always fills its outline exactly (the lattice would poke through at the banks)
-      const pos: number[] = [];
-      const idx: number[] = [];
-      for (const mesh of data.meshes) {
-        if (mesh.kind !== 'water') continue;
-        const o = pos.length / 3;
-        for (let v = 0; v < mesh.positions.length; v++) pos.push(mesh.positions[v]!);
-        for (let v = 0; v < mesh.indices.length; v++) idx.push(mesh.indices[v]! + o);
+    try {
+      if (data) {
+        const merge = mergeChunk(data);
+        if (merge.idx.length > 0) l.body = add(toGeometry(merge), facadeMat, e.x, e.z, 0);
+        // the river: drawn right after the ground and ignoring depth, so the water always fills its outline exactly (the lattice would poke through at the banks)
+        const pos: number[] = [];
+        const idx: number[] = [];
+        for (const mesh of data.meshes) {
+          if (mesh.kind !== 'water') continue;
+          const o = pos.length / 3;
+          for (let v = 0; v < mesh.positions.length; v++) pos.push(mesh.positions[v]!);
+          for (let v = 0; v < mesh.indices.length; v++) idx.push(mesh.indices[v]! + o);
+        }
+        if (idx.length > 0) {
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+          g.setIndex(idx);
+          g.computeVertexNormals();
+          const wm = add(g, water.mat, e.x, e.z, -1);
+          wm.receiveShadow = false;
+        }
+        if (data.collision) ground.addChunk(e.key, e.x, e.z, data.collision);
       }
-      if (idx.length > 0) {
-        const g = new THREE.BufferGeometry();
-        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-        g.setIndex(idx);
-        g.computeVertexNormals();
-        const wm = add(g, water.mat, e.x, e.z, -1);
-        wm.receiveShadow = false;
-      }
-      if (data.collision) ground.addChunk(e.key, e.x, e.z, data.collision);
+    } catch (err) {
+      // a chunk that cannot be turned into meshes keeps its ground and the stream goes on: one bad file must not stop the frame
+      console.warn('[city]', `chunk ${e.key}:`, err instanceof Error ? err.message : err);
     }
     live.set(e.key, l);
-  };
-
-  const unload = (key: string): void => {
-    const l = live.get(key);
-    if (!l) return;
-    for (const m of l.meshes) group.remove(m);
-    for (const g of l.geos) g.dispose();
-    ground.removeChunk(key);
-    live.delete(key);
   };
 
   const distance = (e: Entry, fx: number, fz: number): number => Math.hypot(e.x - fx, e.z - fz);
@@ -225,7 +240,8 @@ export async function loadCityWorld(track: Track, id: string, quality: Quality, 
     if (inflight.size < MAX_IN_FLIGHT) {
       const want: Array<{ e: Entry; d: number }> = [];
       for (const e of entries.values()) {
-        if (live.has(e.key) || inflight.has(e.key) || queued.has(e.key)) continue;
+        // a chunk that is built but only has its ground (its file failed) is wanted again once the retry wait is over
+        if (live.get(e.key)?.partial === false || inflight.has(e.key) || queued.has(e.key)) continue;
         const failed = failedAt.get(e.key);
         if (failed !== undefined && clock - failed < RETRY_AFTER) continue;
         const d = distance(e, fx, fz);
