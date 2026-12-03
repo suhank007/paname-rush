@@ -23,7 +23,9 @@ export interface StandingRow {
 /** DOM HUD. Only writes to the DOM when a value actually changes. */
 export class Hud {
   private readonly speed = el('speedText');
-  private readonly nitro = el('nitroBar').querySelector('i') as HTMLElement;
+  private readonly speedBox = el('speed');
+  private readonly nitroBar = el('nitroBar');
+  private readonly nitro = this.nitroBar.querySelector('i') as HTMLElement;
   private readonly drift = el('driftBar').querySelector('i') as HTMLElement;
   private readonly lap = el('lapText');
   private readonly time = el('timeText');
@@ -38,6 +40,7 @@ export class Hud {
   private readonly loading = el('loading');
   private last = { speed: -1, nitro: -1, drift: -1, lap: '', time: '', best: '', pos: '', total: '', standings: '', fps: '' };
   private toastTimer = 0;
+  private lastPlace = 0;
   statsVisible = false;
 
   constructor() {
@@ -62,11 +65,13 @@ export class Hud {
     if (kmh !== this.last.speed) {
       this.last.speed = kmh;
       this.speed.textContent = String(kmh);
+      this.speedBox.classList.toggle('fast', kmh >= 170); // the big number warms up to yellow at speed
     }
     const n = Math.round(v.nitro);
     if (n !== this.last.nitro) {
       this.last.nitro = n;
       this.nitro.style.width = `${n}%`;
+      this.nitroBar.classList.toggle('full', n >= 99); // a full tank pulses
     }
     const d = Math.round(Math.min(100, (v.driftCharge / DRIFT_TIERS[2]) * 100));
     if (d !== this.last.drift) {
@@ -94,6 +99,14 @@ export class Hud {
     if (pos !== this.last.pos) {
       this.last.pos = pos;
       this.pos.textContent = pos;
+      // gaining a place pops the number up in green, losing one drops it in red ("7th" / "7e": the digits are the place)
+      const place = parseInt(pos, 10);
+      if (Number.isFinite(place) && this.lastPlace > 0 && place !== this.lastPlace) {
+        this.pos.classList.remove('up', 'down');
+        void this.pos.offsetWidth; // restart the CSS animation
+        this.pos.classList.add(place < this.lastPlace ? 'up' : 'down');
+      }
+      if (Number.isFinite(place)) this.lastPlace = place;
     }
     if (total !== this.last.total) {
       this.last.total = total;

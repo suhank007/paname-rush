@@ -232,7 +232,11 @@ car's length, width and height); the body is a loft of cross-sections along that
 stripes and the patrol livery are projected onto the surface, wings and scoops are primitives.
 
 Ids: `chevelle`, `charger` (1970 Charger R/T), `eclipse`, `evo`, `supra`, `r34`, `daytona`, `offroad`, `ice` (Ice Charger) and the patrol cars `patrol_hatch`,
-`patrol_estate`, `patrol_suv`. File: `car_<id>.glb` (about 8,000-9,000 triangles, 220-290 kB).
+`patrol_estate`, `patrol_suv`. File: `car_<id>.glb` (about 8,400-9,500 triangles as drawn, 250-290 kB) and `car_<id>_lo.glb` for the phone tier (about 3,600-4,100).
+The detailed model (not `_lo`) also has, all in `mat_trim` vertex colours: a brake disc with cooling slots behind the spokes of every alloy wheel (it spins with the
+wheel), a red caliper per wheel (part of `body`, so it does not spin; `caliper` in the car spec changes its colour), and a small cockpit seen through the glass: steering
+wheel on its column, two dials, a console with a gear lever, headrests and door cards (`Car.build_cockpit`, `Car.build_calipers`, about 400 triangles). Keep it small:
+every car on a grid is in view at once, and the desktop e2e guard is 400,000 triangles for a whole scene (the full race measures about 390,000 with eight cars).
 
 Axes: Blender front = -Y, +X = left, +Z = up, 1 unit = 1 m, origin on the ground at the middle of the wheelbase; glTF export (+Y up, front = +Z).
 

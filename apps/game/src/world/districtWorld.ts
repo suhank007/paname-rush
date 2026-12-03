@@ -9,6 +9,8 @@ import { mergeParts } from './merge';
 import { placeKiosks } from './kiosks';
 import { loadPropGeometries, loadStreetGeometries } from './props';
 import { buildStreetLife, type StreetLife } from './streetLife';
+import { buildAmbientLife, type AmbientLife } from './ambientLife';
+import { DISTRICT_ROAD_Y } from './trackWorld';
 import { buildBoats, type BoatSpot, type Boats } from './boats';
 import { facadeKit, KIT, loadFacadeKitImages, paverTexture } from './textures';
 import { buildTerrainGeometry } from './terrain';
@@ -20,6 +22,7 @@ import { buildTerrainGeometry } from './terrain';
  * hash of the wall position, with continuous balconies on the 2nd and 5th floors, like a Haussmann building.
  */
 const FACADE_GLSL = `
+uniform float uFacadeWet;
 const vec3 FACADE_WALL = vec3(0.8388, 0.7605, 0.5972);
 float facadeHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 // Ground-floor shopfront cells of the atlas: 0 cafe, 1 bakery, 2 pharmacy, 3 florist, 4 arcade, 5 residential door, 6 bistro, 7 greengrocer.
@@ -62,22 +65,39 @@ vec4 facadeSample(sampler2D tex, vec2 uv, bool emissive) {
   vec2 gx = vec2(dX.x * sx / ATLAS.x, 40.0 * dX.y / ATLAS.y);
   vec2 gy = vec2(dY.x * sx / ATLAS.x, 40.0 * dY.y / ATLAS.y);
   vec4 c = textureGrad(tex, auv, gx, gy);
-  return emissive ? vec4(c.rgb * litKill, c.a) : c;
+  if (emissive) return vec4(c.rgb * litKill, c.a);
+  // weathering: every bay a touch lighter or darker than its neighbour, the foot of the wall sooted by the traffic and splashed by the road, and
+  // in rain the whole stone drinking water (darker and richer, and darkest at the foot)
+  float bay = facadeHash(vec2(floor(u / 2.0) * 0.7 + variant * 3.0 + floor(y / 3.2) * 5.0, 17.0));
+  float foot = 1.0 - smoothstep(0.0, 1.9, y);
+  float tone = (0.95 + 0.1 * bay) * (1.0 - foot * (0.17 + 0.13 * uFacadeWet));
+  c.rgb = pow(c.rgb, vec3(1.0 + 0.14 * uFacadeWet)) * tone * (1.0 - 0.2 * uFacadeWet);
+  return c;
 }
 `;
 
 /** The material every wall, roof and ground piece of a baked world shares: the facade atlas, drawn per bay by the shader. */
-export function createFacadeMaterial(quality: Quality, aniso: number, kitImages: Awaited<ReturnType<typeof loadFacadeKitImages>>): { mat: THREE.MeshStandardMaterial; disposables: Array<{ dispose(): void }> } {
+export function createFacadeMaterial(quality: Quality, aniso: number, kitImages: Awaited<ReturnType<typeof loadFacadeKitImages>>): { mat: THREE.MeshStandardMaterial; disposables: Array<{ dispose(): void }>; setWet(wet: number): void } {
   const fac = facadeKit(aniso, kitImages, quality);
   const mat = new THREE.MeshStandardMaterial({ map: fac.map, emissiveMap: fac.emissive, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0, vertexColors: true, roughness: 0.9 });
+  const wet = { value: 0 };
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms['uFacadeWet'] = wet;
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${FACADE_GLSL}`)
       .replace('#include <map_fragment>', '#ifdef USE_MAP\n  vec4 sampledDiffuseColor = facadeSample(map, vMapUv, false);\n  diffuseColor *= sampledDiffuseColor;\n#endif')
       .replace('#include <emissivemap_fragment>', '#ifdef USE_EMISSIVEMAP\n  vec4 emissiveColor = facadeSample(emissiveMap, vMapUv, true);\n  totalEmissiveRadiance *= emissiveColor.rgb;\n#endif');
   };
   mat.customProgramCacheKey = () => 'paname-facade-kit';
-  return { mat, disposables: [fac.map, fac.emissive, mat] };
+  return {
+    mat,
+    disposables: [fac.map, fac.emissive, mat],
+    /** 0 = dry, 1 = rain: the walls darken and take a sheen. */
+    setWet(w: number): void {
+      wet.value = w;
+      mat.roughness = 0.9 - 0.3 * w;
+    },
+  };
 }
 
 /** Chunk centres farther than the view radius from the camera are not drawn; only the nearest cast shadows. */
@@ -89,11 +109,13 @@ export interface DistrictWorld {
   terrain: HeightField | null;
   /** The composed showcase street (bookstalls, officers, a scooter), when this district has one. */
   street: StreetLife | null;
+  /** Leaves, manhole steam and pigeons along the route (district maps only). */
+  ambient: AmbientLife | null;
   /** A city world: where its manifest lives, so a second track on the same city (a race route) can share the loaded world. */
   key?: string;
   /** A free-roam city only: the walls, bridges and heights a car drives on (kept in step with the chunks that are loaded). */
   city?: CityHandle;
-  update(night: number, focus: THREE.Vector3): void;
+  update(night: number, focus: THREE.Vector3, wet?: number): void;
   dispose(): void;
 }
 
@@ -533,12 +555,16 @@ export async function loadDistrictWorld(track: Track, districtId: string, qualit
   }
   const street = buildStreetLife(districtId, track.centerline, terrain, await loadStreetGeometries().catch(() => ({})), quality === 'low');
   if (street) group.add(street.group);
+  const ambient = buildAmbientLife({ districtId, centerline: track.centerline, terrain, trees: manifest.props.tree, low: quality === 'low', roadLift: DISTRICT_ROAD_Y });
+  if (ambient) group.add(ambient.group);
 
   return {
     group,
     terrain,
     street,
-    update(night: number, focus: THREE.Vector3): void {
+    ambient,
+    update(night: number, focus: THREE.Vector3, wet = 0): void {
+      fm.setWet(wet);
       facadeMat.emissiveIntensity = night * 0.95;
       lampMat.emissiveIntensity = night * 1.9;
       if (water) water.time.value = performance.now() / 1000;
@@ -555,6 +581,7 @@ export async function loadDistrictWorld(track: Track, districtId: string, qualit
     },
     dispose(): void {
       street?.dispose();
+      ambient?.dispose();
       boats?.dispose();
       for (const d of disposables) d.dispose();
     },

@@ -1,3 +1,4 @@
+import { gunzipSync } from 'three/addons/libs/fflate.module.js';
 import * as THREE from 'three';
 import { decodeChunk, FreeGround, HeightField, WorldManifestSchema, type ChunkData, type Track } from '@paname/shared';
 import type { Quality } from '../core/config';
@@ -50,8 +51,17 @@ interface SceneFile {
  */
 async function inflateIfGzip(b: ArrayBuffer): Promise<ArrayBuffer> {
   const u = new Uint8Array(b, 0, Math.min(2, b.byteLength));
-  if (u.length === 2 && u[0] === 0x1f && u[1] === 0x8b && typeof DecompressionStream !== 'undefined') {
-    return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  if (u.length === 2 && u[0] === 0x1f && u[1] === 0x8b) {
+    if (typeof DecompressionStream !== 'undefined') {
+      try {
+        return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+      } catch {
+        // fall through to the small in-page inflater
+      }
+    }
+    // iPhones before iOS 16.4 (and some older Android browsers) have no DecompressionStream: inflate in script instead of feeding gzip bytes to the parser
+    const out = gunzipSync(new Uint8Array(b));
+    return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength) as ArrayBuffer;
   }
   return b;
 }
@@ -280,9 +290,11 @@ export async function loadCityWorld(track: Track, id: string, quality: Quality, 
     key: manifestUrl.href,
     terrain: field,
     street: null,
+    ambient: null,
     city,
-    update(night: number, focus: THREE.Vector3): void {
+    update(night: number, focus: THREE.Vector3, wet = 0): void {
       clock = performance.now() / 1000;
+      fm.setWet(wet);
       facadeMat.emissiveIntensity = night * 0.95;
       water.time.value = clock;
       boats?.update(clock);

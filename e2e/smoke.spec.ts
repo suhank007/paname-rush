@@ -34,8 +34,7 @@ interface State {
   y: number;
   progress: number;
   pos: { x: number; z: number; h: number };
-  roam: boolean;
-  fx: { level: number; boost: number; title: boolean; banner: string | null; intro: boolean };
+  fx: { level: number; boost: number; title: boolean; banner: string | null };
   city: { loaded: number; inFlight: number; queued: number; triangles: number; walls: number } | null;
   combat: { enabled: boolean; peds: number; pedsKo: number; kos: number; ammo: number; rounds: number; armor: number; rockets: number; weapon: string; heat: number; stars: number; police: number; mounted: number; wrongWay: boolean; crates: number };
   rivalCars: string[];
@@ -71,7 +70,7 @@ function trackErrors(page: Page): string[] {
 
 async function boot(page: Page, query: string, quality: 'high' | 'low' = 'high'): Promise<void> {
   // the default game is the single Paris stage; most of these tests exercise the classic arrondissement routes, which sit behind classic=1
-  // (a test of the stage screen or of free roam passes `stage=1` in its query to leave that off)
+  // (a test of the stage screen passes `stage=1` in its query to leave that off)
   const classic = query.includes('stage=1') || query.includes('world-') ? '' : 'classic=1&';
   await page.goto(`/?debug=1&quality=${quality}&help=0&splash=0&${classic}${query}`);
   await page.waitForFunction(() => (window as unknown as { __paname?: { ready: boolean } }).__paname?.ready === true, undefined, { timeout: 60_000 });
@@ -733,49 +732,44 @@ test.describe('touch device', () => {
   });
 });
 
-// ---------------------------------------------------------------------------------------------------------------- free roam in Paris
+// ---------------------------------------------------------------------------------------------------------------- the Paris stage
 const HAVE_PARIS = existsSync(resolve(process.cwd(), 'data/world/paris/world.manifest.json'));
 
-test.describe('free roam in Paris (the single stage)', () => {
+test.describe('the Paris stage (Grand Prix)', () => {
   test.skip(!HAVE_PARIS, 'needs the baked Paris world (npx tsx tools/world/bake-world.ts --name paris --tiles -10,-9,0,1)');
   test.setTimeout(180_000);
 
-  test('the stage screen offers Paris and its start points, DRIVE starts a free drive with no race HUD, and the car moves', async ({ page }) => {
+  test('the stage screen is the Grand Prix: Paris, two routes, no free roam; picking a route changes the grid behind the menu; START RACE drives', async ({ page }) => {
     const errors = trackErrors(page);
     await boot(page, 'stage=1');
     await expect(page.locator('#setup')).toBeVisible();
-    await expect(page.locator('#optMode .chip.on')).toHaveText('GRAND PRIX'); // the game opens on the Grand Prix
-    await page.locator('#optMode .chip', { hasText: /FREE ROAM|BALADE LIBRE/ }).click(); // the game opens on the Grand Prix; free roam is the second mode
     await expect(page.locator('#optStage .chip')).toHaveText(['PARIS']);
-    expect(await page.locator('#optSpawn .chip').count()).toBeGreaterThanOrEqual(7);
+    await expect(page.locator('#optRoute .chip')).toHaveText(['Paris Grand Tour', 'Seine Loop']);
+    for (const gone of ['#optMode', '#optSpawn', '#btnRoam']) await expect(page.locator(gone)).toHaveCount(0); // free roam is not part of the game
     await expect(page.locator('#optTrack')).toBeHidden(); // no arrondissement grid
-    await expect(page.locator('#optLaps')).toBeHidden();
-    await expect(page.locator('#btnStart')).toBeHidden();
-    // a start point moves the car there, behind the menu
-    const before = await getState(page);
-    await page.locator('#optSpawn .chip', { hasText: 'Eiffel Tower' }).click();
-    await page.waitForFunction((x) => Math.abs((window as unknown as { __paname: Api }).__paname.state().pos.x - x) > 1000, before.pos.x, { timeout: 60_000 });
-    await page.locator('#btnRoam').click();
+    await expect(page.locator('#btnStart')).toBeVisible();
+    expect((await getState(page)).track).toBe('world-paris-gp'); // the grid of the first route is behind the menu
+    await page.locator('#optRoute .chip', { hasText: 'Seine Loop' }).click();
+    await page.waitForFunction(() => (window as unknown as { __paname: Api }).__paname.state().track === 'world-paris-seine', undefined, { timeout: 60_000 });
+    await page.locator('#btnStart').click();
     await expect(page.locator('#setup')).toBeHidden();
     await page.waitForFunction(() => (window as unknown as { __paname: Api }).__paname.state().ui === 'racing');
     const st = await getState(page);
-    expect(st.roam).toBe(true);
-    for (const id of ['#lapinfo', '#posbox', '#standings']) await expect(page.locator(id)).toBeHidden();
-    await expect(page.locator('#speed')).toBeVisible();
+    expect(st.track).toBe('world-paris-seine');
+    expect(st.racers).toHaveLength(8);
+    for (const id of ['#lapinfo', '#posbox', '#standings', '#speed']) await expect(page.locator(id)).toBeVisible();
     await page.evaluate(() => (window as unknown as { __paname: Api }).__paname.input({ throttle: 1 }));
-    await advance(page, 4);
+    await advance(page, 6); // the lights count down, then the car leaves the grid (flat out with no steering it soon meets a rival or a wall, so only the start is checked)
     const after = await getState(page);
-    expect(after.speedKmh).toBeGreaterThan(40);
-    expect(Math.hypot(after.pos.x - st.pos.x, after.pos.z - st.pos.z)).toBeGreaterThan(30);
+    expect(after.phase).toBe('racing');
+    expect(Math.hypot(after.pos.x - st.pos.x, after.pos.z - st.pos.z)).toBeGreaterThan(5);
     expect(errors).toEqual([]);
   });
 
-  test('driving flat out into the buildings never goes through one, R puts the car back, and only the chunks near the car are kept', async ({ page }) => {
+  test('on the real streets: driving flat out into the buildings never goes through one, R puts the car back, and only the chunks near the car are kept', async ({ page }) => {
     const errors = trackErrors(page);
-    await boot(page, 'stage=1&start=1&track=world-paris');
-    const s0 = await getState(page);
-    expect(s0.roam).toBe(true);
-    // 25 s flat out and straight from the start: the street ends in a building within that distance
+    await boot(page, 'stage=1&start=1&track=world-paris-seine&action=0');
+    // 25 s flat out and straight from the grid: a building or a wall stops the car within that distance
     await page.evaluate(() => (window as unknown as { __paname: Api }).__paname.input({ throttle: 1 }));
     await advance(page, 25);
     const s1 = await getState(page);
@@ -787,7 +781,7 @@ test.describe('free roam in Paris (the single stage)', () => {
     await page.keyboard.press('KeyR');
     await advance(page, 0.1);
     const s2 = await getState(page);
-    expect(s2.speedKmh).toBeLessThan(5);
+    expect(s2.speedKmh).toBeLessThan(15); // back on the road and almost stopped (the held throttle has had a tenth of a second)
     // streaming: far from the start, the map around the car is loaded and the far start is gone
     await page.evaluate(() => (window as unknown as { __paname: Api }).__paname.teleport(-4064.8, -2349.1, -0.636)); // the Arc de Triomphe
     await advance(page, 1);
@@ -801,21 +795,11 @@ test.describe('free roam in Paris (the single stage)', () => {
     expect(errors).toEqual([]);
   });
 
-  test('motion graphics: the title card and the descent play on DRIVE, a landmark banner follows, speed lines come up at speed', async ({ page }) => {
+  test('motion graphics: speed lines come up at speed', async ({ page }) => {
     const errors = trackErrors(page);
-    await boot(page, 'stage=1');
-    await page.locator('#optMode .chip', { hasText: /FREE ROAM|BALADE LIBRE/ }).click(); // the game opens on the Grand Prix; free roam is the second mode
-    await page.locator('#optSpawn .chip', { hasText: 'Eiffel Tower' }).click();
-    await page.waitForFunction(() => (window as unknown as { __paname: Api }).__paname.state().pos.x < -3000, undefined, { timeout: 60_000 });
-    await page.locator('#btnRoam').click();
-    await expect(page.locator('#titleCard')).toHaveClass(/show/);
-    await expect(page.locator('#titleCard .tc-name')).toHaveText('PARIS');
-    expect((await getState(page)).fx.intro).toBe(true); // the camera is coming down from above
-    await page.waitForFunction(() => (window as unknown as { __paname: Api }).__paname.state().fx.banner !== null, undefined, { timeout: 15_000 });
-    expect((await getState(page)).fx.banner).toBe('Eiffel Tower');
-    await page.waitForFunction(() => !(window as unknown as { __paname: Api }).__paname.state().fx.intro, undefined, { timeout: 15_000 });
-    await page.evaluate(() => (window as unknown as { __paname: Api }).__paname.input({ throttle: 1 }));
-    await advance(page, 6);
+    await boot(page, 'stage=1&start=1&track=world-paris-gp&autopilot=1&action=0&seed=3');
+    await waitPhase(page, 'racing', 30_000);
+    await advance(page, 10);
     await page.waitForTimeout(500);
     const fast = await getState(page);
     expect(fast.speedKmh).toBeGreaterThan(100);
@@ -827,11 +811,14 @@ test.describe('free roam in Paris (the single stage)', () => {
     const errors = trackErrors(page);
     await page.goto('/?debug=1&help=0&splash=1&lang=en');
     await expect(page.locator('#splash')).toBeVisible();
-    await expect(page.locator('#splash img')).toHaveAttribute('src', /bivonix-512\.png/);
+    await expect(page.locator('#splash .sp-logo img')).toHaveAttribute('src', /bivonix-512\.png/);
     await expect(page.locator('#splash .sp-name')).toContainText('BIVONIX');
     await expect(page.locator('#splash')).toHaveClass(/gate/); // the browser has not allowed sound yet: the logo waits for a press
     await page.keyboard.press('Enter'); // an Enter here must not press DRIVE behind the logo
     await expect(page.locator('#splash')).toHaveClass(/go/);
+    // after the logo the game's cover art fades in, then the menu
+    await expect(page.locator('#splash')).toHaveClass(/cover/, { timeout: 15_000 });
+    expect(await page.locator('#spCover img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth >= 1920)).toBe(true);
     await page.waitForFunction(() => document.getElementById('splash')!.classList.contains('off'), undefined, { timeout: 20_000 });
     await page.waitForFunction(() => (window as unknown as { __paname?: { ready: boolean } }).__paname?.ready === true, undefined, { timeout: 60_000 });
     await expect(page.locator('#setup')).toBeVisible();
@@ -848,12 +835,9 @@ test.describe('free roam in Paris (the single stage)', () => {
       if (r.url().includes('/audio/shouts/')) clips.push(`${r.status()} ${r.url().split('/').pop()}`);
     });
     await boot(page, 'stage=1');
-    await page.locator('#optMode .chip', { hasText: 'GRAND PRIX' }).click();
     await expect(page.locator('#optRoute .chip')).toHaveText(['Paris Grand Tour', 'Seine Loop']);
     await expect(page.locator('#btnStart')).toBeVisible();
-    await expect(page.locator('#btnRoam')).toBeHidden();
     await expect(page.locator('#optInsults')).toBeVisible();
-    await expect(page.locator('#optSpawn')).toBeHidden(); // start points are for free roam
     await page.locator('#optRoute .chip', { hasText: 'Seine Loop' }).click();
 
     // the same race from a link, driven by the autopilot (a test of the game, not of the player)
@@ -883,10 +867,9 @@ test.describe('free roam in Paris (the single stage)', () => {
     expect(errors).toEqual([]);
   });
 
-  test('the stage screen and the drive HUD are in French', async ({ page }) => {
+  test('the stage screen is in French', async ({ page }) => {
     await boot(page, 'stage=1&lang=fr');
-    await page.locator('#optMode .chip', { hasText: /FREE ROAM|BALADE LIBRE/ }).click(); // the game opens on the Grand Prix; free roam is the second mode
-    await expect(page.locator('#btnRoam')).toHaveText('ROULER DANS PARIS');
-    await expect(page.locator('#optSpawn .chip', { hasText: 'Tour Eiffel' })).toBeVisible();
+    await expect(page.locator('#btnStart')).toHaveText('DÉMARRER LA COURSE');
+    await expect(page.locator('#optStage .chip')).toHaveText(['PARIS']);
   });
 });

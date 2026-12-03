@@ -34,7 +34,7 @@ player did not pick, in an order that depends on the race seed. The first two ca
 
 **Police shoot back.** From two stars the patrol cars fire a burst of four bullets (tracers) when the player is ahead and close; from three stars they also launch **rockets**
 (blue, with a star) now and then, fast and nearly straight, which the player can dodge. Bullets and rockets wear down the player's **armour** (bar under the weapon box);
-at zero the car spins out and is patched up (the Frost Jet takes half damage; armour comes back after four quiet seconds). Everything stays cartoon: a hit officer is stunned, never hurt.
+at zero the car spins out and is patched up (the Frost Jet takes half damage; armour comes back after four quiet seconds). The player's car shows it: below 70 armour the paint goes sooty and dull (a car that has been wrecked stays a little burnt for the rest of the race), the headlamps stutter when it is bad, and below 45 the bonnet pours out smoke that thickens as the armour falls, with flames at the very end. It is cosmetic only (`Game.showDamage`, `CarVisual.setDamage`); QA can pin it with `__paname.setArmor(n)` or `tools/qa-gp.ts --armor n`. Everything stays cartoon: a hit officer is stunned, never hurt.
 
 **Rivals shoot too.** Every rival carries the same roof gun and rocket pod and uses them on the player, paced by the difficulty (easy 0.4, normal 0.75, hard 1.1).
 A rival's turret tracks the player while he is within 49 degrees of the rival's heading, so rivals behind or beside him shoot and one far ahead does not. Bursts of five rounds
@@ -47,7 +47,7 @@ passed and chases. A burst of the machine gun or a rocket stuns an officer (star
 
 ## Controls and screens
 
-Grand Prix is the mode the stage screen opens on (Free roam is the second chip). The garage lists the nine cars with five bars (top speed, pick-up, grip, turning, drift) from
+The Grand Prix is the only mode (the free-roam mode was removed). The garage lists the nine cars with five bars (top speed, pick-up, grip, turning, drift) from
 `carStats`. The chase camera sits further back for a longer car. The controls guide lists the rocket key.
 
 ## Rebuilding
@@ -66,7 +66,7 @@ Grand Prix is the mode the stage screen opens on (Free roam is the second chip).
 ## Not verified / open
 
 - Nobody has played it with a keyboard for balance: the numbers in `cars.ts` and the damage values in `systems.ts` are first guesses.
-- Rivals shoot only at the player (not at each other); the free-roam sandbox has no police, rivals or weapons.
+- Rivals shoot only at the player (not at each other).
 - The sheets show real cars; the shapes are close to them. No badges or lettering are modelled and the in-game names are generic, but the legal position of using real-car shapes
   in a commercial game has not been checked.
 - The wheelie is only a visual (the physics do not change); only the 1970 Charger has it, as requested. The off-road and Ice Charger models are Charger variants but do not rear up.

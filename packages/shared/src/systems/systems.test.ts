@@ -73,7 +73,7 @@ describe('pedestrians', () => {
     const a = new Race(track, { laps: 1, difficulty: 'normal', seed: 9 }).systems.peds;
     const b = new Race(track, { laps: 1, difficulty: 'normal', seed: 9 }).systems.peds;
     expect(a.length).toBeGreaterThan(10);
-    expect(a.length).toBeLessThanOrEqual(90);
+    expect(a.length).toBeLessThanOrEqual(220);
     expect(a.map((p) => [p.s, p.lat])).toEqual(b.map((p) => [p.s, p.lat]));
     expect(a.some((p) => p.lat > 0)).toBe(true);
     expect(a.some((p) => p.lat < 0)).toBe(true);
@@ -486,6 +486,93 @@ describe('the machine gun, police fire and mounted police', () => {
       for (const e of sys.drainEvents()) if (e.type === 'copKo') ko = true;
     }
     expect(ko).toBe(true);
+  });
+
+  it('police bikers come from one star, ride the road, fire lasers that wear the armour down and zap with a taser alongside', () => {
+    const { race, input } = setup();
+    const sys = race.systems;
+    sys.heat = 20; // one star
+    const pilot = new Autopilot(track, { skill: 0.7 });
+    let call = false;
+    for (let i = 0; i < 60 * 8 && !call; i++) {
+      pilot.drive(race.player, input);
+      race.step(input);
+      sys.heat = Math.max(sys.heat, 20);
+      call = sys.drainEvents().some((e) => e.type === 'bikeCall');
+    }
+    expect(call).toBe(true);
+    const bk = sys.bikers.find((b) => b.active)!;
+    const probe = { x: 0, y: 0, z: 0, h: 0, halfL: 0, halfR: 0, curv: 0, slope: 0, s: 0 };
+    let lasers = 0;
+    let zaps = 0;
+    const armour0 = sys.armor;
+    let minArmour = armour0;
+    for (let i = 0; i < 60 * 40; i++) {
+      pilot.drive(race.player, input);
+      race.step(input);
+      sys.heat = Math.max(sys.heat, 20);
+      minArmour = Math.min(minArmour, sys.armor);
+      for (const e of sys.drainEvents()) {
+        if (e.type === 'laserShot') lasers++;
+        if (e.type === 'taserZap') zaps++;
+      }
+      // always on the road, never inside a building
+      if (bk.active) {
+        const c = track.centerline.at(bk.ps, probe);
+        expect(bk.lat).toBeGreaterThanOrEqual(-c.halfL);
+        expect(bk.lat).toBeLessThanOrEqual(c.halfR);
+      }
+    }
+    expect(lasers + zaps).toBeGreaterThan(0);
+    expect(minArmour).toBeLessThan(armour0);
+  });
+
+  it('a taser beam drains armour while the biker is alongside, and a machine-gun burst bowls a biker over (stars, never hurt)', () => {
+    const { race, input } = setup();
+    const sys = race.systems;
+    const p = race.player;
+    sys.heat = 20;
+    const pilot = new Autopilot(track, { skill: 0.7 });
+    for (let i = 0; i < 60 * 8 && !sys.bikers.some((b) => b.active); i++) {
+      pilot.drive(p, input);
+      race.step(input);
+      sys.heat = Math.max(sys.heat, 20);
+    }
+    const bk = sys.bikers.find((b) => b.active)!;
+    for (const v of race.sim.vehicles) if (v !== p) v.x += 5000;
+    for (const pc of sys.activePolice) pc.v.x += 5000;
+    // pin the biker next to the player: the taser starts and the armour drops
+    const a0 = sys.armor;
+    let zapped = false;
+    for (let i = 0; i < 60 * 3; i++) {
+      pilot.drive(p, input);
+      bk.ps = p.progress - 1;
+      bk.lat = p.lat + 2.4 * bk.side;
+      bk.zapCd = 0;
+      race.step(input);
+      sys.heat = Math.max(sys.heat, 20);
+      for (const e of sys.drainEvents()) if (e.type === 'taserZap') zapped = true;
+    }
+    expect(zapped).toBe(true);
+    expect(sys.armor).toBeLessThan(a0);
+    // the player's machine gun knocks the biker over
+    sys.weapon = 'gun';
+    sys.rounds = 400;
+    bk.state = 'ride';
+    bk.zap = 0;
+    bk.zapCd = 99;
+    bk.hits = 0;
+    input.fire = true;
+    let ko = false;
+    for (let i = 0; i < 60 * 4 && !ko; i++) {
+      bk.ps = p.progress + 25;
+      bk.zapCd = 99;
+      p.h = Math.atan2(bk.x - p.x, bk.z - p.z);
+      race.step(input);
+      for (const e of sys.drainEvents()) if (e.type === 'bikeKo') ko = true;
+    }
+    expect(ko).toBe(true);
+    expect(bk.state).toBe('ko');
   });
 
   it('an armoured car takes half the damage', () => {

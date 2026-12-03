@@ -10,7 +10,7 @@
     <meta name="description" content="Race muscle cars and tuners through a miniature Paris built from real maps: drift, shoot, outrun the police and their mounted patrol. Free, no install, in English and French. By Bivonix Studios." />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Fast and Notorious" />
-    <meta property="og:description" content="Drive anywhere in a miniature Paris built from real maps. Free in your browser. By Bivonix Studios." />
+    <meta property="og:description" content="Race, drift and fight the police through a miniature Paris built from real maps. Free in your browser. By Bivonix Studios." />
     <meta property="og:image" content="__SITE_URL__/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -22,6 +22,10 @@
     <link rel="manifest" href="site.webmanifest" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <style>
+      /* self-hosted fonts (SIL Open Font Licence, see public/fonts/OFL.txt): Teko for the big numbers, Baloo 2 for the small print, Bangers for the comic stingers */
+      @font-face { font-family: 'Teko'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/teko-700.woff2') format('woff2'); }
+      @font-face { font-family: 'Baloo 2'; font-style: normal; font-weight: 800; font-display: swap; src: url('/fonts/baloo2-800.woff2') format('woff2'); }
+      @font-face { font-family: 'Bangers'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/bangers-400.woff2') format('woff2'); }
       :root {
         --cream: #efe6d2;
         --zinc: #5b6670;
@@ -33,11 +37,14 @@
         --you: #f2c230;
         /* the left-hand stack (lap, position, minimap) positions itself from these, so each part moves with the others */
         --hud-top: max(14px, env(safe-area-inset-top));
-        --pos-top: calc(var(--hud-top) + 118px);
-        --mini-top: calc(var(--hud-top) + 204px);
+        --pos-top: calc(var(--hud-top) + 110px);
+        --mini-top: calc(var(--hud-top) + 192px);
         --mini-size: 176px;
+        --f-display: 'Teko', Impact, 'Arial Narrow', sans-serif;
+        --f-ui: 'Baloo 2', ui-rounded, 'Avenir Next', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --f-comic: 'Bangers', Impact, 'Arial Black', sans-serif;
       }
-      @media (max-width: 720px), (max-height: 560px) { :root { --pos-top: calc(var(--hud-top) + 92px); --mini-top: calc(var(--hud-top) + 156px); --mini-size: 108px; } }
+      @media (max-width: 720px), (max-height: 560px) { :root { --pos-top: calc(var(--hud-top) + 88px); --mini-top: calc(var(--hud-top) + 148px); --mini-size: 108px; } }
       * { box-sizing: border-box; }
       html, body { margin: 0; height: 100%; background: var(--ink); overflow: hidden; touch-action: none; overscroll-behavior: none; }
       body { font-family: ui-rounded, 'Avenir Next', system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--cream); user-select: none; -webkit-user-select: none; }
@@ -45,41 +52,56 @@
       #app { position: fixed; inset: 0; }
       #app canvas { display: block; width: 100%; height: 100%; }
 
-      /* ---------- HUD ---------- */
-      #hud { position: fixed; inset: 0; pointer-events: none; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
-      #hud .panel { position: absolute; padding: 10px 14px; border-radius: 14px; background: rgba(20, 26, 31, 0.55); backdrop-filter: blur(4px); }
-      #speed { left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); display: flex; align-items: baseline; gap: 8px; }
-      #speed b { font-size: 54px; line-height: 1; font-weight: 800; letter-spacing: -1px; min-width: 2.4ch; text-align: right; }
-      #speed span { font-size: 14px; opacity: .75; letter-spacing: .08em; }
-      #meters { left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom)); width: min(360px, 44vw); display: grid; gap: 8px; }
-      .meter { position: relative; height: 14px; border-radius: 8px; background: rgba(255,255,255,.14); overflow: hidden; }
-      .meter > i { position: absolute; inset: 0 auto 0 0; width: 0%; border-radius: 8px; transition: width .06s linear; }
-      #nitroBar > i { background: linear-gradient(90deg, #0a8fb8, var(--nitro)); }
-      #driftBar > i { background: linear-gradient(90deg, #ffb347, var(--drift)); }
-      .meter .tick { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(0,0,0,.5); }
-      .meter label { position: absolute; left: 8px; top: -1px; font-size: 10px; font-weight: 800; letter-spacing: .12em; line-height: 16px; mix-blend-mode: difference; color: #fff; }
-      #lapinfo, #posbox { background: rgba(14, 19, 24, .74); }
-      #lapinfo { left: max(16px, env(safe-area-inset-left)); top: var(--hud-top); display: grid; gap: 3px; min-width: 128px; }
-      #lapinfo b { font-size: 27px; line-height: 1.1; font-weight: 800; letter-spacing: .02em; }
-      #lapinfo small { font-size: 17px; line-height: 1.2; font-weight: 700; opacity: .96; }
-      #lapinfo small#bestText { color: var(--you); }
-      #posbox { left: max(16px, env(safe-area-inset-left)); top: var(--pos-top); display: flex; align-items: baseline; gap: 5px; }
-      #posbox b { font-size: 50px; line-height: 1; font-weight: 800; color: var(--you); }
-      #posbox span { font-size: 19px; opacity: .92; font-weight: 700; }
-      #sys { right: max(16px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); font-size: 13px; text-align: right; display: grid; gap: 4px; pointer-events: auto; }
-      #sys .lang { display: flex; gap: 4px; justify-content: flex-end; }
-      .langbtn { background: rgba(255,255,255,.12); border: 0; border-radius: 8px; padding: 2px 9px; font-size: 12px; font-weight: 800; letter-spacing: .06em; }
-      .langbtn.on { background: var(--yellow); color: var(--ink); }
-      #standings { right: max(16px, env(safe-area-inset-right)); top: calc(max(14px, env(safe-area-inset-top)) + 78px); min-width: 188px; padding: 8px 10px; display: grid; gap: 2px; font-size: 14px; }
-      #standings .row { display: grid; grid-template-columns: 1.6em 1fr auto; gap: 8px; padding: 1px 6px; border-radius: 7px; }
-      #standings .row.you { background: rgba(242,194,48,.22); color: var(--you); font-weight: 800; }
-      #standings .gap { opacity: .75; font-size: 12px; align-self: center; }
-      #toast { position: absolute; left: 50%; top: 16%; transform: translateX(-50%); font-size: 28px; font-weight: 800; letter-spacing: .04em; opacity: 0; transition: opacity .25s; text-align: center; white-space: nowrap; }
-      #toast.show { opacity: 1; }
-      #countdown { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%) scale(1); font-size: clamp(80px, 18vw, 180px); font-weight: 900; letter-spacing: .02em; opacity: 0; color: #fff; text-shadow: 0 6px 30px rgba(0,0,0,.6); }
+      /* ---------- HUD: bold and chunky, a little slanted; big numbers with thick outlines and hard shadows ---------- */
+      #hud { position: fixed; inset: 0; pointer-events: none; font-variant-numeric: tabular-nums; font-family: var(--f-ui); font-synthesis: none; }
+      #hud .panel { position: absolute; }
+      /* the outlined "sticker" lettering shared by the big readouts */
+      #hud :is(#speedText, #posText, #countdown, #toast) { color: #fff; -webkit-text-stroke: .085em var(--ink); paint-order: stroke fill; text-shadow: 0 .06em 0 var(--ink), 0 .11em .18em rgba(0,0,0,.4); }
+      #hud #speed { left: max(16px, env(safe-area-inset-left)); bottom: max(8px, env(safe-area-inset-bottom)); display: flex; align-items: flex-end; gap: 8px; }
+      #hud #speed b { display: inline-block; font: 700 clamp(84px, 12.5vw, 136px)/.8 var(--f-display); letter-spacing: .01em; min-width: 2.05ch; text-align: right; transform: skewX(-10deg); transform-origin: left bottom; transition: color .2s; }
+      #hud #speed span { font: 800 20px/1 var(--f-ui); letter-spacing: .06em; color: var(--yellow); padding-bottom: 14px; text-shadow: 0 2px 0 var(--ink), 1px 0 0 var(--ink), -1px 0 0 var(--ink); }
+      #hud #speed.fast #speedText { color: #ffe27a; }
+      #hud #speed.boost #speedText { color: #b6f3ff; text-shadow: 0 .06em 0 var(--ink), 0 0 .28em rgba(25,211,255,.9); animation: boostPulse .5s ease-in-out infinite alternate; }
+      #hud #meters { left: 50%; transform: translateX(-50%); bottom: max(18px, env(safe-area-inset-bottom)); width: min(380px, 42vw); display: grid; gap: 9px; padding: 0 8px; }
+      .meter { position: relative; height: 22px; border-radius: 4px; background: rgba(16,22,27,.8); border: 3px solid var(--ink); box-shadow: 0 0 0 2px rgba(255,255,255,.88), 0 6px 0 rgba(0,0,0,.4); overflow: hidden; transform: skewX(-18deg); }
+      .meter > i { position: absolute; inset: 0 auto 0 0; width: 0%; transition: width .06s linear; }
+      #nitroBar > i { background: linear-gradient(180deg, #7ae8ff, var(--nitro) 45%, #0a8fb8); }
+      #driftBar > i { background: linear-gradient(180deg, #ffd08a, var(--drift) 45%, #c8520a); }
+      #nitroBar.full { animation: meterFull .5s ease-in-out infinite alternate; }
+      @keyframes meterFull { to { box-shadow: 0 0 0 2px #fff, 0 0 18px 4px rgba(25,211,255,.85), 0 6px 0 rgba(0,0,0,.4); } }
+      .meter .tick { position: absolute; top: 0; bottom: 0; width: 3px; background: rgba(0,0,0,.55); }
+      .meter label { position: absolute; left: 10px; top: 0; font: 700 17px/19px var(--f-display); letter-spacing: .14em; color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.7), 1px 0 0 rgba(0,0,0,.7), -1px 0 0 rgba(0,0,0,.7); }
+      #hud #lapinfo, #hud #standings { background: rgba(16,22,27,.84); border-radius: 0; backdrop-filter: none; }
+      #hud #lapinfo { left: max(16px, env(safe-area-inset-left)); top: var(--hud-top); display: grid; gap: 0; min-width: 150px; padding: 6px 30px 7px 16px; border-left: 7px solid var(--yellow); clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
+      #lapinfo b { font: 700 46px/.92 var(--f-display); letter-spacing: .03em; }
+      #lapinfo small { font: 800 20px/1.1 var(--f-ui); letter-spacing: .02em; opacity: .96; }
+      #lapinfo small#bestText { color: var(--you); font-size: 17px; }
+      #hud #posbox { left: max(16px, env(safe-area-inset-left)); top: var(--pos-top); display: flex; align-items: flex-end; gap: 4px; padding: 0; background: none; }
+      #hud #posbox b { display: inline-block; font: 700 82px/.8 var(--f-display); transform: skewX(-10deg); transform-origin: left bottom; }
+      #hud #posText { color: var(--you); }
+      #hud #posText.up { animation: posUp .6s cubic-bezier(.16,.9,.24,1); }
+      #hud #posText.down { animation: posDown .6s cubic-bezier(.16,.9,.24,1); }
+      @keyframes posUp { 0% { scale: 1.9; color: #8dffae; } 100% { scale: 1; } }
+      @keyframes posDown { 0% { scale: .6; color: #ff7a6b; } 40% { scale: 1.15; } 100% { scale: 1; } }
+      #hud #posbox span { font: 800 26px/1 var(--f-ui); color: #fff; padding-bottom: 8px; text-shadow: 0 2px 0 var(--ink), 1px 0 0 var(--ink), -1px 0 0 var(--ink); }
+      #hud #sys { right: max(16px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); display: grid; justify-items: end; gap: 5px; padding: 0; background: none; text-align: right; pointer-events: auto; }
+      #camText { font: 700 22px/1 var(--f-display); letter-spacing: .14em; color: #fff; text-shadow: 0 2px 0 var(--ink), 1px 0 0 var(--ink), -1px 0 0 var(--ink); }
+      #fpsText { font: 800 12px/1 var(--f-ui); }
+      #sys .lang { display: flex; gap: 5px; justify-content: flex-end; }
+      .langbtn { font: 800 13px/1 var(--f-ui); background: rgba(16,22,27,.84); color: #fff; border: 2px solid rgba(255,255,255,.88); border-radius: 6px; padding: 5px 10px; letter-spacing: .06em; transform: skewX(-10deg); box-shadow: 0 3px 0 rgba(0,0,0,.45); }
+      .langbtn.on { background: var(--yellow); color: var(--ink); border-color: var(--ink); }
+      #hud #standings { right: max(16px, env(safe-area-inset-right)); top: calc(max(12px, env(safe-area-inset-top)) + 70px); min-width: 206px; padding: 8px 10px 8px 26px; display: grid; gap: 1px; font: 800 16px/1.1 var(--f-ui); border-right: 6px solid var(--yellow); clip-path: polygon(16px 0, 100% 0, 100% 100%, 0 100%); }
+      #standings .row { display: grid; grid-template-columns: 1.3em 1fr auto; gap: 8px; padding: 1px 8px 1px 4px; border-radius: 4px; align-items: center; }
+      #standings .row > span:first-child { font: 700 23px/1 var(--f-display); opacity: .9; }
+      #standings .row.you { background: var(--yellow); color: var(--ink); font-weight: 800; }
+      #standings .gap { opacity: .8; font-size: 14px; align-self: center; }
+      #hud #toast { position: absolute; left: 50%; top: 16%; transform: translateX(-50%) skewX(-8deg); font: 700 clamp(34px, 5.4vw, 58px)/1 var(--f-display); letter-spacing: .05em; text-transform: uppercase; opacity: 0; transition: opacity .25s; text-align: center; white-space: nowrap; }
+      #toast.show { opacity: 1; animation: toastPop .38s cubic-bezier(.16,.9,.24,1); }
+      @keyframes toastPop { 0% { scale: 1.7; } 100% { scale: 1; } }
+      #countdown { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%) skewX(-10deg) scale(1); font: 700 clamp(110px, 20vw, 250px)/.8 var(--f-display); letter-spacing: .02em; opacity: 0; -webkit-text-stroke-width: .06em; }
       #countdown.pop { animation: pop .9s ease-out forwards; }
-      #countdown.go { color: var(--yellow); }
-      @keyframes pop { 0% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(.9); } }
+      #hud #countdown.go { color: var(--yellow); }
+      @keyframes pop { 0% { opacity: 0; transform: translate(-50%, -50%) skewX(-10deg) scale(1.9); } 15% { opacity: 1; transform: translate(-50%, -50%) skewX(-10deg) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) skewX(-10deg) scale(.9); } }
 
       /* ---------- Overlays (setup / pause / finish) ---------- */
       .overlay { position: fixed; inset: 0; display: none; place-items: center; background: rgba(10, 14, 18, .62); backdrop-filter: blur(6px); z-index: 5; padding: 16px; }
@@ -113,13 +135,9 @@
       .btn:hover { filter: brightness(1.08); }
       /* the stage screen is the default; the classic arrondissement routes (laps, difficulty, rivals) are behind ?classic=1 */
       body:not(.classic) #setup .classic:not(.race-only), body.classic #setup .stage { display: none !important; }
-      /* the stage screen has two modes: free roam (start points) and the Grand Prix (a route, laps, rivals, action) */
-      body:not(.classic) #setup[data-mode=roam] .race-only, body:not(.classic) #setup[data-mode=race] .roam-only { display: none !important; }
-      body:not(.classic) #setup[data-mode=roam] #btnStart, body:not(.classic) #setup[data-mode=race] #btnRoam { display: none !important; }
       body.classic #btnStart { display: block; }
       body:not(.classic) #pDaily { display: none; }
       body:not(.classic) #setup .btns { position: sticky; bottom: -16px; padding: 10px 0 2px; background: linear-gradient(rgba(28,36,42,0), rgba(28,36,42,.96) 30%); }
-      body.classic #btnRoam { background: #2f7aa3; color: var(--cream); }
       .btn.secondary { background: rgba(255,255,255,.12); color: var(--cream); }
       .btns { display: grid; gap: 10px; }
       .btns.row { grid-auto-flow: column; grid-auto-columns: 1fr; }
@@ -142,8 +160,6 @@
       #trackload.show { display: block; }
       /* fly-around preview of a city map (?fly=1): no race HUD, just a hint */
       body.fly #hud, body.fly #combat, body.fly #touch { display: none !important; }
-      /* free roam: speed and nitro only; there is no lap, no position and no race line to show on the minimap */
-      body.roam #lapinfo, body.roam #posbox, body.roam #standings, body.roam #sys, body.roam #combat { display: none !important; }
       #flyHint { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 6; padding: 8px 16px; border-radius: 12px; background: rgba(14,19,24,.7); font-size: 14px; letter-spacing: .03em; display: none; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
       body.fly #flyHint { display: block; }
       #loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--green); color: var(--cream); font-size: 22px; font-weight: 800; letter-spacing: .12em; transition: opacity .5s; z-index: 9; }
@@ -151,12 +167,19 @@
       #fatal { position: fixed; inset: 0; display: none; place-items: center; padding: 24px; background: #3a1414; color: #ffd9d9; text-align: center; z-index: 10; }
       #fatal.show { display: grid; }
       /* touch layout: the on-screen buttons own the bottom corners, so the HUD makes room */
-      body.touch #standings { display: none; }
-      body.touch #speed { left: 50%; bottom: 74px; transform: translateX(-50%); padding: 2px 12px; }
-      body.touch #speed b { font-size: 34px; }
-      body.touch #meters { width: 30vw; }
-      @media (max-width: 720px), (max-height: 560px) { #lapinfo b { font-size: 21px; } #lapinfo small { font-size: 14px; } #lapinfo { min-width: 104px; padding: 8px 12px; } #posbox b { font-size: 38px; } #posbox span { font-size: 16px; } }
-      @media (max-width: 640px) { #speed b { font-size: 40px; } #meters { width: 40vw; } #standings { display: none; } .card { padding: 18px; } .card h1 { font-size: 26px; } }
+      body.touch #hud #standings { display: none; }
+      body.touch #hud #speed { left: 50%; bottom: 62px; transform: translateX(-50%); }
+      body.touch #hud #speed b { font-size: 64px; }
+      body.touch #hud #speed span { font-size: 15px; padding-bottom: 8px; }
+      body.touch #hud #meters { width: 30vw; bottom: 14px; gap: 6px; }
+      body.touch .meter { height: 16px; } body.touch .meter label { font-size: 13px; line-height: 14px; }
+      /* a phone held upright: the bottom centre belongs to the buttons, so the speed and the meters sit above the steering pair on the left */
+      @media (orientation: portrait) {
+        body.touch #hud #speed { left: max(14px, env(safe-area-inset-left)); transform: none; bottom: calc(22vmin + 26px); }
+        body.touch #hud #meters { left: max(14px, env(safe-area-inset-left)); transform: none; width: 36vw; bottom: calc(22vmin + 92px); padding: 0; }
+      }
+      @media (max-width: 720px), (max-height: 560px) { #lapinfo b { font-size: 32px; } #lapinfo small { font-size: 15px; } #lapinfo small#bestText { font-size: 13px; } #hud #lapinfo { min-width: 112px; padding: 4px 24px 5px 12px; border-left-width: 5px; } #hud #posbox b { font-size: 56px; } #hud #posbox span { font-size: 19px; padding-bottom: 5px; } #camText { font-size: 17px; } .langbtn { padding: 3px 8px; font-size: 12px; } }
+      @media (max-width: 640px) { #hud #speed b { font-size: 64px; } #hud #meters { width: 40vw; } #hud #standings { display: none; } .card { padding: 18px; } .card h1 { font-size: 26px; } }
 
       /* ---------- Bivonix Studios splash ---------- */
       #splash { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; align-content: center; gap: 28px; background: #151412; color: #f2eee5; transition: opacity .7s ease, transform .7s ease; }
@@ -178,14 +201,24 @@
       #splash.gate:not(.go) .sp-logo { opacity: 1; transform: none; }
       #splash.gate:not(.go) #spGate { animation: spPulse 1.6s ease-in-out infinite; }
       @keyframes spPulse { 0%, 100% { opacity: .25; } 50% { opacity: .9; } }
+      /* the cover picture that follows the studio ident (public/brand/cover.jpg; skipped when the file is missing) */
+      #spCover { position: absolute; inset: 0; opacity: 0; overflow: hidden; background: #0b0a10; pointer-events: none; }
+      #spCover::before { content: ''; position: absolute; inset: -8%; display: none; background: var(--cover) center / cover; filter: blur(26px) brightness(.62) saturate(1.2); }
+      #spCover img { position: relative; z-index: 1; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+      /* a tall screen (a phone held upright) shows the whole picture, title included, over a blurred copy of itself instead of cropping the sides off */
+      @media (max-aspect-ratio: 11/10) { #spCover::before { display: block; } #spCover img { object-fit: contain; object-position: 50% 50%; } }
+      #spCover::after { z-index: 2; content: ''; position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(0,0,0,.55) 100%); }
+      #splash.cover #spCover { opacity: 1; }
+      #splash.cover .sp-stage, #splash.cover #spGate { opacity: 0; }
+      /* the cover is a plain cut: no fade in, no zoom, and a straight cut to the menu */
+      #splash.cover { transition: none; }
       .studio { display: flex; align-items: center; gap: 9px; margin-top: 8px; font-size: 12px; font-weight: 800; letter-spacing: .12em; opacity: .85; text-transform: uppercase; }
       .studio img { border-radius: 7px; -webkit-mask-image: radial-gradient(circle closest-side, #000 62%, transparent 92%); mask-image: radial-gradient(circle closest-side, #000 62%, transparent 92%); }
 
       /* ---------- motion graphics over the 3D view ---------- */
       #speedFx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
       #boostVignette { position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .2s; background: radial-gradient(ellipse at 50% 55%, transparent 52%, rgba(25,211,255,.16) 78%, rgba(25,211,255,.42) 100%); }
-      #speed.boost b { color: var(--nitro); text-shadow: 0 0 14px rgba(25,211,255,.65); animation: boostPulse .5s ease-in-out infinite alternate; }
-      @keyframes boostPulse { to { transform: scale(1.06); } }
+      @keyframes boostPulse { to { scale: 1.06; } }
       #titleCard { position: fixed; inset: 0; z-index: 6; pointer-events: none; display: none; place-content: center; justify-items: center; gap: 14px; text-align: center; }
       #titleCard.show { display: grid; animation: tcOut .7s ease-in 1.95s forwards; }
       .tc-name { display: flex; font-size: clamp(54px, 13vw, 150px); font-weight: 900; letter-spacing: .08em; text-shadow: 0 6px 30px rgba(0,0,0,.55); }
@@ -202,6 +235,16 @@
       #landmarkBanner.show { animation: bnIn .55s cubic-bezier(.16,.9,.24,1) forwards, bnOut .5s ease-in 2.9s forwards; }
       @keyframes bnIn { to { transform: none; opacity: 1; } }
       @keyframes bnOut { from { transform: none; opacity: 1; } to { transform: translateX(-110%); opacity: 0; } }
+      /* police motion graphics: the siren wash, the taser frame and the comic stingers */
+      #sirenWash { position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .35s; mix-blend-mode: screen; background: radial-gradient(ellipse at 0% 50%, rgba(40,110,255,.55), transparent 46%), radial-gradient(ellipse at 100% 50%, rgba(255,40,50,.5), transparent 46%); animation: sirenFlip .72s steps(1, end) infinite; }
+      @keyframes sirenFlip { 0%, 100% { filter: none; transform: none; } 50% { transform: scaleX(-1); } }
+      #taseFrame { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .12s; box-shadow: inset 0 0 0 5px rgba(120,235,255,.85), inset 0 0 70px 14px rgba(40,200,255,.55); background: repeating-linear-gradient(115deg, transparent 0 22px, rgba(150,240,255,.06) 22px 24px); }
+      #taseFrame.on { opacity: 1; animation: taseZap .11s steps(2, end) infinite; }
+      @keyframes taseZap { 0% { transform: translate(0, 0); filter: brightness(1); } 50% { transform: translate(-3px, 2px); filter: brightness(1.7); } 100% { transform: translate(2px, -2px); filter: brightness(.9); } }
+      #callouts { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+      .callout { position: absolute; left: calc(50% + var(--dx, 0vw)); top: 30%; translate: -50% 0; font-family: var(--f-comic); font-weight: 400; font-synthesis: none; font-size: clamp(40px, 9vw, 104px); letter-spacing: .05em; line-height: 1; white-space: nowrap; color: #fff; -webkit-text-stroke: 3px #10161b; paint-order: stroke fill; text-shadow: 0 5px 0 #10161b, 0 0 28px var(--glow, rgba(255,210,63,.7)); animation: coPop 1.9s cubic-bezier(.16,.9,.24,1) forwards; }
+      .callout.blue { color: #7fb2ff; --glow: rgba(60,120,255,.8); } .callout.red { color: #ff6b63; --glow: rgba(255,60,50,.8); } .callout.cyan { color: #8ff3ff; --glow: rgba(40,220,255,.85); } .callout.yellow { color: #ffd23f; }
+      @keyframes coPop { 0% { opacity: 0; transform: scale(2.6) rotate(calc(var(--tilt) * 3)); filter: blur(10px); } 14% { opacity: 1; transform: scale(.92) rotate(var(--tilt)); filter: none; } 22% { transform: scale(1.08) rotate(var(--tilt)); } 30%, 72% { opacity: 1; transform: scale(1) rotate(var(--tilt)); } 100% { opacity: 0; transform: translateY(-14vh) scale(1.18) rotate(calc(var(--tilt) * -1)); filter: blur(5px); } }
       /* menus: the card rises in and its groups follow one after the other */
       #setup.show .card { animation: cardIn .55s cubic-bezier(.16,.9,.24,1) both; }
       #setup.show .card > * { animation: groupIn .5s cubic-bezier(.16,.9,.24,1) both; }
@@ -210,13 +253,14 @@
       #setup.show .card > *:nth-child(7) { animation-delay: .35s; } #setup.show .card > *:nth-child(8) { animation-delay: .4s; } #setup.show .card > *:nth-child(n+9) { animation-delay: .45s; }
       @keyframes cardIn { from { opacity: 0; transform: translateY(22px) scale(.97); } }
       @keyframes groupIn { from { opacity: 0; transform: translateY(12px); } }
-      #btnRoam { animation: drivePulse 2.4s ease-in-out infinite; }
-      @keyframes drivePulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(242,194,48,.0); } 50% { box-shadow: 0 0 0 7px rgba(242,194,48,.22); } }
       .chip { transition: transform .12s ease, background .15s ease; }
       .chip:hover { transform: translateY(-2px); }
       @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-        #speedFx, #boostVignette { display: none; }
+        #speedFx, #boostVignette, #taseFrame { display: none; }
+        #sirenWash { animation: none; }
+        .callout { animation: coFade 1.6s ease-out forwards; }
+        @keyframes coFade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
         .sp-logo, .sp-name { opacity: 1 !important; transform: none !important; }
       }
     </style>
@@ -250,9 +294,7 @@
         <div><h1 id="setupTitle" data-i18n="setup.title">FAST AND NOTORIOUS</h1><p data-i18n="setup.tagline">Arcade street racing across Paris</p><div class="studio"><img src="brand/bivonix-192.png" width="26" height="26" alt="" /><span data-i18n="studio.by">A game by Bivonix Studios</span></div></div>
         <div id="profileBar"><div id="pDaily"></div><div class="pRow"><b id="pPoints"></b><span><button class="chip" id="btnControls" type="button" data-i18n="guide.open">CONTROLS</button> <button class="chip" id="btnSettings" type="button" data-i18n="settings.open">SETTINGS</button> <button class="chip" id="btnGarage" type="button" data-i18n="garage.open">GARAGE</button></span></div></div>
         <div class="group stage"><label data-i18n="setup.stage">STAGE</label><div class="chips" id="optStage"></div></div>
-        <div class="group stage"><label data-i18n="setup.mode">MODE</label><div class="chips" id="optMode"></div></div>
         <div class="group stage race-only"><label data-i18n="setup.route">ROUTE</label><div class="chips" id="optRoute"></div><div id="routeName"></div></div>
-        <div class="group stage roam-only"><label data-i18n="setup.spawn">START AT</label><div class="chips" id="optSpawn"></div></div>
         <div class="group classic"><label data-i18n="setup.track">TRACK</label><div class="chips grid" id="optTrack"></div><div id="trackName"></div></div>
         <div class="group classic race-only"><label data-i18n="setup.laps">LAPS</label><div class="chips" id="optLaps"></div></div>
         <div class="group classic race-only"><label data-i18n="setup.difficulty">DIFFICULTY</label><div class="chips" id="optDiff"></div></div>
@@ -261,7 +303,7 @@
         <div class="group classic race-only"><label data-i18n="setup.action">ACTION</label><div class="chips" id="optAction"></div></div>
         <div class="group classic race-only"><label data-i18n="setup.insults">INSULTS</label><div class="chips" id="optInsults"></div><div id="insultHint"></div></div>
         <div class="group"><label data-i18n="setup.language">LANGUAGE</label><div class="chips" data-langswitch></div></div>
-        <div class="btns"><button class="btn" id="btnRoam" type="button" data-i18n="setup.roam" hidden>DRIVE IN PARIS</button><button class="btn" id="btnStart" type="button" data-i18n="setup.start">START RACE</button></div>
+        <div class="btns"><button class="btn" id="btnStart" type="button" data-i18n="setup.start">START RACE</button></div>
         <div class="foot">
           <button class="chip" id="btnCredits" type="button" data-i18n="credits.open">CREDITS</button>
           <a class="credit" href="privacy.html" target="_blank" rel="noopener" data-i18n="footer.privacy">Privacy</a>
@@ -302,6 +344,7 @@
 
     <div id="flyHint" data-i18n="fly.hint">Drag to look · W A S D fly · Space up · F down · Shift fast · wheel speed</div>
     <div id="splash" role="img" aria-label="Bivonix Studios">
+      <div id="spCover"><img alt="" decoding="async" /></div>
       <div class="sp-stage">
         <div class="sp-logo"><img src="brand/bivonix-512.png" width="512" height="512" alt="" /><i class="sp-sweep"></i></div>
         <div class="sp-name"><span>BIVONIX</span><span>STUDIOS</span></div>

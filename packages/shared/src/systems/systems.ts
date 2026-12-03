@@ -16,8 +16,9 @@ import type { Track } from '../track/track';
 export type PedState = 'walk' | 'ko';
 export type WeaponKind = 'gun' | 'blaster' | 'rocket';
 /** What can be in the air: the player's three weapons and the police's bullets. */
-export type ProjectileKind = 'blaster' | 'rocket' | 'bullet' | 'copBullet' | 'copRocket';
+export type ProjectileKind = 'blaster' | 'rocket' | 'bullet' | 'copBullet' | 'copRocket' | 'laser';
 export type MountedState = 'ride' | 'ko' | 'away';
+export type BikerState = 'ride' | 'ko' | 'away';
 export type ShoutCategory = 'bystander' | 'near' | 'police' | 'rival' | 'busted' | 'wrongWay';
 
 export interface Ped {
@@ -90,6 +91,43 @@ export interface MountedCop {
   side: 1 | -1;
 }
 
+/**
+ * A police motorcycle officer: rides the road, weaves in behind the player's car, fires laser bolts in bursts and, when alongside, zaps the car with a taser
+ * beam that drains its armour. A cartoon: a bike that is hit slides over with stars circling the rider, nobody is hurt.
+ */
+export interface BikerCop {
+  id: number;
+  active: boolean;
+  /** Distance along the route (unwrapped, like a car's progress) and lateral offset (positive = right of travel). */
+  ps: number;
+  lat: number;
+  speed: number;
+  x: number;
+  z: number;
+  h: number;
+  state: BikerState;
+  /** Seconds left of a crash, or of leaving the scene. */
+  timer: number;
+  shootCd: number;
+  burst: number;
+  burstT: number;
+  /** Seconds of taser beam left (0 = not zapping) and until the next zap may start. */
+  zap: number;
+  zapCd: number;
+  /** Shots taken since the last crash. */
+  hits: number;
+  /** Seconds in the chase (they give up after a while). */
+  age: number;
+  /** Phase of the weaving. */
+  weave: number;
+  /** Lean of the bike into the turn (radians, positive = to the right of travel) and how far it has toppled when crashed (0..1). */
+  roll: number;
+  fall: number;
+  /** Wheel spin angle for the animation. */
+  wheel: number;
+  side: 1 | -1;
+}
+
 export interface PoliceCar {
   v: VehicleState;
   params: Readonly<VehicleParams>;
@@ -138,7 +176,11 @@ export type SystemEventType =
   | 'copRocket'
   | 'rivalShot'
   | 'rivalRocket'
-  | 'copKo';
+  | 'copKo'
+  | 'bikeCall'
+  | 'bikeKo'
+  | 'laserShot'
+  | 'taserZap';
 
 export interface SystemEvent {
   type: SystemEventType;
@@ -156,8 +198,9 @@ export interface SystemEvent {
 export const SHOUT_LINES = 6;
 
 interface Target {
-  kind: 'ped' | 'car' | 'mounted';
+  kind: 'ped' | 'car' | 'mounted' | 'biker';
   mounted?: MountedCop;
+  biker?: BikerCop;
   ped?: Ped;
   car?: VehicleState;
   police?: PoliceCar;
@@ -181,8 +224,8 @@ export interface SystemsOptions {
 }
 
 // tuning --------------------------------------------------------------------------------------------------------
-const PED_SPACING: readonly [number, number] = [34, 62];
-const PED_MAX = 90;
+const PED_SPACING: readonly [number, number] = [15, 30];
+const PED_MAX = 220;
 const KO_SECONDS = 4.2;
 const BOLT_SPEED = 78;
 const ROCKET_SPEED = 34;
@@ -232,6 +275,17 @@ const ARMOR_MAX = 100;
 const MOUNTED_MAX = 2;
 const MOUNTED_RIDE = 16;
 const MOUNTED_GALLOP = 24;
+const BIKER_MAX = 3;
+const LASER_SPEED = 98;
+const LASER_LIFE = 0.75;
+const LASER_DAMAGE = 3.4;
+const TASER_REACH = 11;
+const TASER_START = 8.5;
+const TASER_SECONDS = 1.15;
+const TASER_DPS = 17;
+
+const targetX = (t: Target): number => (t.kind === 'ped' ? t.ped!.x : t.kind === 'mounted' ? t.mounted!.x : t.kind === 'biker' ? t.biker!.x : t.car!.x);
+const targetZ = (t: Target): number => (t.kind === 'ped' ? t.ped!.z : t.kind === 'mounted' ? t.mounted!.z : t.kind === 'biker' ? t.biker!.z : t.car!.z);
 
 /** The pedestrian spot just outside the race barrier. */
 const PED_OFFSET = 1.2 + 0.5;
@@ -242,6 +296,7 @@ export class Systems {
   readonly crates: Crate[] = [];
   readonly police: PoliceCar[] = [];
   readonly mounted: MountedCop[] = [];
+  readonly bikers: BikerCop[] = [];
   weapon: WeaponKind = 'gun';
   /** Machine-gun rounds; `ammo` is the stun blaster's. */
   rounds = ROUNDS_START;
@@ -288,6 +343,7 @@ export class Systems {
   private spawnCd = 0;
   private policeNoBust = 0;
   private mountedCd = 0;
+  private bikerCd = 0;
   private armorT = 0;
   private readonly policeParams: readonly Readonly<VehicleParams>[];
   private readonly armourK: number;
@@ -449,6 +505,7 @@ export class Systems {
     this.stepHeat(dt, racing);
     this.stepPolice(dt, racing);
     this.stepMounted(dt, racing);
+    this.stepBikers(dt, racing);
     this.stepRivals(dt, racing);
     this.stepDamage(dt);
     this.stepWrongWay();
@@ -486,6 +543,7 @@ export class Systems {
     };
     if (!vehiclesOnly) for (const ped of this.peds) if (ped.state === 'walk') consider(ped.x, ped.z, (d) => ({ kind: 'ped', ped, d }));
     for (const mc of this.mounted) if (mc.active && mc.state === 'ride') consider(mc.x, mc.z, (d) => ({ kind: 'mounted', mounted: mc, d }));
+    for (const bk of this.bikers) if (bk.active && bk.state === 'ride') consider(bk.x, bk.z, (d) => ({ kind: 'biker', biker: bk, d }));
     for (let i = 0; i < this.vehicles.length; i++) {
       if (i === this.playerIndex) continue;
       const car = this.vehicles[i]!;
@@ -513,8 +571,8 @@ export class Systems {
     let dz = Math.cos(p.h);
     const t = this.nearestTarget(46, Math.cos((22 * Math.PI) / 180));
     if (t) {
-      const tx = t.kind === 'ped' ? t.ped!.x : t.kind === 'mounted' ? t.mounted!.x : t.car!.x;
-      const tz = t.kind === 'ped' ? t.ped!.z : t.kind === 'mounted' ? t.mounted!.z : t.car!.z;
+      const tx = targetX(t);
+      const tz = targetZ(t);
       const d = Math.hypot(tx - p.x, tz - p.z) || 1;
       dx = (tx - p.x) / d;
       dz = (tz - p.z) / d;
@@ -552,8 +610,8 @@ export class Systems {
     let dz = Math.cos(p.h);
     const t = this.nearestTarget(60, Math.cos((20 * Math.PI) / 180), true);
     if (t) {
-      const tx = t.kind === 'mounted' ? t.mounted!.x : t.car!.x;
-      const tz = t.kind === 'mounted' ? t.mounted!.z : t.car!.z;
+      const tx = targetX(t);
+      const tz = targetZ(t);
       const d = Math.hypot(tx - p.x, tz - p.z) || 1;
       dx = (tx - p.x) / d;
       dz = (tz - p.z) / d;
@@ -599,8 +657,8 @@ export class Systems {
     let dz = Math.cos(p.h);
     const t = this.nearestTarget(70, Math.cos((9 * Math.PI) / 180), true);
     if (t) {
-      const tx = t.kind === 'mounted' ? t.mounted!.x : t.car!.x;
-      const tz = t.kind === 'mounted' ? t.mounted!.z : t.car!.z;
+      const tx = targetX(t);
+      const tz = targetZ(t);
       // lead the target a little by its own motion, so a stream along a moving car lands
       const d = Math.hypot(tx - p.x, tz - p.z) || 1;
       const lead = d / GUN_SPEED;
@@ -671,6 +729,26 @@ export class Systems {
   }
 
   private projectileHit(b: Projectile): boolean {
+    if (b.kind === 'laser') {
+      if (Math.hypot(this.player.x - b.x, this.player.z - b.z) < 1.4) {
+        this.playerHit(b.dmg ?? LASER_DAMAGE);
+        return true;
+      }
+      // a laser meant for the player can catch a rival who is in the way: a spin, no heat
+      for (let i = 0; i < this.vehicles.length; i++) {
+        if (i === this.playerIndex) continue;
+        const car = this.vehicles[i]!;
+        if (Math.hypot(car.x - b.x, car.z - b.z) < 1.5) {
+          this.emit('ping', car.x, car.z, car.id);
+          if (car.stun <= 0) {
+            this.spin(car, 0.8);
+            this.emit('bonk', car.x, car.z, car.id);
+          }
+          return true;
+        }
+      }
+      return false;
+    }
     if (b.kind === 'copRocket') {
       const d = Math.hypot(this.player.x - b.x, this.player.z - b.z);
       if (d < 2.1) {
@@ -699,6 +777,15 @@ export class Systems {
       for (const pc of this.police) {
         if (pc.active && Math.hypot(pc.v.x - b.x, pc.v.z - b.z) < 1.5) {
           this.bulletHit(pc.v, pc);
+          return true;
+        }
+      }
+      for (const bk of this.bikers) {
+        if (bk.active && bk.state === 'ride' && Math.hypot(bk.x - b.x, bk.z - b.z) < 1.2) {
+          this.emit('ping', bk.x, bk.z, 0);
+          this.addHeat(0.8);
+          bk.hits++;
+          if (bk.hits >= 5) this.koBiker(bk, 3.2);
           return true;
         }
       }
@@ -736,6 +823,13 @@ export class Systems {
       if (Math.hypot(pc.v.x - b.x, pc.v.z - b.z) < radius + 0.7) {
         if (b.kind === 'rocket') this.explode(b.x, b.z);
         else this.hitCar(pc.v, pc, 'bolt');
+        return true;
+      }
+    }
+    for (const bk of this.bikers) {
+      if (bk.active && bk.state === 'ride' && Math.hypot(bk.x - b.x, bk.z - b.z) < radius + 0.4) {
+        if (b.kind === 'rocket') this.explode(b.x, b.z);
+        else this.koBiker(bk, KO_SECONDS - 0.8);
         return true;
       }
     }
@@ -813,6 +907,7 @@ export class Systems {
     }
     for (const pc of this.police) if (pc.active && Math.hypot(pc.v.x - x, pc.v.z - z) < 6.5) this.hitCar(pc.v, pc, 'rocket');
     for (const mc of this.mounted) if (mc.active && mc.state === 'ride' && Math.hypot(mc.x - x, mc.z - z) < 6.5) this.koMounted(mc, KO_SECONDS);
+    for (const bk of this.bikers) if (bk.active && bk.state === 'ride' && Math.hypot(bk.x - x, bk.z - z) < 6.5) this.koBiker(bk, KO_SECONDS);
   }
 
   /** A police rocket bursts: the player within 6 m loses armour (a direct hit also spins the car), bystanders are knocked over (no heat). */
@@ -840,6 +935,18 @@ export class Systems {
     this.addHeat(HEAT_PER_KO * 0.6);
     this.emit('copKo', mc.x, mc.z, mc.id);
     this.shout('police', mc.x, mc.z, true);
+  }
+
+  private koBiker(bk: BikerCop, seconds: number): void {
+    if (bk.state !== 'ride') return;
+    bk.state = 'ko';
+    bk.timer = seconds;
+    bk.hits = 0;
+    bk.burst = 0;
+    bk.zap = 0;
+    this.addHeat(HEAT_PER_KO * 0.5);
+    this.emit('bikeKo', bk.x, bk.z, bk.id);
+    this.shout('police', bk.x, bk.z, true);
   }
 
   // -------------------------------------------------------------------------------------------------- hits
@@ -886,8 +993,8 @@ export class Systems {
     // anything to the side or ahead (not behind) within reach; the nearest wins
     const t = this.nearestTarget(reach, -0.25);
     // which side the limb swings to (visual only): positive = right of travel
-    const tx = t ? (t.kind === 'ped' ? t.ped!.x : t.kind === 'mounted' ? t.mounted!.x : t.car!.x) : 0;
-    const tz = t ? (t.kind === 'ped' ? t.ped!.z : t.kind === 'mounted' ? t.mounted!.z : t.car!.z) : 0;
+    const tx = t ? targetX(t) : 0;
+    const tz = t ? targetZ(t) : 0;
     const side = t ? Math.sign((tx - p.x) * -Math.cos(p.h) + (tz - p.z) * Math.sin(p.h)) || 1 : 1;
     this.emit(kind, p.x, p.z, side);
     if (!t) {
@@ -896,6 +1003,7 @@ export class Systems {
     }
     if (t.kind === 'ped') this.knockOut(t.ped!);
     else if (t.kind === 'mounted') this.koMounted(t.mounted!, KO_SECONDS - 0.8);
+    else if (t.kind === 'biker') this.koBiker(t.biker!, KO_SECONDS - 0.4);
     else {
       const car = t.car!;
       const nx = (car.x - p.x) / (t.d || 1);
@@ -1281,6 +1389,172 @@ export class Systems {
     this.shout('police', mc.x, mc.z, true);
   }
 
+  // ------------------------------------------------------------------------------------------ police bikers
+
+  /** One laser bolt from a biker at the player, leading by the player's motion. */
+  private fireLaser(bk: BikerCop): void {
+    const p = this.player;
+    const x = bk.x + Math.sin(bk.h) * 1.2;
+    const z = bk.z + Math.cos(bk.h) * 1.2;
+    const d = Math.hypot(p.x - x, p.z - z) || 1;
+    const lead = d / LASER_SPEED;
+    const ax = p.x + p.vx * lead - x;
+    const az = p.z + p.vz * lead - z;
+    const al = Math.hypot(ax, az) || 1;
+    const a = (this.rng.next() - 0.5) * 2 * 0.04;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const dx = ax / al;
+    const dz = az / al;
+    this.projectiles.push({ id: this.nextId++, kind: 'laser', x, z, vx: (dx * ca - dz * sa) * LASER_SPEED, vz: (dx * sa + dz * ca) * LASER_SPEED, life: LASER_LIFE, dmg: LASER_DAMAGE });
+    this.emit('laserShot', x, z, bk.id);
+  }
+
+  /**
+   * From the first star the police send motorcycles: up to one per star (three at most), spawned a little behind the player. They close in, weave
+   * alongside and zap the car with a taser (it drains armour and slows the car while the beam holds), and fire bursts of laser bolts from range.
+   */
+  private stepBikers(dt: number, racing: boolean): void {
+    if (!this.policeOn || !this.enabled) return;
+    const player = this.player;
+    const wanted = this.stars;
+    const want = wanted >= 1 ? Math.min(BIKER_MAX, wanted) : 0;
+    const live = this.bikers.filter((b) => b.active && b.state !== 'away').length;
+    this.bikerCd = Math.max(0, this.bikerCd - dt);
+    if (racing && live < want && this.bikerCd <= 0) {
+      this.spawnBiker(live);
+      this.bikerCd = 5;
+    }
+    const cl = this.track.centerline;
+    for (const bk of this.bikers) {
+      if (!bk.active) continue;
+      bk.age += dt;
+      const gap = player.progress - bk.ps; // positive: the biker is behind the player
+      const dx = player.x - bk.x;
+      const dz = player.z - bk.z;
+      const dist = Math.hypot(dx, dz);
+      const lat0 = bk.lat;
+      if (bk.state === 'ride') {
+        // close in from behind to sit just off the car's quarter, let it by if the biker has overshot
+        const target = clamp(player.u + (gap - 3) * 0.95 + 3, 4, 72);
+        bk.speed += clamp(target - bk.speed, -36 * dt, 32 * dt);
+        const near = Math.abs(gap) < 28;
+        const wantLat = clamp(player.lat + (near ? bk.side * 2.1 : Math.sin(bk.age * 1.4 + bk.weave) * 1.6), -9, 9);
+        bk.lat += clamp(wantLat - bk.lat, -7 * dt, 7 * dt);
+        // keep clear of the patrol cars: a bike never rides through one
+        for (const pc of this.police) {
+          if (!pc.active || Math.abs(pc.v.progress - bk.ps) > 5) continue;
+          const dl = bk.lat - pc.v.lat;
+          if (Math.abs(dl) < 2.7) bk.lat += (dl >= 0 ? 1 : -1) * (2.7 - Math.abs(dl)) * Math.min(1, 7 * dt);
+        }
+        if ((wanted === 0 && bk.age > 5) || gap > 170 || bk.age > 50) {
+          bk.state = 'away';
+          bk.timer = 5;
+          bk.zap = 0;
+          bk.burst = 0;
+        }
+        // laser bursts from range, when the player is roughly ahead of the bike's nose
+        bk.shootCd = Math.max(0, bk.shootCd - dt);
+        bk.burstT = Math.max(0, bk.burstT - dt);
+        const rel = Math.abs(wrapAngle(Math.atan2(dx, dz) - bk.h));
+        if (bk.burst > 0) {
+          if (bk.burstT <= 0 && dist < 66) {
+            bk.burst--;
+            bk.burstT = 0.1;
+            this.fireLaser(bk);
+          }
+        } else if (racing && bk.shootCd <= 0 && dist > 9 && dist < 56 && rel < 0.8 && bk.zap <= 0) {
+          bk.burst = 3;
+          bk.shootCd = 2.4 + this.rng.range(0, 1.6);
+        }
+        // the taser: alongside and close, a beam locks on for a moment: armour drains and the car is dragged back
+        bk.zapCd = Math.max(0, bk.zapCd - dt);
+        if (bk.zap > 0) {
+          bk.zap -= dt;
+          if (dist > TASER_REACH || !racing) bk.zap = 0;
+          else {
+            this.armor = Math.max(0, this.armor - TASER_DPS * dt * this.armourK);
+            this.armorT = 0;
+            player.vx *= 1 - 0.55 * dt;
+            player.vz *= 1 - 0.55 * dt;
+            player.impact = Math.max(player.impact, 1.2);
+            if (this.armor <= 0) {
+              this.wrecks++;
+              this.armor = 55;
+              this.spin(player, 1.2);
+              this.emit('wrecked', player.x, player.z, this.wrecks);
+              bk.zap = 0;
+            }
+          }
+          if (bk.zap <= 0) bk.zapCd = 3.8 + this.rng.range(0, 2);
+        } else if (racing && bk.zapCd <= 0 && dist < TASER_START && player.u > 3) {
+          bk.zap = TASER_SECONDS;
+          this.emit('taserZap', bk.x, bk.z, bk.id);
+        }
+        // ram it: the player bowls the bike over and loses a little speed
+        if (dist < 1.8) {
+          player.vx *= 0.92;
+          player.vz *= 0.92;
+          player.impact = Math.max(player.impact, 4);
+          this.emit('bonk', bk.x, bk.z, player.id);
+          this.koBiker(bk, KO_SECONDS - 0.4);
+        }
+      } else if (bk.state === 'ko') {
+        bk.speed *= Math.max(0, 1 - 2.6 * dt);
+        bk.timer -= dt;
+        bk.fall = Math.min(1, bk.fall + dt * 4.5);
+        if (bk.timer <= 0) {
+          bk.state = 'away';
+          bk.timer = 5;
+        }
+      } else {
+        bk.fall = Math.max(0, bk.fall - dt * 3);
+        bk.speed += clamp(9 - bk.speed, -12 * dt, 12 * dt);
+        bk.timer -= dt;
+        if (bk.timer <= 0) bk.active = false;
+      }
+      bk.ps += bk.speed * dt;
+      bk.wheel += (bk.speed * dt) / 0.4;
+      cl.at(bk.ps, this.tmp);
+      bk.lat = clamp(bk.lat, -(this.tmp.halfL - 0.9), this.tmp.halfR - 0.9);
+      bk.x = this.tmp.x - Math.cos(this.tmp.h) * bk.lat;
+      bk.z = this.tmp.z + Math.sin(this.tmp.h) * bk.lat;
+      const latV = dt > 0 ? (bk.lat - lat0) / dt : 0;
+      bk.h = this.tmp.h + clamp(latV * 0.04, -0.35, 0.35);
+      bk.roll += (clamp(latV * 0.07, -0.5, 0.5) - bk.roll) * Math.min(1, dt * 8);
+    }
+  }
+
+  private spawnBiker(index: number): void {
+    const player = this.player;
+    let bk = this.bikers.find((b) => !b.active);
+    if (!bk) {
+      bk = { id: 300 + this.bikers.length, active: false, ps: 0, lat: 0, speed: 0, x: 0, z: 0, h: 0, state: 'ride', timer: 0, shootCd: 0, burst: 0, burstT: 0, zap: 0, zapCd: 0, hits: 0, age: 0, weave: 0, roll: 0, fall: 0, wheel: 0, side: 1 };
+      this.bikers.push(bk);
+    }
+    bk.active = true;
+    bk.state = 'ride';
+    bk.ps = player.progress - (70 + index * 24);
+    bk.side = index % 2 === 0 ? 1 : -1;
+    bk.lat = bk.side * 2.2;
+    bk.speed = Math.max(10, player.u * 0.9);
+    bk.shootCd = 1.4 + index * 0.5;
+    bk.zapCd = 2.2;
+    bk.zap = 0;
+    bk.burst = 0;
+    bk.hits = 0;
+    bk.age = 0;
+    bk.weave = this.rng.range(0, 6.28);
+    bk.roll = 0;
+    bk.fall = 0;
+    this.track.centerline.at(bk.ps, this.tmp);
+    bk.x = this.tmp.x - Math.cos(this.tmp.h) * bk.lat;
+    bk.z = this.tmp.z + Math.sin(this.tmp.h) * bk.lat;
+    bk.h = this.tmp.h;
+    this.emit('bikeCall', bk.x, bk.z, bk.id);
+    this.shout('police', bk.x, bk.z, true);
+  }
+
   private busted(pc: PoliceCar): void {
     const player = this.player;
     pc.bust = 0;
@@ -1344,6 +1618,7 @@ export class Systems {
     }
     for (const c of this.police) if (c.active) mix(c.v.x + c.v.z);
     for (const m of this.mounted) if (m.active) mix(m.ps);
+    for (const b of this.bikers) if (b.active) mix(b.ps + b.lat);
     mix(this.armor);
     mix(this.rockets);
     mix(this.rounds);

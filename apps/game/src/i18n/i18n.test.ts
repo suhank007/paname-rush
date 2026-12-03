@@ -5,7 +5,7 @@ const keys = Object.keys(STRINGS.en) as StringKey[];
 const placeholders = (s: string): string[] => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!).sort();
 
 /** Strings that are legitimately identical in both languages (brand, units, loanwords). */
-const SAME_IN_BOTH = new Set<StringKey>(['loading.text', 'setup.title', 'hud.kmh', 'hud.nitro', 'hud.drift', 'diff.normal', 'help.nitro', 'help.pause', 'help.stats', 'toast.nitro', 'finish.pos', 'hud.ko', 'setup.action', 'act.pause', 'guide.group.fight', 'profile.points', 'garage.open', 'daily.reward', 'garage.title', 'quality.auto', 'touch.auto', 'garage.stat.drift', 'credits.version', 'stage.paris', 'setup.mode', 'mode.race']);
+const SAME_IN_BOTH = new Set<StringKey>(['loading.text', 'setup.title', 'hud.kmh', 'hud.nitro', 'hud.drift', 'diff.normal', 'help.nitro', 'help.pause', 'help.stats', 'toast.nitro', 'finish.pos', 'hud.ko', 'setup.action', 'act.pause', 'guide.group.fight', 'profile.points', 'garage.open', 'daily.reward', 'garage.title', 'quality.auto', 'touch.auto', 'garage.stat.drift', 'credits.version', 'stage.paris']);
 
 describe('translations', () => {
   it('every English string has a non-empty French string', () => {

@@ -8,8 +8,8 @@
   "wheel_r": 0.34,
   "wheel_r_rear": 0.34,
   "front_axle": -1.319,
-  "tris": 9195,
-  "kb": 265,
+  "tris": 9467,
+  "kb": 290,
   "police": false
  },
  "daytona": {
@@ -21,8 +21,8 @@
   "wheel_r": 0.36,
   "wheel_r_rear": 0.36,
   "front_axle": -1.51,
-  "tris": 8818,
-  "kb": 250,
+  "tris": 8846,
+  "kb": 260,
   "police": false
  },
  "chevelle": {
@@ -34,8 +34,8 @@
   "wheel_r": 0.36,
   "wheel_r_rear": 0.36,
   "front_axle": -1.436,
-  "tris": 8640,
-  "kb": 246,
+  "tris": 8668,
+  "kb": 259,
   "police": false
  },
  "charger": {
@@ -47,8 +47,8 @@
   "wheel_r": 0.375,
   "wheel_r_rear": 0.375,
   "front_axle": -1.517,
-  "tris": 9315,
-  "kb": 265,
+  "tris": 9343,
+  "kb": 279,
   "police": false
  },
  "offroad": {
@@ -60,8 +60,8 @@
   "wheel_r": 0.47,
   "wheel_r_rear": 0.47,
   "front_axle": -1.517,
-  "tris": 9324,
-  "kb": 278,
+  "tris": 9000,
+  "kb": 279,
   "police": false
  },
  "ice": {
@@ -73,7 +73,7 @@
   "wheel_r": 0.37,
   "wheel_r_rear": 0.37,
   "front_axle": -1.517,
-  "tris": 8930,
+  "tris": 8606,
   "kb": 254,
   "police": false
  },
@@ -86,8 +86,8 @@
   "wheel_r": 0.33,
   "wheel_r_rear": 0.33,
   "front_axle": -1.27,
-  "tris": 8746,
-  "kb": 249,
+  "tris": 9018,
+  "kb": 274,
   "police": false
  },
  "r34": {
@@ -99,8 +99,8 @@
   "wheel_r": 0.345,
   "wheel_r_rear": 0.345,
   "front_axle": -1.323,
-  "tris": 8575,
-  "kb": 250,
+  "tris": 8847,
+  "kb": 275,
   "police": false
  },
  "supra": {
@@ -112,8 +112,8 @@
   "wheel_r": 0.352,
   "wheel_r_rear": 0.352,
   "front_axle": -1.297,
-  "tris": 8136,
-  "kb": 235,
+  "tris": 8408,
+  "kb": 261,
   "police": false
  },
  "patrol_hatch": {
@@ -125,8 +125,8 @@
   "wheel_r": 0.33,
   "wheel_r_rear": 0.33,
   "front_axle": -1.328,
-  "tris": 8721,
-  "kb": 259,
+  "tris": 9017,
+  "kb": 286,
   "police": true
  },
  "patrol_estate": {
@@ -138,8 +138,8 @@
   "wheel_r": 0.346,
   "wheel_r_rear": 0.346,
   "front_axle": -1.389,
-  "tris": 8756,
-  "kb": 258,
+  "tris": 9028,
+  "kb": 283,
   "police": true
  },
  "patrol_suv": {
@@ -151,8 +151,8 @@
   "wheel_r": 0.39,
   "wheel_r_rear": 0.39,
   "front_axle": -1.412,
-  "tris": 8898,
-  "kb": 263,
+  "tris": 9194,
+  "kb": 290,
   "police": true
  },
  "patrol_hatch_lo": {

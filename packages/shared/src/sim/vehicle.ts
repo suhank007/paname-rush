@@ -44,6 +44,8 @@ export function makeVehicle(id: number): VehicleState {
     impact: 0,
     wheelSpin: 0,
     stun: 0,
+    scrape: 0,
+    scrapeSide: 1,
   };
 }
 
@@ -65,6 +67,7 @@ export function placeVehicle(v: VehicleState, track: Track, x: number, z: number
   v.nitroOn = false;
   v.boostTime = 0;
   v.impact = 0;
+  v.scrape = 0;
   v.s = track.centerline.wrapS(sUnwrapped);
   v.progress = sUnwrapped;
   v.segIndex = track.centerline.indexAt(sUnwrapped);
@@ -107,6 +110,7 @@ export function stepVehicle(
   v.pz = v.z;
   v.ph = v.h;
   v.impact *= 0.9;
+  v.scrape = 0;
   // a spin-out ignores the controls and scrubs speed (cartoon KO of a car)
   let input = rawInput;
   if (v.stun > 0) {
@@ -270,6 +274,12 @@ function collideWalls(v: VehicleState, track: Track, P: Readonly<VehicleParams>,
       if (!track.queryCircle(cx, cz, P.bodyRadius, contact)) break;
       v.x += contact.nx * contact.depth;
       v.z += contact.nz * contact.depth;
+      const along = Math.abs(-v.vx * contact.nz + v.vz * contact.nx);
+      if (along > 2.5 && along > v.scrape) {
+        // grinding along a wall (presentation only): which side it is on; the wall lies against the push-out direction, the car's right is (-cos h, sin h)
+        v.scrape = along;
+        v.scrapeSide = contact.nx * cosH - contact.nz * sinH >= 0 ? 1 : -1;
+      }
       const vn = v.vx * contact.nx + v.vz * contact.nz;
       if (vn < 0) {
         v.vx -= (1 + P.restitution) * vn * contact.nx;

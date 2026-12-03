@@ -125,6 +125,36 @@ describe('vehicle model', () => {
     expect(worst).toBeLessThan(2.5);
   });
 
+  it('reports a scrape, and which side the wall is on, while the car grinds along it', () => {
+    for (const steer of [0.2, -0.2]) {
+      const sim = new Sim(makeTrack());
+      const v = sim.addVehicle(0);
+      const hard: InputFrame = { ...makeInput(), throttle: 1, steer };
+      let seen = 0;
+      let side = 0;
+      let during = 0;
+      for (let t = 0; t < 60 * 10; t++) {
+        sim.step([hard]);
+        if (v.scrape > 0) {
+          seen++;
+          side = v.scrapeSide;
+          during = Math.max(during, v.scrape);
+        }
+      }
+      // steering right drives the car into a wall on its right (+1), steering left into one on its left (-1)
+      expect(seen).toBeGreaterThan(5);
+      expect(during).toBeGreaterThan(2.5);
+      expect(side).toBe(Math.sign(steer));
+    }
+    // a car that never touches a wall never scrapes
+    const calm = new Sim(makeTrack());
+    const c = addOnStraight(calm);
+    for (let t = 0; t < 60 * 3; t++) {
+      calm.step([{ ...makeInput(), throttle: 1 }]);
+      expect(c.scrape).toBe(0);
+    }
+  });
+
   it('resets to the road with zero speed', () => {
     const sim = new Sim(makeTrack());
     const v = sim.addVehicle(0);

@@ -3,7 +3,7 @@
  * squeal, wind, rain, impacts, weapons, sirens, UI and a small generated musette-waltz loop, each on an effects or
  * music bus under a master volume. `docs/AUDIO_NEEDS.md` lists what a sound designer would deliver to replace it.
  */
-export type SfxKind = 'gun' | 'ping' | 'hit' | 'copshot' | 'neigh' | 'shot' | 'rocket' | 'boom' | 'ko' | 'punch' | 'kick' | 'impact' | 'pickup' | 'busted' | 'crate' | 'dry' | 'ui' | 'go' | 'swap';
+export type SfxKind = 'gun' | 'ping' | 'hit' | 'copshot' | 'neigh' | 'shot' | 'rocket' | 'boom' | 'ko' | 'punch' | 'kick' | 'impact' | 'pickup' | 'busted' | 'crate' | 'dry' | 'ui' | 'go' | 'swap' | 'laser' | 'zap' | 'bikecall';
 
 export interface AudioFrame {
   /** True while a race is running (engine and ambience play only then). */
@@ -272,6 +272,23 @@ export class AudioEngine {
       case 'copshot':
         this.burst(0.07, 0.12 * k, 1500, 'bandpass');
         this.tone('square', 720, 280, 0.06, 0.05 * k);
+        break;
+      case 'laser':
+        // a quick falling "pew"
+        this.tone('sawtooth', 1900, 380, 0.13, 0.07 * k);
+        this.tone('square', 2600, 900, 0.05, 0.03 * k);
+        break;
+      case 'zap':
+        // the taser: a buzzing crackle
+        this.burst(0.5, 0.17, 3800, 'highpass');
+        this.tone('sawtooth', 130, 190, 0.5, 0.09);
+        this.tone('square', 520, 380, 0.4, 0.04, 0.05);
+        break;
+      case 'bikecall':
+        // a short two-tone motorcycle siren "wee-woo"
+        this.tone('square', 760, 980, 0.2, 0.07);
+        this.tone('square', 980, 640, 0.24, 0.07, 0.2);
+        this.burst(0.35, 0.05, 700, 'lowpass');
         break;
       case 'neigh':
         // a horse's whinny: a falling, wavering whistle with some breath

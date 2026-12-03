@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Quality, TimeOfDay, Weather } from '../core/config';
+import { setCarEnvironment } from '../vehicle/car';
 
 interface Preset {
   skyTop: number;
@@ -124,6 +125,9 @@ const WORLD_PRESETS: Record<TimeOfDay, Preset> = {
   },
 };
 
+/** Extra exposure when the picture goes through the post-processing chain. */
+const GRADED_EXPOSURE: Record<TimeOfDay, number> = { morning: 1.0, sunset: 1.08, night: 1.7 };
+
 const SKY_VERT = /* glsl */ `
 varying vec3 vDir;
 void main() {
@@ -169,6 +173,9 @@ export class Atmosphere {
   /** How strongly lamps and lit windows glow: full at night, a little in heavy rain. */
   lights = 0;
   private envRT: THREE.WebGLRenderTarget | null = null;
+  /** The reflection map that was replaced last time: kept alive one more round because materials may still point at it. */
+  private oldEnvRT: THREE.WebGLRenderTarget | null = null;
+  private envKey = '';
   private readonly pmrem: THREE.PMREMGenerator;
   private tod: TimeOfDay = 'morning';
   get timeOfDay(): TimeOfDay {
@@ -178,6 +185,10 @@ export class Atmosphere {
   private viewScale = 1;
   private readonly skyMat: THREE.ShaderMaterial;
   private dir = new THREE.Vector3();
+  /** Where the sun is, as a unit direction (do not change it). */
+  get sunDirection(): THREE.Vector3 {
+    return this.dir;
+  }
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -230,22 +241,54 @@ export class Atmosphere {
     this.pmrem = new THREE.PMREMGenerator(renderer);
   }
 
+  /** The tone a wet road takes on from the sky above it (used when there is no mirror view). */
+  get skyTint(): THREE.Color {
+    const h = this.skyMat.uniforms['uHorizon']!.value as THREE.Color;
+    const t = this.skyMat.uniforms['uTop']!.value as THREE.Color;
+    return h.clone().lerp(t, 0.35);
+  }
+
   /** Sky reflections for wet surfaces; null while it is dry. */
   get environment(): THREE.Texture | null {
     return this.rain > 0 ? (this.envRT?.texture ?? null) : null;
   }
 
-  private rebuildEnvironment(): void {
+  /** The sky as a reflection map, always: car paint, chrome and glass mirror it (and the sun's glint). */
+  get reflection(): THREE.Texture | null {
+    return this.envRT?.texture ?? null;
+  }
+
+  /** Re-renders the sky into the reflection map when the light changed (time of day, weather, look); otherwise leaves it alone. */
+  private rebuildEnvironment(key: string): void {
+    if (key === this.envKey && this.envRT) return;
+    this.envKey = key;
     const env = new THREE.Scene();
     const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), this.skyMat);
     dome.scale.setScalar(50);
     env.add(dome);
-    this.envRT?.dispose();
+    // a dim warm floor under the horizon, so the lower body mirrors "street" rather than a bright band of haze
+    const floorCol = new THREE.Color(this.skyMat.uniforms['uHorizon']!.value as THREE.Color).multiplyScalar(0.38);
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 24), new THREE.MeshBasicMaterial({ color: floorCol, fog: false }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -4;
+    env.add(floor);
+    this.oldEnvRT?.dispose();
+    this.oldEnvRT = this.envRT;
     this.envRT = this.pmrem.fromScene(env, 0.02, 1, 200);
     dome.geometry.dispose();
+    floor.geometry.dispose();
+    (floor.material as THREE.Material).dispose();
+    setCarEnvironment(this.envRT.texture);
   }
 
   private worldLook = false;
+  private graded = false;
+
+  /** With the post-processing chain the sky is tone mapped and colour-encoded like everything else, so it must be written as plain linear colour. */
+  setGraded(on: boolean): void {
+    this.graded = on;
+    this.apply(this.tod);
+  }
 
   /** Switches between the race-route presets and the miniature-city look. */
   setWorldLook(on: boolean): void {
@@ -276,7 +319,7 @@ export class Atmosphere {
     this.skyMat.uniforms['uHorizon']!.value = horizon;
     // no explicit middle stop: halfway between the two, which is exactly the old straight gradient
     this.skyMat.uniforms['uMid']!.value = p.skyMid !== undefined ? grey(p.skyMid, 0.8, 0.8) : horizon.clone().lerp(top, 0.5);
-    this.skyMat.uniforms['uSrgb']!.value = this.worldLook ? 1 : 0;
+    this.skyMat.uniforms['uSrgb']!.value = this.worldLook && !this.graded ? 1 : 0;
     this.skyMat.uniforms['uSunDir']!.value = new THREE.Vector3(...p.sunDir).normalize();
     this.skyMat.uniforms['uSunColor']!.value = new THREE.Color(p.sun);
     this.skyMat.uniforms['uNight']!.value = p.night;
@@ -291,11 +334,12 @@ export class Atmosphere {
     this.sun.color.copy(grey(p.sun, 0.6, 0.9));
     this.sun.intensity = p.sunIntensity * (wet ? 0.3 : 1);
     this.dir.set(...p.sunDir).normalize();
-    this.renderer.toneMappingExposure = p.exposure;
+    // the post-processing chain tone maps the sky as well (it used to be written raw), so the dark presets need more light to read as they used to
+    this.renderer.toneMappingExposure = p.exposure * (this.graded ? GRADED_EXPOSURE[tod] : 1);
     this.night = p.night;
     this.rain = wet;
     this.lights = Math.max(p.night, wet * 0.42);
-    if (wet) this.rebuildEnvironment();
+    this.rebuildEnvironment(`${tod}|${wet}|${this.worldLook ? 1 : 0}`);
   }
 
   /** Keep the sky centred on the camera and the shadow frustum centred on the car. */

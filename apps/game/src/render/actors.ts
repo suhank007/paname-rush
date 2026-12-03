@@ -11,6 +11,7 @@ const PED_HIGH: PedId[] = ['businessman', 'grandma', 'tourist', 'jogger', 'stude
 const PED_LOW: PedId[] = ['businessman', 'grandma', 'jogger', 'child'];
 const WHITE = new THREE.Color(0xffffff);
 const MAX_BOLTS = 24;
+const MAX_LASERS = 24;
 const MAX_TRACERS = 64;
 const MAX_ROCKETS = 6;
 const MAX_STARS = 60;
@@ -36,6 +37,8 @@ export class Actors {
   private pedSlots: number[] = [];
   private readonly pedCap: number;
   private readonly bolts: THREE.InstancedMesh;
+  /** The police bikers' laser bolts: long, thin and bright blue-white. */
+  private readonly lasers: THREE.InstancedMesh;
   private readonly rockets: THREE.InstancedMesh;
   private readonly copRockets: THREE.InstancedMesh;
   private readonly rivalRockets: THREE.InstancedMesh;
@@ -94,6 +97,12 @@ export class Actors {
     this.bolts.frustumCulled = false;
     this.bolts.count = 0;
     this.group.add(this.bolts);
+
+    const laserGeo = own(new THREE.BoxGeometry(0.1, 0.1, 2.6));
+    this.lasers = new THREE.InstancedMesh(laserGeo, own(new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 2.4, 4.0), toneMapped: false })), MAX_LASERS);
+    this.lasers.frustumCulled = false;
+    this.lasers.count = 0;
+    this.group.add(this.lasers);
 
     const tracerGeo = own(new THREE.BoxGeometry(0.06, 0.06, 2.2));
     this.tracers = new THREE.InstancedMesh(tracerGeo, own(new THREE.MeshBasicMaterial({ color: 0xffe27a })), MAX_TRACERS);
@@ -232,7 +241,7 @@ export class Actors {
     }
     if (this.burst.length >= MAX_BOOMS) this.burst.shift();
     this.burst.push({ x, y, z, age: 0 });
-    this.fx.explosion(x, y, z);
+    this.fx.explosion(x, y, z, y - 1 + 0.1);
   }
 
   /** `lift` is the road offset above the centreline (0.14 in districts). */
@@ -293,6 +302,7 @@ export class Actors {
 
     // projectiles
     let nb = 0;
+    let nl = 0;
     let nr = 0;
     let nt = 0;
     let nc = 0;
@@ -300,13 +310,15 @@ export class Actors {
     let nrr = 0;
     this.frameNo++;
     for (const b of sys.projectiles) {
-      const y = playerY + (b.kind === 'bullet' || b.kind === 'copBullet' ? 0.95 : 1.2);
+      const y = playerY + (b.kind === 'bullet' || b.kind === 'copBullet' || b.kind === 'laser' ? 0.95 : 1.2);
       e.set(0, Math.atan2(b.vx, b.vz), 0);
       q.setFromEuler(e);
       p.set(b.x, y, b.z);
       m.compose(p, q, s.set(1, 1, 1));
       if (b.kind === 'blaster') {
         if (nb < MAX_BOLTS) this.bolts.setMatrixAt(nb++, m);
+      } else if (b.kind === 'laser') {
+        if (nl < MAX_LASERS) this.lasers.setMatrixAt(nl++, m);
       } else if (b.kind === 'bullet') {
         if (nt < MAX_TRACERS) this.tracers.setMatrixAt(nt++, m);
       } else if (b.kind === 'copBullet') {
@@ -322,6 +334,8 @@ export class Actors {
       }
     }
     this.bolts.count = nb;
+    this.lasers.count = nl;
+    this.lasers.instanceMatrix.needsUpdate = true;
     this.rockets.count = nr;
     this.copRockets.count = ncr;
     this.copRockets.instanceMatrix.needsUpdate = true;
@@ -360,17 +374,17 @@ export class Actors {
     for (let i = this.burst.length - 1; i >= 0; i--) {
       const b = this.burst[i]!;
       b.age += dt;
-      if (b.age > 0.45) {
+      if (b.age > 0.2) {
         this.burst.splice(i, 1);
         continue;
       }
     }
     for (const b of this.burst) {
-      const k = b.age / 0.45;
+      const k = b.age / 0.2; // only the white-hot first instant; the flames and smoke are flipbook sprites
       p.set(b.x, b.y, b.z);
-      m.compose(p, q.identity(), s.setScalar(0.5 + 6.5 * Math.sqrt(k)));
+      m.compose(p, q.identity(), s.setScalar(0.4 + 1.8 * Math.sqrt(k)));
       this.booms.setMatrixAt(nbm, m);
-      this.booms.setColorAt(nbm, c.setRGB(1 - k, 0.62 * (1 - k), 0.2 * (1 - k)));
+      this.booms.setColorAt(nbm, c.setRGB(0.8 * (1 - k), 0.5 * (1 - k), 0.16 * (1 - k)));
       nbm++;
     }
     this.booms.count = nbm;

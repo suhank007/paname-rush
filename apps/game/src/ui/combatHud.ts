@@ -14,48 +14,60 @@ interface Bubble {
 }
 
 const CSS = `
-#combat { position: fixed; inset: 0; pointer-events: none; z-index: 3; font-family: inherit; }
+#combat { position: fixed; inset: 0; pointer-events: none; z-index: 3; font-family: var(--f-ui); font-synthesis: none; }
 #combat .hidden { display: none; }
-#cWeapon { position: absolute; right: 18px; bottom: 96px; text-align: right; padding: 8px 12px; border-radius: 12px; background: rgba(20,28,34,.55); backdrop-filter: blur(4px); font-weight: 800; letter-spacing: .06em; min-width: 150px; }
-#cWeapon small { display: block; font-size: 11px; opacity: .65; letter-spacing: .08em; }
-#cWeapon b { font-size: 24px; color: #7fe8ff; }
-#cWeapon.rocket b { color: #ffb347; }
-#cWeapon.gun b { color: #ffe27a; }
-#cRocket { position: absolute; right: 18px; bottom: 168px; text-align: right; padding: 6px 12px; border-radius: 12px; background: rgba(20,28,34,.55); backdrop-filter: blur(4px); font-weight: 800; letter-spacing: .06em; min-width: 150px; }
-#cRocket small { display: block; font-size: 11px; opacity: .65; letter-spacing: .08em; }
-#cRocket b { font-size: 20px; color: #ffb347; }
-#cRocket.dry b { color: #ff6b6b; }
-#cArmor { position: absolute; right: 18px; bottom: 60px; width: 150px; padding: 5px 10px 7px; border-radius: 10px; background: rgba(20,28,34,.55); backdrop-filter: blur(4px); font-size: 10.5px; font-weight: 800; letter-spacing: .08em; opacity: .9; }
-#cArmor i { display: block; margin-top: 3px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.16); position: relative; overflow: hidden; }
-#cArmor i::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--a, 100%); background: #7fe8ff; transition: width .12s; }
-#cArmor.low i::after { background: #ff6b6b; }
+#cWeapon, #cRocket { position: absolute; right: max(16px, env(safe-area-inset-right)); text-align: right; min-width: 176px; padding: 5px 14px 4px 28px; background: rgba(16,22,27,.86); border-right: 6px solid var(--acc, #7fe8ff); clip-path: polygon(16px 0, 100% 0, 100% 100%, 0 100%); }
+#cWeapon { bottom: 78px; --acc: #7fe8ff; }
+#cRocket { bottom: 148px; --acc: #ffb347; }
+#cWeapon small, #cRocket small { display: block; font: 800 12px/1.15 var(--f-ui); letter-spacing: .1em; color: rgba(255,255,255,.74); }
+#cWeapon b, #cRocket b { display: block; font: 700 40px/.92 var(--f-display); letter-spacing: .03em; color: var(--acc); }
+#cRocket b { font-size: 32px; }
+#cWeapon.rocket { --acc: #ffb347; }
+#cWeapon.gun { --acc: #ffe27a; }
+#cWeapon.dry, #cRocket.dry { --acc: #ff6b6b; }
+#cArmor { position: absolute; right: max(20px, env(safe-area-inset-right)); bottom: 28px; width: 176px; font: 700 17px/1 var(--f-display); letter-spacing: .14em; color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.7), 1px 0 0 rgba(0,0,0,.7), -1px 0 0 rgba(0,0,0,.7); }
+#cArmor i { display: block; margin-top: 4px; height: 16px; border: 3px solid #10161b; border-radius: 4px; background: rgba(16,22,27,.82); box-shadow: 0 0 0 2px rgba(255,255,255,.88), 0 5px 0 rgba(0,0,0,.4); position: relative; overflow: hidden; transform: skewX(-18deg); }
+#cArmor i::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--a, 100%); background: linear-gradient(180deg, #b9f4ff, #7fe8ff 45%, #3aa9c8); transition: width .12s; }
+#cArmor.low i::after { background: linear-gradient(180deg, #ffb1a8, #ff6b6b 45%, #c2342e); }
+#cArmor.low { animation: pnBlink2 .5s steps(2) infinite; }
 body.hurt::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 4; box-shadow: inset 0 0 90px 22px rgba(255, 60, 40, .55); }
-#cWeapon.dry b { color: #ff6b6b; }
-#cWanted { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); text-align: center; font-weight: 900; letter-spacing: .12em; text-shadow: 0 2px 6px rgba(0,0,0,.6); }
-#cWanted .stars { font-size: 28px; letter-spacing: .15em; }
-#cWanted .stars i { font-style: normal; color: rgba(255,255,255,.28); }
-#cWanted .stars i.on { color: #ffd84a; text-shadow: 0 0 10px rgba(255,200,40,.8); }
-#cWanted small { display: block; font-size: 12px; opacity: .85; }
+#cWanted { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); text-align: center; font: 700 22px/1 var(--f-display); letter-spacing: .22em; color: #fff; text-shadow: 0 2px 0 #10161b, 1px 0 0 #10161b, -1px 0 0 #10161b; }
+#cWanted .stars { font-family: system-ui, 'Segoe UI Symbol', sans-serif; font-size: 42px; letter-spacing: .06em; line-height: 1; }
+#cWanted .stars i { font-style: normal; color: rgba(255,255,255,.2); -webkit-text-stroke: 3px #10161b; paint-order: stroke fill; }
+#cWanted .stars i.on { color: #ffd84a; text-shadow: 0 4px 0 #7a4d00, 0 0 16px rgba(255,200,40,.85); }
+#cWanted small { display: block; font-size: 22px; opacity: .95; }
 #cWanted.flash .stars i.on { animation: pnBlink .5s steps(2) infinite; }
 @keyframes pnBlink { 50% { color: #ff4040; } }
-#cKos { position: absolute; top: 74px; left: 50%; transform: translateX(-50%); font-weight: 900; font-size: 15px; letter-spacing: .12em; text-shadow: 0 2px 6px rgba(0,0,0,.6); }
-#cBanner { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); font-size: clamp(34px, 6vw, 64px); font-weight: 900; letter-spacing: .12em; color: #ff3b3b; text-shadow: 0 3px 0 #5b0d0d, 0 0 24px rgba(255,60,60,.6); white-space: nowrap; }
-#cBanner.busted { color: #4aa3ff; text-shadow: 0 3px 0 #0b2a5b, 0 0 24px rgba(60,140,255,.7); }
+#cKos { position: absolute; top: 96px; left: 50%; transform: translateX(-50%) skewX(-10deg); font: 700 28px/1 var(--f-display); letter-spacing: .14em; color: #fff; -webkit-text-stroke: 5px #10161b; paint-order: stroke fill; text-shadow: 0 3px 0 #10161b; }
+#cBanner { position: absolute; left: 50%; top: 24%; transform: translateX(-50%) skewX(-8deg); font: 400 clamp(52px, 9vw, 108px)/1 var(--f-comic); letter-spacing: .06em; color: #ff4b3e; -webkit-text-stroke: 4px #10161b; paint-order: stroke fill; text-shadow: 0 6px 0 #10161b, 0 0 30px rgba(255,60,60,.6); white-space: nowrap; }
+#cBanner.busted { color: #5aaeff; text-shadow: 0 6px 0 #10161b, 0 0 30px rgba(60,140,255,.75); }
 #cBanner.blink { animation: pnBlink2 .45s steps(2) infinite; }
 @keyframes pnBlink2 { 50% { opacity: .35; } }
-#cMini { position: absolute; left: max(16px, env(safe-area-inset-left)); top: var(--mini-top); width: var(--mini-size); height: var(--mini-size); border-radius: 14px; background: rgba(14,19,24,.74); backdrop-filter: blur(4px); }
-.cBubble { position: absolute; transform: translate(-50%, -100%); width: max-content; max-width: 240px; padding: 6px 10px; border-radius: 14px; background: #fffdf6; color: #1b2128; font-weight: 800; font-size: 15px; line-height: 1.15; text-align: center; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
-.cBubble::after { content: ''; position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); border: 7px solid transparent; border-top-color: #fffdf6; border-bottom: 0; }
-.cBubble small { display: block; font-weight: 600; font-size: 11px; opacity: .6; margin-top: 2px; }
+#cMini { position: absolute; left: max(16px, env(safe-area-inset-left)); top: var(--mini-top); width: var(--mini-size); height: var(--mini-size); border-radius: 18px; background: rgba(16,22,27,.84); border: 3px solid rgba(255,255,255,.9); box-shadow: 0 0 0 3px #10161b, 0 7px 0 rgba(0,0,0,.38); }
+.cBubble { position: absolute; transform: translate(-50%, -100%); width: max-content; max-width: 240px; padding: 6px 12px; border-radius: 14px; background: #fffdf6; color: #1b2128; font: 800 16px/1.12 var(--f-ui); text-align: center; box-shadow: 0 0 0 3px #10161b, 0 6px 0 3px #10161b; }
+.cBubble::after { content: ''; position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); border: 8px solid transparent; border-top-color: #fffdf6; border-bottom: 0; }
+.cBubble small { display: block; font-weight: 800; font-size: 11px; opacity: .6; margin-top: 2px; }
 .cBubble.police { background: #e8f0ff; }
 .cBubble.police::after { border-top-color: #e8f0ff; }
-.cPow { position: absolute; transform: translate(-50%, -50%) rotate(-8deg); font-weight: 900; font-size: 34px; color: #ffe14a; -webkit-text-stroke: 2px #b3210f; text-shadow: 0 3px 0 #7a1409; letter-spacing: .04em; }
-body.touch #cWeapon { right: 14px; top: 70px; bottom: auto; min-width: 0; padding: 5px 9px; }
-body.touch #cRocket { right: 14px; top: 176px; bottom: auto; min-width: 0; padding: 4px 9px; }
-body.touch #cRocket b { font-size: 16px; }
-body.touch #cArmor { right: 14px; top: 128px; bottom: auto; width: 110px; }
-body.touch #cWeapon b { font-size: 18px; }
-@media (max-width: 720px) { #cWeapon { bottom: 130px; } }
+.cPow { position: absolute; transform: translate(-50%, -50%) rotate(-8deg); font: 400 44px/1 var(--f-comic); color: #ffe14a; -webkit-text-stroke: 3px #b3210f; paint-order: stroke fill; text-shadow: 0 4px 0 #7a1409; letter-spacing: .05em; }
+body.touch #cWeapon { right: 14px; top: 92px; bottom: auto; min-width: 0; padding: 3px 12px 2px 22px; }
+body.touch #cWeapon b { font-size: 28px; }
+body.touch #cArmor { right: 18px; top: 148px; bottom: auto; width: 120px; font-size: 14px; }
+body.touch #cArmor i { height: 12px; margin-top: 2px; }
+body.touch #cRocket { right: 14px; top: 190px; bottom: auto; min-width: 0; padding: 3px 12px 2px 22px; }
+body.touch #cRocket b { font-size: 24px; }
+body.touch #cWanted { top: 56px; }
+body.touch #cWanted .stars { font-size: 30px; }
+body.touch #cWanted small { font-size: 17px; }
+body.touch #cKos { top: 126px; }
+/* a phone held sideways: the right-hand column is taken by the buttons, so the weapon, armour and rocket plates sit in the top-right corner, left of the camera and language buttons */
+@media (orientation: landscape) {
+  body.touch #cWeapon { right: 152px; top: 12px; }
+  body.touch #cArmor { right: 158px; top: 62px; }
+  body.touch #cRocket { right: 152px; top: 92px; }
+}
+@media (max-width: 720px) { #cWeapon { bottom: 120px; } #cRocket { bottom: 186px; } }
+@media (max-width: 720px), (max-height: 560px) { #cKos { top: 78px; font-size: 22px; } }
 `;
 
 /** Weapon, wanted level, KO count, wrong-way / busted banner, speech bubbles and the minimap. Self-contained DOM. */
@@ -335,6 +347,21 @@ export class CombatHud {
       ctx.fillStyle = blink ? '#ff3b3b' : '#3b7bff';
       ctx.beginPath();
       ctx.arc(px(pc.v.x), pz(pc.v.z), 9, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fill();
+    }
+    // the police bikers: smaller, diamond-shaped, flashing the other way round
+    for (const bk of sys.bikers) {
+      if (!bk.active) continue;
+      ctx.fillStyle = bk.state === 'ko' ? '#9aa6b2' : blink ? '#3b7bff' : '#ff3b3b';
+      const bx = px(bk.x);
+      const bz = pz(bk.z);
+      ctx.beginPath();
+      ctx.moveTo(bx, bz - 8);
+      ctx.lineTo(bx + 6.5, bz);
+      ctx.lineTo(bx, bz + 8);
+      ctx.lineTo(bx - 6.5, bz);
+      ctx.closePath();
       ctx.stroke();
       ctx.fill();
     }

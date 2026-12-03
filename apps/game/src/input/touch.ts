@@ -4,8 +4,8 @@ import { bindingOf, type HeldInput } from './bindings';
 const CSS = `
 #touch { position: fixed; inset: 0; z-index: 4; display: none; pointer-events: none; touch-action: none; -webkit-user-select: none; user-select: none; }
 #touch.show { display: block; }
-#touch .tb { position: absolute; pointer-events: auto; touch-action: none; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); background: rgba(20,28,34,.45); backdrop-filter: blur(3px); color: #fff; font: 800 13px/1 inherit; letter-spacing: .06em; display: grid; place-items: center; }
-#touch .tb.down { background: rgba(242,194,48,.75); color: #1b2128; border-color: #f2c230; }
+#touch .tb { position: absolute; pointer-events: auto; touch-action: none; border-radius: 50%; border: 3px solid rgba(255,255,255,.85); background: rgba(16,22,27,.58); box-shadow: 0 5px 0 rgba(0,0,0,.4); color: #fff; font: 700 20px/1 var(--f-display); letter-spacing: .1em; display: grid; place-items: center; }
+#touch .tb.down { background: rgba(242,194,48,.92); color: #10161b; border-color: #fff; translate: 0 3px; box-shadow: 0 2px 0 rgba(0,0,0,.4); }
 #touch .steer { width: 22vmin; height: 22vmin; max-width: 128px; max-height: 128px; bottom: calc(12px + env(safe-area-inset-bottom)); font-size: 28px; }
 #touch .gas { width: 24vmin; height: 24vmin; max-width: 140px; max-height: 140px; right: calc(14px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); }
 #touch .brake { width: 17vmin; height: 17vmin; max-width: 96px; max-height: 96px; right: calc(166px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); }

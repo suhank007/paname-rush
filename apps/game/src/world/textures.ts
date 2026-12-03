@@ -72,21 +72,59 @@ export function cobbleTexture(aniso: number): THREE.CanvasTexture {
   return toTexture(c, { aniso });
 }
 
-export function paverTexture(aniso: number): THREE.CanvasTexture {
+/**
+ * The ground of the city: old Paris setts. One tile is 8 m (`terrain.ts` TILE); the stones are about 22 cm, laid in staggered courses, each with its own
+ * tone, a pale edge catching the light on its top left, a dark joint, and slow patches of grime and moss between them. Wet weather darkens it
+ * through the road shader, and the stones keep their relief because they are painted, not flat.
+ */
+export function paverTexture(aniso: number, size = 512): THREE.CanvasTexture {
   const rng = new Rng(31);
-  const { c, g } = makeCanvas(256, 256);
-  g.fillStyle = '#a7a397';
-  g.fillRect(0, 0, 256, 256);
-  speckle(g, 256, 256, 2500, rng, 0.12);
-  g.strokeStyle = 'rgba(70,66,58,0.55)';
-  g.lineWidth = 2;
-  for (let i = 0; i <= 256; i += 64) {
-    g.beginPath();
-    g.moveTo(i, 0);
-    g.lineTo(i, 256);
-    g.moveTo(0, i);
-    g.lineTo(256, i);
-    g.stroke();
+  const { c, g } = makeCanvas(size, size);
+  g.fillStyle = '#4b4842';
+  g.fillRect(0, 0, size, size);
+  const rows = Math.round(size / 15);
+  const rowH = size / rows;
+  const tones = [[150, 146, 136], [138, 134, 126], [160, 152, 138], [128, 126, 122], [146, 138, 124], [118, 120, 118]];
+  for (let r = 0; r < rows; r++) {
+    const cols = Math.round(size / (rowH * 1.25));
+    const w = size / cols;
+    const off = (r % 2) * (w / 2) + rng.range(-1, 1);
+    for (let k = -1; k < cols; k++) {
+      const t = tones[rng.int(0, tones.length)]!;
+      const j = rng.range(-9, 9);
+      const x = k * w + off + 0.9;
+      const y = r * rowH + 0.9;
+      const sw = w - 1.8 - rng.range(0, 1.2);
+      const sh = rowH - 1.8 - rng.range(0, 1);
+      g.fillStyle = `rgb(${t[0]! + j},${t[1]! + j},${t[2]! + j})`;
+      g.beginPath();
+      g.roundRect(x, y, sw, sh, Math.min(sw, sh) * 0.32);
+      g.fill();
+      // a stone is a little domed: lighter on its top left, darker on its bottom right
+      const grad = g.createLinearGradient(x, y, x + sw, y + sh);
+      grad.addColorStop(0, 'rgba(255,250,235,0.16)');
+      grad.addColorStop(0.5, 'rgba(255,250,235,0)');
+      grad.addColorStop(1, 'rgba(20,18,14,0.2)');
+      g.fillStyle = grad;
+      g.beginPath();
+      g.roundRect(x, y, sw, sh, Math.min(sw, sh) * 0.32);
+      g.fill();
+    }
+  }
+  speckle(g, size, size, Math.round(size * size * 0.018), rng, 0.16);
+  // grime and moss gathering in the joints, in large soft blotches (drawn twice, shifted by a whole tile, so the tile still repeats)
+  for (let i = 0; i < 26; i++) {
+    const bx = rng.range(0, size);
+    const by = rng.range(0, size);
+    const rad = rng.range(size * 0.05, size * 0.16);
+    const moss = rng.next() < 0.3;
+    for (const [dx, dy] of [[0, 0], [size, 0], [0, size], [size, size], [-size, 0], [0, -size]] as const) {
+      const gr = g.createRadialGradient(bx + dx, by + dy, 0, bx + dx, by + dy, rad);
+      gr.addColorStop(0, moss ? 'rgba(70,86,48,0.2)' : 'rgba(30,28,24,0.2)');
+      gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr;
+      g.fillRect(bx + dx - rad, by + dy - rad, rad * 2, rad * 2);
+    }
   }
   return toTexture(c, { aniso });
 }
@@ -200,7 +238,7 @@ export function loadFacadeKitImages(): Promise<FacadeKitImages | null> {
         if (!res.ok) throw new Error(`textures/${name}: HTTP ${res.status}`);
         return createImageBitmap(await res.blob());
       };
-      const [map, emissive] = await Promise.all([get('facade_kit.webp'), get('facade_kit_emissive.webp')]);
+      const [map, emissive] = await Promise.all([get('facade_kit.webp'), get('facade_kit_emissive.webp'), loadSignFont()]);
       if (map.width % KIT.W !== 0 || map.height * KIT.W !== map.width * KIT.H) throw new Error(`facade_kit.webp is ${map.width}x${map.height}, not a multiple of ${KIT.W}x${KIT.H}`);
       return { map, emissive };
     } catch (e) {
@@ -211,18 +249,94 @@ export function loadFacadeKitImages(): Promise<FacadeKitImages | null> {
   return kitImages;
 }
 
+/** The sign painter's face: the condensed capitals the game already ships for its HUD. Waits (briefly) for it, so the first atlas is painted with it. */
+async function loadSignFont(): Promise<void> {
+  try {
+    await Promise.race([document.fonts.load("700 40px 'Teko'"), new Promise((r) => setTimeout(r, 1500))]);
+  } catch {
+    /* the fallback face is used */
+  }
+}
+
+/**
+ * The names above the shops. The generated atlas leaves each fascia board blank (a green, a yellow, a dark board with a gold rule); the lettering is
+ * painted here, at load, in the same logical coordinates the shader reads, so it scales with the atlas and costs nothing at runtime. At night the
+ * letters also go into the emissive atlas, so the signs glow.
+ */
+interface SignSpec {
+  cell: number;
+  text: string;
+  /** Centre and size of the lettering box, in logical atlas pixels inside the cell. */
+  cx: number;
+  cy: number;
+  w: number;
+  h: number;
+  color: string;
+}
+
+const SIGNS: readonly SignSpec[] = [
+  { cell: 0, text: 'CAFÉ DU MARCHÉ', cx: 144.5, cy: 27.5, w: 168, h: 15, color: '#f4e7c3' },
+  { cell: 1, text: 'BOULANGERIE', cx: 144.5, cy: 28.5, w: 184, h: 16, color: '#5a3317' },
+  { cell: 3, text: 'FLEURISTE', cx: 143.5, cy: 30, w: 176, h: 16, color: '#f1e3b8' },
+  { cell: 6, text: 'BRASSERIE', cx: 144.5, cy: 32, w: 150, h: 18, color: '#e8c778' },
+  { cell: 7, text: 'FRUITS & LÉGUMES', cx: 146, cy: 31.5, w: 184, h: 15, color: '#efd98f' },
+];
+
+function paintShopSigns(colour: CanvasRenderingContext2D, glow: CanvasRenderingContext2D, scale: number): void {
+  const face = "'Teko', 'Arial Narrow', 'Helvetica Neue', Impact, sans-serif";
+  for (const sign of SIGNS) {
+    const ox = (sign.cell % 4) * KIT.shopW;
+    const oy = Math.floor(sign.cell / 4) * KIT.shopH;
+    for (const g of [colour, glow]) {
+      g.save();
+      g.textAlign = 'center';
+      g.textBaseline = 'alphabetic';
+      // the biggest letters that fit the board's height and width (a condensed face, so most of the width is spare)
+      let size = sign.h * 1.7 * scale;
+      g.font = `700 ${size}px ${face}`;
+      (g as unknown as { letterSpacing: string }).letterSpacing = `${(size * 0.07).toFixed(2)}px`;
+      let m = g.measureText(sign.text);
+      const fit = Math.min(1, (sign.w * scale) / m.width, (sign.h * scale) / Math.max(1, m.actualBoundingBoxAscent));
+      if (fit < 1) {
+        size *= fit;
+        g.font = `700 ${size}px ${face}`;
+        (g as unknown as { letterSpacing: string }).letterSpacing = `${(size * 0.07).toFixed(2)}px`;
+        m = g.measureText(sign.text);
+      }
+      const x = (ox + sign.cx) * scale;
+      const base = (oy + sign.cy) * scale + m.actualBoundingBoxAscent / 2;
+      // the walls are baked wound so that the atlas runs right to left as seen from the street: the lettering is painted mirrored, to read true
+      g.translate(x, 0);
+      g.scale(-1, 1);
+      if (g === colour) {
+        // a hairline of shadow under the letters lifts them off the board
+        g.fillStyle = 'rgba(0,0,0,0.38)';
+        g.fillText(sign.text, -scale * 0.6, base + scale * 0.7);
+        g.fillStyle = sign.color;
+      } else {
+        g.fillStyle = 'rgba(255,214,140,0.95)';
+      }
+      g.fillText(sign.text, 0, base);
+      g.restore();
+    }
+  }
+}
+
 function facadeKitFromImages(aniso: number, images: FacadeKitImages, quality: 'high' | 'low'): { map: THREE.CanvasTexture; emissive: THREE.CanvasTexture } {
   // low quality (phones) uses half the resolution: a quarter of the texture memory
   const native = images.map.width / KIT.W;
   const scale = quality === 'high' ? native : Math.max(1, native / 2);
-  const draw = (img: ImageBitmap): THREE.CanvasTexture => {
+  const draw = (img: ImageBitmap): { c: HTMLCanvasElement; g: CanvasRenderingContext2D } => {
     const { c, g } = makeCanvas(KIT.W * scale, KIT.H * scale);
     g.imageSmoothingEnabled = true;
     g.imageSmoothingQuality = 'high';
     g.drawImage(img, 0, 0, c.width, c.height);
-    return toTexture(c, { aniso, repeat: false });
+    return { c, g };
   };
-  return { map: draw(images.map), emissive: draw(images.emissive) };
+  const col = draw(images.map);
+  const em = draw(images.emissive);
+  paintShopSigns(col.g, em.g, scale);
+  return { map: toTexture(col.c, { aniso, repeat: false }), emissive: toTexture(em.c, { aniso, repeat: false }) };
 }
 
 /**

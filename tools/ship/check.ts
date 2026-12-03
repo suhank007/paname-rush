@@ -39,6 +39,8 @@ if (count('models/props', '.glb') < 6) errors.push(`only ${count('models/props',
 if (count('models/peds', '.glb') < 8) errors.push(`only ${count('models/peds', '.glb')} of 8 pedestrian models in dist/models/peds`);
 if (count('models/cars', '.glb') < 12) errors.push(`only ${count('models/cars', '.glb')} of 12 cars (9 garage cars and 3 patrol cars) in dist/models/cars`);
 if (!has('models/police/mounted.glb')) errors.push('missing models/police/mounted.glb (the mounted officer)');
+if (!has('brand/cover.jpg')) errors.push('missing brand/cover.jpg (the cover art shown after the Bivonix ident)');
+if (!has('models/police/bike.glb')) errors.push('missing models/police/bike.glb (the police motorcycle)');
 if (has('textures/facade_kit.png') || has('textures/facade_kit_emissive.png')) errors.push('the PNG atlases (2 MB) ship in dist/textures: only the WebP files should');
 if (!has('textures/facade_kit.webp') || !has('textures/facade_kit_emissive.webp')) errors.push('missing the facade kit atlas in dist/textures');
 const districts = has('districts') ? readdirSync(join(dist, 'districts')).filter((d) => has(`districts/${d}/track.json`)) : [];
@@ -79,7 +81,7 @@ if (total > 96 * 1048576) errors.push(`dist is ${(total / 1048576).toFixed(0)} M
 // the first race downloads: page + code + one district + shared models/textures
 const dl = (p: string): number => (has(p) ? statSync(join(dist, p)).size : 0);
 const oneDistrict = has('districts/09-opera-grands-boulevards') ? walk(join(dist, 'districts/09-opera-grands-boulevards')).reduce((n, f) => n + statSync(f).size, 0) : 0;
-ok.push(`first race download is about ${((dl(entry ?? '') + dl('textures/facade_kit.webp') + dl('textures/facade_kit_emissive.webp') + oneDistrict + walk(join(dist, 'models/cars')).reduce((n, f) => n + statSync(f).size, 0) + dl('models/police/mounted.glb')) / 1048576).toFixed(1)} MB before compression (code, atlas, one district, the cars and the mounted officer)`);
+ok.push(`first race download is about ${((dl(entry ?? '') + dl('textures/facade_kit.webp') + dl('textures/facade_kit_emissive.webp') + oneDistrict + walk(join(dist, 'models/cars')).reduce((n, f) => n + statSync(f).size, 0) + dl('models/police/mounted.glb') + dl('models/police/bike.glb')) / 1048576).toFixed(1)} MB before compression (code, atlas, one district, the cars and the mounted officer)`);
 
 // ---- placeholders that need the owner
 const privacy = has('privacy.html') ? readFileSync(join(dist, 'privacy.html'), 'utf8') : '';

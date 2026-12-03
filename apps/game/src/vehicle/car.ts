@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { carSpec, clamp, lerpAngle, type CarSpec, type VehicleState } from '@paname/shared';
+import { findHeadlamps, makeHeadlights } from '../render/headlights';
 
 /**
  * A car in the scene: the loaded `car` model wrapped in three groups (see docs/ASSET_SPEC.md section 5).
@@ -102,6 +103,77 @@ function muzzleFlash(radius = 0.09, length = 0.5): THREE.Mesh {
   return mesh;
 }
 
+/**
+ * The sky as a reflection map for every car (set by the atmosphere whenever the light changes). Cars keep weak references to nothing: the
+ * materials that want it are tagged with `userData.carEnv` (their env-map strength) and registered here, so a new map reaches all of them.
+ */
+let carEnv: THREE.Texture | null = null;
+const carMaterials = new Set<WeakRef<THREE.Material>>();
+
+function applyCarEnv(m: THREE.Material): void {
+  const k = m.userData['carEnv'] as number | undefined;
+  if (k === undefined) return;
+  const s = m as THREE.MeshStandardMaterial;
+  if (s.envMap !== carEnv) {
+    s.envMap = carEnv;
+    s.needsUpdate = true;
+  }
+  s.envMapIntensity = k;
+}
+
+export function setCarEnvironment(tex: THREE.Texture | null): void {
+  carEnv = tex;
+  for (const ref of carMaterials) {
+    const m = ref.deref();
+    if (m) applyCarEnv(m);
+    else carMaterials.delete(ref);
+  }
+}
+
+/** Gloss for a car's materials: clearcoated paint (mirrors the sky and the sun), bright chrome, glass that shows the street, a faint sheen on trim. */
+function glossy(m: THREE.Material, lo: boolean): THREE.Material {
+  const std = m as THREE.MeshStandardMaterial;
+  if (!std.isMeshStandardMaterial) return m;
+  let out: THREE.Material = m;
+  let k: number;
+  switch (m.name) {
+    case 'mat_body':
+    case 'mat_accent': {
+      if (!lo) {
+        // clearcoat is a second specular layer: the lacquer over the paint
+        const p = new THREE.MeshPhysicalMaterial();
+        THREE.MeshStandardMaterial.prototype.copy.call(p, std);
+        p.clearcoat = 1;
+        p.clearcoatRoughness = m.name === 'mat_body' ? 0.07 : 0.18;
+        out = p;
+      }
+      const o = out as THREE.MeshStandardMaterial;
+      o.metalness = Math.max(o.metalness, m.name === 'mat_body' ? 0.5 : 0.35);
+      o.roughness = Math.min(o.roughness, m.name === 'mat_body' ? 0.26 : 0.3);
+      k = 1.15;
+      break;
+    }
+    case 'mat_chrome':
+      std.roughness = Math.min(std.roughness, 0.12);
+      k = 1.5;
+      break;
+    case 'mat_glass':
+      std.roughness = 0.03;
+      std.metalness = 0.55;
+      k = 1.7;
+      break;
+    case 'mat_trim':
+      k = 0.35;
+      break;
+    default:
+      return m;
+  }
+  out.userData['carEnv'] = k;
+  carMaterials.add(new WeakRef(out));
+  applyCarEnv(out);
+  return out;
+}
+
 /** Makes a car from its model: clones the nodes and the materials (paint, lights and sirens are per car). */
 export async function loadCar(id: string, lo = false): Promise<CarRig> {
   const spec = carSpec(id);
@@ -117,7 +189,7 @@ export async function loadCar(id: string, lo = false): Promise<CarRig> {
     const one = (m: THREE.Material): THREE.Material => {
       let c = materials.get(m);
       if (!c) {
-        c = m.clone();
+        c = glossy(m.clone(), lo);
         materials.set(m, c);
       }
       return c;
@@ -196,9 +268,35 @@ export async function loadCar(id: string, lo = false): Promise<CarRig> {
   };
 }
 
-/** Tints a car's paint (the garage's colours); the stripes keep their own colour. */
+const FORWARD = new THREE.Vector3();
+
+/** The colour paint goes when it burns: a near-black brown, not pure black, so a scorched car still shows its lines. */
+const SCORCH = new THREE.Color(0x1b1512);
+
+/**
+ * Wears a car's paint by `d` (0 fresh .. 1 wrecked) from the colour it was given in the garage: darker and sooty, duller, the lacquer going cloudy.
+ * The garage colour and the gloss are kept in `userData`, so the wear can come and go without drifting.
+ */
+function wearPaint(m: THREE.MeshStandardMaterial, d: number): void {
+  const u = m.userData as { base?: THREE.Color; rough?: number; coat?: number; wear?: number };
+  u.base ??= m.color.clone();
+  u.rough ??= m.roughness;
+  const phys = m as THREE.MeshPhysicalMaterial;
+  if (phys.isMeshPhysicalMaterial) u.coat ??= phys.clearcoat;
+  u.wear = d;
+  m.color.copy(u.base).lerp(SCORCH, 0.62 * d).multiplyScalar(1 - 0.18 * d);
+  m.roughness = Math.min(0.9, u.rough + 0.5 * d);
+  if (phys.isMeshPhysicalMaterial) phys.clearcoat = (u.coat ?? 1) * (1 - 0.8 * d);
+}
+
+/** Tints a car's paint (the garage's colours); the stripes keep their own colour. Any wear the car has taken stays on the new colour. */
 export function applyPaint(rig: CarRig, hex: string): void {
-  rig.paint?.color.set(hex);
+  const p = rig.paint;
+  if (!p) return;
+  const wear = (p.userData as { wear?: number }).wear ?? 0;
+  p.color.set(hex);
+  (p.userData as { base?: THREE.Color }).base = p.color.clone();
+  wearPaint(p, wear);
 }
 
 /** Smoothed visual-only state of one car (roll, pitch, wheelie, guns, sirens, gloves) kept between frames. */
@@ -217,8 +315,46 @@ export class CarVisual {
   private wheelieT = -1;
   private siren = false;
   private sirenT = 0;
+  /** Wear from fire and bullets, 0 fresh .. 1 wrecked (set a few steps at a time; see `setDamage`). */
+  private damage = 0;
+  private clock = 0;
+  /** Headlight beams and pools of light (high quality only: set before the cars are made). */
+  static beamsEnabled = false;
+  private readonly beams: THREE.Mesh | null = null;
 
-  constructor(readonly rig: CarRig) {}
+  constructor(readonly rig: CarRig) {
+    if (CarVisual.beamsEnabled) {
+      const beams = makeHeadlights(findHeadlamps(rig.root));
+      if (beams) {
+        rig.lean.add(beams);
+        this.beams = beams;
+      }
+    }
+  }
+
+  /**
+   * How hurt the car looks, 0 fresh .. 1 wrecked: sooty, dull paint, and the headlamps start to flicker when it is bad. Only touches the materials
+   * when the level moves by a visible step.
+   */
+  setDamage(d: number): void {
+    const q = Math.round(clamp(d, 0, 1) * 16) / 16;
+    if (q === this.damage) return;
+    this.damage = q;
+    if (this.rig.paint) wearPaint(this.rig.paint, q);
+    const acc = this.rig.accent;
+    if (acc) {
+      const u = acc.userData as { base?: THREE.Color };
+      u.base ??= acc.color.clone();
+      acc.color.copy(u.base).lerp(SCORCH, 0.5 * q);
+    }
+  }
+
+  /** World position just ahead of the windscreen on the bonnet, where an engine would smoke; `reach` is how far forward of the hood camera. */
+  bonnetWorld(out: THREE.Vector3, reach = 0.9): THREE.Vector3 {
+    const r = this.rig;
+    (r.camHood ?? r.body).getWorldPosition(out);
+    return out.addScaledVector(FORWARD.set(0, 0, 1).applyQuaternion(r.root.quaternion), reach);
+  }
 
   /** Starts the front-wheels-up launch (only meaningful for a car with `spec.wheelie`). */
   startWheelie(): void {
@@ -357,9 +493,13 @@ export class CarVisual {
       r.sirens.matB.emissiveIntensity = on ? (phase ? 0.15 : 3) : 0.1;
     }
 
+    this.clock += dt;
+    // a badly hurt car's headlamps stutter
+    const stutter = this.damage > 0.55 && Math.sin(this.clock * 41) * Math.sin(this.clock * 13.7) > 0.55 ? 0.15 : 1;
+    if (this.beams) this.beams.visible = night > 0.15 && stutter === 1;
     for (const m of r.materials) {
       const e = m as THREE.MeshStandardMaterial;
-      if (e.name === 'mat_light_head') e.emissiveIntensity = 0.5 + night * 2.2;
+      if (e.name === 'mat_light_head') e.emissiveIntensity = (0.5 + night * 2.2) * stutter;
       else if (e.name === 'mat_light_tail') e.emissiveIntensity = 0.5 + night * 1.2 + (v.longAccel < -6 ? 2 : 0);
     }
   }

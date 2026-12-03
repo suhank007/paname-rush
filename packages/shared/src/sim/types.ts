@@ -156,6 +156,9 @@ export interface VehicleState {
   wheelSpin: number;
   /** Seconds left in a cartoon spin-out: controls are ignored and the car scrubs speed. */
   stun: number;
+  /** Presentation only: speed along the wall (m/s) while the car grinds against one this step, else 0; and which side of the car the wall is on (+1 right of travel, -1 left). */
+  scrape: number;
+  scrapeSide: number;
 }
 
 export type SimEventType = 'impact' | 'pickup' | 'driftBoost' | 'lap' | 'checkpoint';

@@ -44,24 +44,7 @@ export interface MenuHandlers {
   onAgain(): void;
   onTrackChange(id: string): void;
   onOpenGarage(): void;
-  /** Free roam: drive anywhere in the stage. */
-  onRoam(): void;
-  /** A different start point was chosen on the stage screen. */
-  onSpawn(label: string): void;
 }
-
-const PLACES: Record<string, { en: string; fr: string }> = {
-  'notre-dame': { en: 'Notre-Dame', fr: 'Notre-Dame' },
-  louvre: { en: 'Louvre', fr: 'Louvre' },
-  eiffel: { en: 'Eiffel Tower', fr: 'Tour Eiffel' },
-  concorde: { en: 'Concorde', fr: 'Concorde' },
-  opera: { en: 'Opéra', fr: 'Opéra' },
-  arc: { en: 'Arc de Triomphe', fr: 'Arc de Triomphe' },
-  'sacre-coeur': { en: 'Sacré-Cœur', fr: 'Sacré-Cœur' },
-  pantheon: { en: 'Panthéon', fr: 'Panthéon' },
-  luxembourg: { en: 'Luxembourg', fr: 'Luxembourg' },
-};
-const placeName = (id: string): string => PLACES[id]?.[getLang()] ?? id;
 
 const DEFAULTS: SetupOptions = { track: '', laps: 3, difficulty: 'normal', tod: 'morning', weather: 'clear', action: true, strong: true };
 
@@ -86,22 +69,7 @@ export class Menus {
   constructor(private readonly h: MenuHandlers) {
     this.buildChips();
     el('btnStart').addEventListener('click', () => this.start());
-    el('btnRoam').addEventListener('click', () => {
-      this.save();
-      h.onRoam();
-    });
     this.chips(el('optStage'), [{ value: 'paris', label: () => t('stage.paris') }], () => 'paris', () => undefined);
-    // free roam or the Grand Prix: the screen shows the options of the one chosen
-    this.chips(
-      el('optMode'),
-      (['race', 'roam'] as const).map((m) => ({ value: m, label: () => t(`mode.${m}` as StringKey) })),
-      () => this.mode,
-      (v) => {
-        this.mode = v;
-        this.setup.dataset['mode'] = v;
-      },
-    );
-    this.setup.dataset['mode'] = this.mode;
     el('btnGarage').addEventListener('click', () => h.onOpenGarage());
     el('btnResume').addEventListener('click', () => h.onResume());
     el('btnRestart').addEventListener('click', () => h.onRestart());
@@ -112,11 +80,7 @@ export class Menus {
       if (e.code !== 'Enter') return;
       if (this.setup.classList.contains('show')) {
         e.preventDefault();
-        if (document.body.classList.contains('classic') || this.mode === 'race') this.start();
-        else if (!el('btnRoam').hidden) {
-          this.save();
-          h.onRoam();
-        }
+        this.start();
       } else if (this.finish.classList.contains('show')) {
         e.preventDefault();
         h.onAgain();
@@ -124,10 +88,7 @@ export class Menus {
     });
   }
 
-  /** 'race' (a Grand Prix on a route through the stage) or 'roam' (drive anywhere). The Grand Prix is what the game opens on; chosen on the stage screen, not saved. */
-  mode: 'roam' | 'race' = 'race';
-
-  /** Fills the route chips from the race routes of the stage (ids that start with world- but are not the free-roam map itself). */
+  /** Fills the route chips from the race routes of the stage (ids that start with world- but are not the bare city map). */
   setRoutes(list: TrackEntry[]): void {
     const routes = list.filter((tr) => tr.id.startsWith('world-') && tr.id !== 'world-paris' && tr.id !== 'world-centre');
     this.routeIds = routes.map((r) => r.id);
@@ -145,6 +106,7 @@ export class Menus {
         // a long route is one lap; a short one is three
         this.options.laps = (routes.find((r) => r.id === v)?.lengthM ?? 0) > 8000 ? 1 : 3;
         this.renderers.forEach((r) => r());
+        this.h.onTrackChange(v); // the grid behind the menu follows
       },
     );
     this.renderers.push(caption);
@@ -153,26 +115,9 @@ export class Menus {
 
   private routeIds: string[] = [];
 
-  /** The place the car starts at in free roam (a landmark label from the map); not persisted. */
-  spawn = '';
-
-  /** Fills the "start at" chips from the map's list of start points. */
-  setSpawns(labels: string[]): void {
-    if (!labels.includes(this.spawn)) this.spawn = labels[0] ?? '';
-    this.chips(
-      el('optSpawn'),
-      labels.map((l) => ({ value: l, label: () => placeName(l) })),
-      () => this.spawn,
-      (v) => {
-        this.spawn = v;
-        this.h.onSpawn(v);
-      },
-    );
-  }
-
-  /** Shows the "explore Paris" button only when the game has a city map to drive in. */
-  setRoamAvailable(on: boolean): void {
-    el('btnRoam').hidden = !on;
+  /** The route the stage screen is on: the chosen one, or the first when the saved track is something else. Empty until the routes are known. */
+  currentRoute(): string {
+    return this.routeIds.includes(this.options.track) ? this.options.track : (this.routeIds[0] ?? '');
   }
 
   private start(): void {
@@ -220,7 +165,7 @@ export class Menus {
     if (!list.some((t) => t.id === this.options.track)) this.options.track = (list.find((t) => t.arrondissement > 0) ?? list[0])?.id ?? '';
     // one compact button per route: 1er, 2e … 20e (a second route in the same arrondissement is marked II); the name of the
     // chosen one is shown underneath. The hand-built test circuit only appears in debug builds.
-    // world maps (Paname World bakes, ids world-*) are not routes: they are reached by URL until the free-roam menu exists
+    // world maps (ids world-*) are not classic routes: the stage's own routes are on the stage screen
     const shown = list.filter((tr) => !tr.id.startsWith('world-') && (tr.arrondissement > 0 || new URLSearchParams(location.search).get('debug') === '1'));
     const seen = new Map<number, number>();
     const label = new Map<string, string>();

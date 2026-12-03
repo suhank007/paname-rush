@@ -22,6 +22,9 @@ export class MotionFx {
   private readonly vignette = document.createElement('div');
   private readonly title = document.createElement('div');
   private readonly banner = document.createElement('div');
+  private readonly siren = document.createElement('div');
+  private readonly tase = document.createElement('div');
+  private readonly callouts = document.createElement('div');
   private readonly speedEl = document.getElementById('speed');
   private level = 0;
   private drawn = false;
@@ -31,6 +34,9 @@ export class MotionFx {
   private bannerUntil = 0;
   private pending: { kicker: string; name: string } | null = null;
   private bannerText: string | null = null;
+  private sirenLevel = 0;
+  private taseLeft = 0;
+  private calloutCount = 0;
 
   constructor() {
     this.canvas.id = 'speedFx';
@@ -41,7 +47,13 @@ export class MotionFx {
     this.title.setAttribute('aria-hidden', 'true');
     this.banner.id = 'landmarkBanner';
     this.banner.setAttribute('role', 'status');
-    document.body.append(this.canvas, this.vignette, this.title, this.banner);
+    this.siren.id = 'sirenWash';
+    this.siren.setAttribute('aria-hidden', 'true');
+    this.tase.id = 'taseFrame';
+    this.tase.setAttribute('aria-hidden', 'true');
+    this.callouts.id = 'callouts';
+    this.callouts.setAttribute('aria-hidden', 'true');
+    document.body.append(this.canvas, this.vignette, this.siren, this.tase, this.callouts, this.title, this.banner);
     window.addEventListener('resize', () => this.resize());
     this.resize();
   }
@@ -65,6 +77,8 @@ export class MotionFx {
       this.boost += ((boosting ? 1 : 0) - this.boost) * (1 - Math.exp(-9 * dt));
     }
     this.vignette.style.opacity = this.boost > 0.01 ? String(this.boost.toFixed(3)) : '0';
+    this.taseLeft = Math.max(0, this.taseLeft - dt);
+    this.tase.classList.toggle('on', this.taseLeft > 0 && !prefersReducedMotion());
     this.speedEl?.classList.toggle('boost', boosting && !prefersReducedMotion());
     this.draw();
     if (this.titleUntil && now > this.titleUntil) {
@@ -84,10 +98,48 @@ export class MotionFx {
     }
   }
 
+  /** How close the sirens are (0..1): the screen edges wash blue and red in turn. Reduced-motion players get a steady, faint tint instead. */
+  setSiren(level: number): void {
+    const l = Math.max(0, Math.min(1, level));
+    if (Math.abs(l - this.sirenLevel) < 0.02 && (l > 0) === (this.sirenLevel > 0)) return;
+    this.sirenLevel = l;
+    this.siren.style.opacity = l > 0.02 ? String((prefersReducedMotion() ? 0.25 : l).toFixed(2)) : '0';
+  }
+
+  /** The taser has hold of the car: a cyan frame crackles round the picture for as long as it lasts. */
+  setTased(seconds: number): void {
+    this.taseLeft = Math.max(this.taseLeft, seconds);
+  }
+
+  /**
+   * A comic-book stinger that slams in, tilts, hangs a moment and flies off ("BIKERS!", "TASER!"). At most three at once; the oldest simply
+   * finishes. Reduced-motion players still get the words, as a plain fade.
+   */
+  callout(text: string, tone: 'blue' | 'red' | 'cyan' | 'yellow' = 'yellow'): void {
+    if (this.calloutCount >= 3 || [...this.callouts.children].some((c) => c.textContent === text)) return;
+    const el = document.createElement('div');
+    el.className = `callout ${tone}`;
+    el.textContent = text;
+    el.style.setProperty('--tilt', `${(Math.random() * 10 - 5).toFixed(1)}deg`);
+    el.style.setProperty('--dx', `${Math.round((Math.random() - 0.5) * 36)}vw`);
+    this.callouts.append(el);
+    this.calloutCount++;
+    const done = (): void => {
+      if (!el.isConnected) return;
+      el.remove();
+      this.calloutCount = Math.max(0, this.calloutCount - 1);
+    };
+    el.addEventListener('animationend', done, { once: true });
+    window.setTimeout(done, 2400); // a backstop: a hidden tab never fires animationend
+  }
+
   /** Stops all effects (paused, menus). */
   idle(): void {
     this.level = 0;
     this.boost = 0;
+    this.taseLeft = 0;
+    this.tase.classList.remove('on');
+    this.setSiren(0);
     this.vignette.style.opacity = '0';
     this.speedEl?.classList.remove('boost');
     this.draw();

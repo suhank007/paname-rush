@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Fast and Notorious: a free-roam arcade driving game in Paris, by Bivonix Studios",
+  "description": "Fast and Notorious: an arcade street-racing and police-chase game in Paris, by Bivonix Studios",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -44,7 +44,8 @@
     "city:render": "/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python tools/blender/assemble_city.py --",
     "assets:profiles": "/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python tools/blender/extract_profiles.py --",
     "assets:blender-cars": "/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python tools/blender/build_cars.py -- --out assets/generated/cars",
-    "assets:blender-mounted": "/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python tools/blender/build_mounted.py -- --out assets/generated/police"
+    "assets:blender-mounted": "/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python tools/blender/build_mounted.py -- --out assets/generated/police",
+    "assets:blender-bikers": "/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python tools/blender/build_bikers.py -- --out assets/generated/police"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

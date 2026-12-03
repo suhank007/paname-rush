@@ -149,3 +149,10 @@ if (mounted) {
 } else {
   console.log('mounted officer: missing (run npm run assets:blender-mounted)');
 }
+const bike = firstExisting([join(root, 'assets/incoming/blender/bike.glb'), join(root, 'assets/generated/police/bike.glb')]);
+if (bike) {
+  copyFileSync(bike, join(pub, 'models/police/bike.glb'));
+  console.log('police biker: yes');
+} else {
+  console.log('police biker: missing (run npm run assets:blender-bikers)');
+}

@@ -389,6 +389,77 @@ class Car:
         hr = room(ub2, 0.16)
         self.box(ub2, 0, z0 + hr / 2, 0.4, hw * 1.3, hr, TRIM, seat)                              # rear bench
         self.box((ua + ub) / 2, 0, z0 + 0.012, span - 0.4, hw * 1.45, 0.03, TRIM, dark)           # floor
+        if not LO:
+            self.build_cockpit(ua, ub, hw, span, room)
+
+    def build_cockpit(self, ua, ub, hw, span, room):
+        """What you see through the side glass: a steering wheel on its column, dials, a console with a gear lever, headrests and door cards.
+        The driver sits on the left of travel (+y), as in the game's right-hand traffic. Every block stays under the roof line (room()).
+        About 400 triangles in all: cars on a grid are all in view at once, so this is kept small."""
+        z0 = self.belt
+        rubber, steel, panel, pale = vcol("#15171a"), vcol("#8c9198"), vcol("#2a2d33"), vcol("#9ba7b3")
+        seat = vcol(self.s.get("seat", "#1a1c20"))
+        yd = hw * 0.36
+        ud = ua + 0.62 + 0.13              # the back face of the dashboard
+        hdash = room(ua + 0.62, 0.1)
+        # the wheel: a ring of eight short bars, tilted back like a real one, with a cross spoke, a hub and the column down to the dash
+        hroom = room(ud + 0.12, 0.62)
+        if hroom > 0.2:
+            rw = min(0.15, hroom * 0.33)
+            zc = z0 + hroom * 0.58
+            uc = ud + 0.1
+            tilt = math.radians(22)
+            n = 8
+            for k in range(n):
+                a = 2 * math.pi * k / n
+                ly, lz = rw * math.cos(a), rw * math.sin(a)
+                self.box(uc - lz * math.sin(tilt), yd + ly, zc + lz * math.cos(tilt), 0.026, 2.1 * rw * math.sin(math.pi / n) + 0.012, 0.026, TRIM, rubber, roll=a + math.pi / 2)
+            self.box(uc, yd, zc, 0.022, 2 * rw, 0.02, TRIM, panel)                      # cross spoke
+            self.cyl(uc, yd, zc, 0.034, 0.045, "u", TRIM, steel, 8)                     # hub
+            self.cyl((uc + ud - 0.04) / 2, yd, zc - 0.05, 0.02, max(0.05, uc - ud + 0.04), "u", TRIM, rubber, 6)  # column
+        # two dials in a small hood on top of the dash, in front of the driver
+        if room(ud, 0.3) > hdash + 0.06:
+            zh = z0 + hdash + 0.026
+            self.box(ud - 0.06, yd, zh, 0.1, 0.36, 0.052, TRIM, rubber)                 # binnacle
+            for dy in (-0.085, 0.085):
+                self.cyl(ud - 0.01, yd + dy, zh, 0.034, 0.014, "u", TRIM, pale, 8)      # dial
+        # centre console between the seats with the gear lever
+        us = ua + span * 0.42
+        c0, c1 = ud + 0.04, us - 0.2
+        if c1 - c0 > 0.16:
+            uc2 = (c0 + c1) / 2
+            hc = room(uc2, 0.14)
+            self.box(uc2, 0, z0 + hc / 2, c1 - c0, 0.13, hc, TRIM, panel)
+            if room(uc2, 0.3) > hc + 0.1:
+                self.cyl(uc2 - (c1 - c0) * 0.1, 0, z0 + hc + 0.06, 0.012, 0.12, "z", TRIM, steel, 6)       # lever
+        # headrests on the front seats
+        for sy in (-1, 1):
+            hb = room(us + 0.2, 0.34)
+            hh = room(us + 0.2, 0.5) - hb
+            if hh > 0.06:
+                hh = min(hh, 0.11)
+                self.box(us + 0.2, sy * hw * 0.36, z0 + hb + hh / 2, 0.07, hw * 0.24, hh, TRIM, seat)
+        # door cards low on both sides, with an armrest
+        um = (ua + ub) / 2
+        for sy in (-1, 1):
+            hd = room(um, 0.2)
+            self.box(um, sy * hw * 0.84, z0 + hd / 2, span * 0.62, 0.03, hd, TRIM, panel)
+            if hd > 0.12:
+                self.box(um - span * 0.04, sy * hw * 0.78, z0 + hd + 0.012, span * 0.3, 0.07, 0.024, TRIM, rubber)
+
+    def build_calipers(self):
+        """Brake calipers behind the spokes, high on the rear of each disc. They are part of the body mesh (they do not spin with the wheel)."""
+        if self.s.get("rim") == "steel":
+            return
+        col = vcol(self.s.get("caliper", "#b3141c"))
+        wi = self.s.get("wheel_in", 0.03)
+        for wu, R, tw in ((self.uf, self.R, self.s["tyre_w"]), (self.ur, self.Rr, self.s.get("tyre_w_rear", self.s["tyre_w"]))):
+            tr = self.HW(wu) - tw / 2 + 0.01 - wi
+            xo = tw * 0.40
+            ang = math.radians(32)
+            r = R * 0.385
+            for sgn in (1, -1):
+                self.box(wu + r * math.cos(ang), sgn * (tr + xo * 0.66), R + r * math.sin(ang), R * 0.24, xo * 0.4, R * 0.34, TRIM, col, pitch=ang)
 
     # ------------------------------------------------------------------ projected decals
     def make_bvh(self):
@@ -605,7 +676,8 @@ def make_wheel_mesh(name, R, w, style, rim_col="#b9bec4", rim_dark=False, bolts=
     seg = 12 if LO else 24
     tyre = vcol("#141518")
     # tyre: revolve a rounded sidewall profile (r, x) about the X axis
-    prof = [(R * 0.60, w * 0.50), (R * 0.76, w * 0.52), (R * 0.93, w * 0.49), (R * 0.995, w * 0.34), (R, w * 0.12), (R, -w * 0.12), (R * 0.995, -w * 0.34), (R * 0.93, -w * 0.49), (R * 0.76, -w * 0.52), (R * 0.60, -w * 0.50)]
+    # the sidewall is one straight run from the rim to the shoulder (a ring for its bulge costs 48 triangles a wheel and is not seen at game distances)
+    prof = [(R * 0.60, w * 0.50), (R * 0.93, w * 0.49), (R * 0.995, w * 0.34), (R, w * 0.12), (R, -w * 0.12), (R * 0.995, -w * 0.34), (R * 0.93, -w * 0.49), (R * 0.60, -w * 0.50)]
     if LO:
         prof = [(R * 0.60, w * 0.50), (R * 0.94, w * 0.48), (R, w * 0.14), (R, -w * 0.14), (R * 0.94, -w * 0.48), (R * 0.60, -w * 0.50)]
     rings = [[bm.verts.new((x, r * math.cos(2 * math.pi * i / seg), r * math.sin(2 * math.pi * i / seg))) for i in range(seg)] for (r, x) in prof]
@@ -629,6 +701,22 @@ def make_wheel_mesh(name, R, w, style, rim_col="#b9bec4", rim_dark=False, bolts=
     for i in range(seg):
         j = (i + 1) % seg
         f([centre, disc[j], disc[i]], vcol("#1b1d20"))
+    # brake disc, seen through the spokes: a darker hat in the middle and the bright swept ring round it, with a few cooling slots (16-sided: it is
+    # small, and the wheels are a third of a car's triangles)
+    if not LO and style != "steel":
+        xd = xo * 0.66
+        dseg = 16
+        for r_in, r_out, c in ((R * 0.17, R * 0.29, vcol("#2b2d31")), (R * 0.29, R * 0.47, vcol("#9ba0a6"))):
+            a_ring = [bm.verts.new((xd, r_in * math.cos(2 * math.pi * i / dseg), r_in * math.sin(2 * math.pi * i / dseg))) for i in range(dseg)]
+            b_ring = [bm.verts.new((xd, r_out * math.cos(2 * math.pi * i / dseg), r_out * math.sin(2 * math.pi * i / dseg))) for i in range(dseg)]
+            for i in range(dseg):
+                j = (i + 1) % dseg
+                f([a_ring[i], a_ring[j], b_ring[j], b_ring[i]], c)
+        for k in range(6):
+            a0 = 2 * math.pi * k / 6
+            a1 = a0 + 0.1
+            pts = [(R * 0.33, a0), (R * 0.43, a0), (R * 0.43, a1), (R * 0.33, a1)]
+            f([bm.verts.new((xd + 0.002, r * math.cos(a), r * math.sin(a))) for (r, a) in pts], vcol("#2a2c30"))
     # spokes
     n = {"5": 5, "6": 6, "10": 10, "8": 8, "mesh": 12, "steel": 8, "thrust": 5}.get(style, 5)
     if LO:
@@ -999,6 +1087,8 @@ def build_car(cid, spec):
         car.build_interior()
     car.make_bvh()
     spec["recipe"](car)
+    if not LO:
+        car.build_calipers()
 
     root = bpy.data.objects.new("car", None)
     bpy.context.collection.objects.link(root)

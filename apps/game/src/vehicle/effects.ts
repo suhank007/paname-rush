@@ -1,42 +1,25 @@
 import * as THREE from 'three';
 import { Rng, type VehicleState } from '@paname/shared';
 import type { CarRig } from './car';
-import { softSpriteTexture } from '../world/textures';
+import { Cloud } from '../render/particles';
+import { flipSheets } from '../render/flipbook';
+import type { SkidMarks } from '../render/skidMarks';
 
 const DEFAULT_MAX = 180;
 
-const VERT = /* glsl */ `
-attribute float aSize;
-attribute float aAlpha;
-varying float vAlpha;
-void main() {
-  vAlpha = aAlpha;
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  gl_PointSize = aSize * (320.0 / -mv.z);
-  gl_Position = projectionMatrix * mv;
-}`;
+export interface VehicleFxContext {
+  /** Where the tyres leave their marks; none means the tyres leave nothing (phones). */
+  skids?: SkidMarks | null;
+  /** Phones: smaller sprite sheets. */
+  lo?: boolean;
+}
 
-const FRAG = /* glsl */ `
-uniform sampler2D uMap;
-uniform vec3 uColor;
-varying float vAlpha;
-void main() {
-  float a = texture2D(uMap, gl_PointCoord).a * vAlpha;
-  gl_FragColor = vec4(uColor, a);
-}`;
-
-/** Pooled drift smoke + nitro flame cones for one vehicle. */
+/** Tyre smoke that billows (a flipbook of puffs), rubber left on the road, and the nitro flame cones, for one vehicle. */
 export class VehicleFx {
   readonly group = new THREE.Group();
-  private readonly points: THREE.Points;
-  private readonly MAX: number;
-  private readonly pos: Float32Array;
-  private readonly size: Float32Array;
-  private readonly alpha: Float32Array;
-  private readonly life: Float32Array;
-  private readonly maxLife: Float32Array;
-  private readonly vel: Float32Array;
-  private cursor = 0;
+  private readonly cloud: Cloud;
+  private readonly skids: SkidMarks | null;
+  private readonly skidKeys: number[] = [];
   /** Seconds of forced rear-tyre smoke (a launch). */
   private forceSmoke = 0;
   private readonly rng = new Rng(99);
@@ -48,28 +31,12 @@ export class VehicleFx {
   constructor(
     private readonly rig: CarRig,
     maxParticles = DEFAULT_MAX,
+    ctx: VehicleFxContext = {},
   ) {
-    this.MAX = maxParticles;
-    this.pos = new Float32Array(maxParticles * 3);
-    this.size = new Float32Array(maxParticles);
-    this.alpha = new Float32Array(maxParticles);
-    this.life = new Float32Array(maxParticles);
-    this.maxLife = new Float32Array(maxParticles);
-    this.vel = new Float32Array(maxParticles * 3);
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
-    geo.setAttribute('aSize', new THREE.BufferAttribute(this.size, 1));
-    geo.setAttribute('aAlpha', new THREE.BufferAttribute(this.alpha, 1));
-    const mat = new THREE.ShaderMaterial({
-      uniforms: { uMap: { value: softSpriteTexture() }, uColor: { value: new THREE.Color(0xdddddd) } },
-      vertexShader: VERT,
-      fragmentShader: FRAG,
-      transparent: true,
-      depthWrite: false,
-    });
-    this.points = new THREE.Points(geo, mat);
-    this.points.frustumCulled = false;
-    this.group.add(this.points);
+    this.cloud = new Cloud(maxParticles, flipSheets(ctx.lo ?? false).smoke, false, true, 0.35);
+    this.group.add(this.cloud.points);
+    this.skids = ctx.skids ?? null;
+    if (this.skids) for (let i = 0; i < rig.smoke.length; i++) this.skidKeys.push(this.skids.newKey());
 
     const coneGeo = new THREE.ConeGeometry(0.11, 0.9, 10);
     coneGeo.rotateX(-Math.PI / 2); // tip points along -Z (behind the car)
@@ -82,56 +49,57 @@ export class VehicleFx {
     }
   }
 
-  private emit(x: number, y: number, z: number, vx: number, vz: number, size: number): void {
-    const i = this.cursor;
-    this.cursor = (this.cursor + 1) % this.MAX;
-    this.pos[i * 3] = x;
-    this.pos[i * 3 + 1] = y;
-    this.pos[i * 3 + 2] = z;
-    this.vel[i * 3] = vx;
-    this.vel[i * 3 + 1] = this.rng.range(0.4, 1.1);
-    this.vel[i * 3 + 2] = vz;
-    this.size[i] = size;
-    this.life[i] = this.maxLife[i] = this.rng.range(0.6, 1.1);
-  }
-
   /** A burst of rear-tyre smoke for `seconds` (the Charger's launch). */
   burst(seconds: number): void {
     this.forceSmoke = seconds;
   }
 
-  update(v: VehicleState, dt: number): void {
+  /** `groundY` is the road under the car (the marks lie on it); `onRoad` false (on the grass, the pavement) leaves smoke but no rubber. */
+  update(v: VehicleState, dt: number, groundY = 0, onRoad = true): void {
     const sliding = Math.abs(v.slip) > 0.2 && v.u > 8;
+    const braking = v.longAccel < -14 && v.u > 12; // a hard stop leaves a lighter mark
     this.forceSmoke = Math.max(0, this.forceSmoke - dt);
-    if (sliding || v.drifting || this.forceSmoke > 0) {
+    const smoking = sliding || v.drifting || this.forceSmoke > 0;
+    if (smoking) {
+      const heavy = Math.min(1, 0.45 + Math.abs(v.slip) * 1.3);
       for (const anchor of this.rig.smoke) {
         anchor.getWorldPosition(this.tmp);
-        const n = this.forceSmoke > 0 ? 2 : Math.random() < 0.7 ? 1 : 0;
+        const n = this.forceSmoke > 0 ? 2 : Math.random() < 0.8 ? 1 : 0;
         for (let k = 0; k < n; k++) {
-          this.emit(this.tmp.x + this.rng.range(-0.2, 0.2), this.tmp.y + 0.1, this.tmp.z + this.rng.range(-0.2, 0.2), v.vx * 0.12 + this.rng.range(-0.6, 0.6), v.vz * 0.12 + this.rng.range(-0.6, 0.6), this.rng.range(0.9, 1.5));
+          this.cloud.emit({
+            x: this.tmp.x + this.rng.range(-0.2, 0.2),
+            y: this.tmp.y + 0.1,
+            z: this.tmp.z + this.rng.range(-0.2, 0.2),
+            vx: v.vx * 0.12 + this.rng.range(-0.6, 0.6),
+            vy: this.rng.range(0.5, 1.3),
+            vz: v.vz * 0.12 + this.rng.range(-0.6, 0.6),
+            size: this.rng.range(1.1, 1.8) * (0.8 + heavy * 0.4),
+            life: this.rng.range(0.9, 1.5),
+            r: 0.86,
+            g: 0.86,
+            b: 0.88,
+            alpha: 0.2 + heavy * 0.22,
+            grow: 1.7,
+            drag: 0.9,
+            rot: this.rng.range(0, 6.28),
+            spin: this.rng.range(-1.2, 1.2),
+          });
         }
       }
     }
-    let alive = 0;
-    for (let i = 0; i < this.MAX; i++) {
-      const l = this.life[i]!;
-      if (l <= 0) {
-        this.alpha[i] = 0;
-        continue;
+    if (this.skids) {
+      const strength = !onRoad ? 0 : this.forceSmoke > 0 ? 0.7 : sliding || v.drifting ? Math.min(0.85, 0.38 + Math.abs(v.slip) * 0.9 + (v.drifting ? 0.12 : 0)) : braking ? 0.45 : 0;
+      for (let i = 0; i < this.rig.smoke.length; i++) {
+        const key = this.skidKeys[i]!;
+        if (strength <= 0) {
+          this.skids.lift(key);
+          continue;
+        }
+        this.rig.smoke[i]!.getWorldPosition(this.tmp);
+        this.skids.stamp(key, this.tmp.x, groundY, this.tmp.z, strength);
       }
-      alive++;
-      this.life[i] = l - dt;
-      const t = 1 - l / this.maxLife[i]!;
-      this.pos[i * 3] += this.vel[i * 3]! * dt;
-      this.pos[i * 3 + 1] += this.vel[i * 3 + 1]! * dt;
-      this.pos[i * 3 + 2] += this.vel[i * 3 + 2]! * dt;
-      this.alpha[i] = (1 - t) * 0.4;
-      this.size[i] = this.size[i]! + dt * 1.6;
     }
-    this.points.visible = alive > 0;
-    (this.points.geometry.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;
-    (this.points.geometry.getAttribute('aSize') as THREE.BufferAttribute).needsUpdate = true;
-    (this.points.geometry.getAttribute('aAlpha') as THREE.BufferAttribute).needsUpdate = true;
+    this.cloud.update(dt);
 
     const boosting = v.nitroOn || v.boostTime > 0;
     for (const f of this.flames) {

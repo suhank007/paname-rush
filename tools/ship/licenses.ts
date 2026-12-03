@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const pkgVersion = (name: string): string => (JSON.parse(readFileSync(join(root, 'node_modules', name, 'package.json'), 'utf8')) as { version: string }).version;
+const ofl = readFileSync(join(root, 'apps/game/public/fonts/OFL.txt'), 'utf8').trim();
 const licence = (name: string): string => readFileSync(join(root, 'node_modules', name, 'LICENSE'), 'utf8').trim();
 
 const out = `Fast and Notorious: third-party licences
@@ -35,6 +36,17 @@ https://www.apache.org/licenses/LICENSE-2.0 . Unless required by applicable law 
 under the licence is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 
 --------------------------------------------------------------------------------
+Fonts   (SIL Open Font License 1.1)   served from /fonts/
+--------------------------------------------------------------------------------
+Teko, copyright 2023 The Teko Project Authors (https://www.github.com/googlefonts/teko)
+Baloo 2, copyright 2019 The Baloo 2 Project Authors (https://github.com/EkType/Baloo2)
+Bangers, copyright 2010 The Bangers Project Authors (https://github.com/googlefonts/bangers)
+Latin subsets, as packaged by Fontsource (https://fontsource.org). Each is licensed under the SIL Open Font License, Version 1.1,
+the text of which follows and is also served as /fonts/OFL.txt.
+
+${ofl}
+
+--------------------------------------------------------------------------------
 Data
 --------------------------------------------------------------------------------
 Map data (streets, buildings, parks, water, street furniture): © OpenStreetMap contributors, Open Database Licence (ODbL) 1.0,
@@ -48,7 +60,7 @@ Open-Meteo (contains modified Copernicus data), https://open-meteo.com .
 Art and sound
 --------------------------------------------------------------------------------
 All 3D models were made for this game in Blender. Some reference sheets were generated with AI image tools and rebuilt by hand.
-All sound is synthesised in the browser; there are no audio recordings. There are no third-party fonts: the game uses the system fonts.
+All sound is synthesised in the browser; there are no audio recordings. The fonts are listed above; everything else on screen uses the system fonts.
 `;
 writeFileSync(join(root, 'apps/game/public/licenses.txt'), out);
 console.log(`wrote apps/game/public/licenses.txt (three ${pkgVersion('three')}, zod ${pkgVersion('zod')})`);
