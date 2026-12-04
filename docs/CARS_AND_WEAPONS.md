@@ -47,8 +47,9 @@ passed and chases. A burst of the machine gun or a rocket stuns an officer (star
 
 ## Controls and screens
 
-The Grand Prix is the only mode (the free-roam mode was removed). The garage lists the nine cars with five bars (top speed, pick-up, grip, turning, drift) from
-`carStats`. The chase camera sits further back for a longer car. The controls guide lists the rocket key.
+The Grand Prix is the only mode (the free-roam mode was removed). The home screen is a showroom: one car at a time with arrows (or the left and right keys), five bars (top speed, pick-up, grip, turning, drift) from
+`carStats`, a price tier, paints, and buy buttons. A car you own is chosen on arrival; a car you do not own is only previewed and the race always uses the chosen one.
+The controls card sits in the bottom-right corner (hidden on touch devices) and RACE SETUP holds the route, time, weather and the other options. The chase camera sits further back for a longer car. The controls guide lists the rocket key.
 
 ## Rebuilding
 

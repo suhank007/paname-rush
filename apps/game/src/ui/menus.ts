@@ -43,7 +43,8 @@ export interface MenuHandlers {
   onOpenSetup(): void;
   onAgain(): void;
   onTrackChange(id: string): void;
-  onOpenGarage(): void;
+  /** The home screen is up (the showroom shows the chosen car). */
+  onSetupShown(): void;
 }
 
 const DEFAULTS: SetupOptions = { track: '', laps: 3, difficulty: 'normal', tod: 'morning', weather: 'clear', action: true, strong: true };
@@ -65,20 +66,33 @@ export class Menus {
   private readonly setup = el('setup');
   private readonly pause = el('pause');
   private readonly finish = el('finish');
+  private readonly optionsEl = el('raceOptions');
 
   constructor(private readonly h: MenuHandlers) {
     this.buildChips();
     el('btnStart').addEventListener('click', () => this.start());
+    el('btnRaceSetup').addEventListener('click', () => this.openOptions());
+    el('btnOptionsDone').addEventListener('click', () => this.closeOptions());
+    this.optionsEl.addEventListener('click', (e) => {
+      if (e.target === this.optionsEl) this.closeOptions(); // a click on the dimmed backdrop
+    });
     this.chips(el('optStage'), [{ value: 'paris', label: () => t('stage.paris') }], () => 'paris', () => undefined);
-    el('btnGarage').addEventListener('click', () => h.onOpenGarage());
     el('btnResume').addEventListener('click', () => h.onResume());
     el('btnRestart').addEventListener('click', () => h.onRestart());
     el('btnPauseSetup').addEventListener('click', () => h.onOpenSetup());
     el('btnAgain').addEventListener('click', () => h.onAgain());
     el('btnFinishSetup').addEventListener('click', () => h.onOpenSetup());
     window.addEventListener('keydown', (e) => {
+      if (e.code === 'Escape' && this.optionsOpen) {
+        e.preventDefault();
+        this.closeOptions();
+        return;
+      }
       if (e.code !== 'Enter') return;
-      if (this.setup.classList.contains('show')) {
+      if (this.optionsOpen) {
+        e.preventDefault();
+        this.closeOptions();
+      } else if (this.setup.classList.contains('show')) {
         e.preventDefault();
         this.start();
       } else if (this.finish.classList.contains('show')) {
@@ -120,6 +134,38 @@ export class Menus {
     return this.routeIds.includes(this.options.track) ? this.options.track : (this.routeIds[0] ?? '');
   }
 
+  /** One line under START RACE that says what the race will be, so the setup popup is only needed to change it. */
+  private summary(): void {
+    const o = this.options;
+    const place = this.routeIds.length > 0 ? el('routeName').textContent : el('trackName').textContent;
+    const laps = `${o.laps} ${o.laps === 1 ? t('home.lap') : t('home.laps')}`;
+    el('raceSummary').textContent = [place, t(`tod.${o.tod}` as StringKey), t(`weather.${o.weather}` as StringKey), laps, t(`diff.${o.difficulty}` as StringKey)]
+      .filter((x) => x && x.length > 0)
+      .join(' · ');
+  }
+
+  private optionsReturn: HTMLElement | null = null;
+
+  /** The race setup popup (route, time of day, weather and the rest). */
+  openOptions(): void {
+    this.optionsReturn = document.activeElement as HTMLElement | null;
+    this.optionsEl.classList.add('show');
+    this.optionsEl.querySelector<HTMLElement>('.chip, .btn')?.focus();
+  }
+
+  closeOptions(): void {
+    if (!this.optionsOpen) return;
+    this.optionsEl.classList.remove('show');
+    this.save();
+    this.summary();
+    (this.optionsReturn ?? el('btnRaceSetup')).focus?.();
+    this.optionsReturn = null;
+  }
+
+  get optionsOpen(): boolean {
+    return this.optionsEl.classList.contains('show');
+  }
+
   private start(): void {
     // on the stage screen a race is always on one of the stage's routes
     if (!document.body.classList.contains('classic') && this.routeIds.length > 0 && !this.routeIds.includes(this.options.track)) this.options.track = this.routeIds[0]!;
@@ -149,6 +195,7 @@ export class Menus {
           b.addEventListener('click', () => {
             set(it.value);
             render();
+            this.summary();
           });
           return b;
         }),
@@ -259,6 +306,7 @@ export class Menus {
   /** Re-renders everything that contains translated text. */
   refreshLanguage(): void {
     for (const r of this.renderers) r();
+    this.summary();
     if (this.finishBuilder && this.finish.classList.contains('show')) this.renderFinish(this.finishBuilder());
   }
 
@@ -271,10 +319,14 @@ export class Menus {
     this.finish.classList.remove('show');
     this.refreshLanguage();
     this.setup.classList.add('show');
+    document.body.classList.add('home'); // the race HUD is hidden behind the home screen
+    this.h.onSetupShown();
   }
 
   hideSetup(): void {
+    this.optionsEl.classList.remove('show');
     this.setup.classList.remove('show');
+    document.body.classList.remove('home');
   }
 
   showPause(): void {

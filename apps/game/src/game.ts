@@ -46,6 +46,8 @@ import { store } from './meta/store';
 import { getLang, onLangChange, ordinal, t, type StringKey } from './i18n/i18n';
 import { KeyboardInput, type Action } from './input/keyboard';
 import { ControlsGuide, controlsSeen, nextHintAllowed } from './ui/controlsGuide';
+import { CornerKeys } from './ui/cornerKeys';
+import { homeDistance, homeFrame, type Box, type HomeFrame } from './ui/homeFrame';
 import { FlyCam } from './render/flyCam';
 import { Atmosphere } from './render/atmosphere';
 import { CameraRig } from './render/cameraRig';
@@ -56,7 +58,7 @@ import { SkidMarks } from './render/skidMarks';
 import { setHeadlightLevel } from './render/headlights';
 import { Particles } from './render/particles';
 import { applyPaint, CarVisual, loadCar, loadCarIndex, rivalRoster, type CarRig } from './vehicle/car';
-import { Garage } from './ui/garage';
+import { Showroom } from './ui/showroom';
 import { SettingsPanel } from './ui/settings';
 import { GamepadInput } from './input/gamepad';
 import { TouchControls } from './input/touch';
@@ -308,8 +310,7 @@ export class Game {
     whistle: (): void => this.audio.whistle(),
   };
   private policeViews: CarVisual[] = [];
-  private garage: Garage | null = null;
-  private garageOpen = false;
+  private showroom: Showroom | null = null;
   private shownVehicle = { id: DEFAULT_CAR as string, paint: PLAYER_CARS[0]!.paints[0]![0] as string };
   private strong = false;
   private raceOpts: SetupOptions | null = null;
@@ -386,7 +387,7 @@ export class Game {
       onOpenSetup: () => this.openSetup(),
       onAgain: () => this.startRace(this.menus.options),
       onTrackChange: (id) => void this.previewTrack(id), // the grid behind the menu follows the route picked
-      onOpenGarage: () => this.openGarage(),
+      onSetupShown: () => this.showroom?.show(),
     });
 
     this.fx = new MotionFx();
@@ -421,6 +422,7 @@ export class Game {
     };
     labelHelp();
     onLangChange(labelHelp);
+    new CornerKeys(document.getElementById('cornerKeys')!, () => this.openControls());
     const credits = new CreditsPanel();
     document.getElementById('btnCredits')?.addEventListener('click', () => credits.show());
     mountAdSlot(document.getElementById('adslot'));
@@ -457,18 +459,11 @@ export class Game {
       this.setShadows(rig, this.cfg.quality === 'high');
       return new CarVisual(rig);
     });
-    this.garage = new Garage(
-      {
-        preview: (v, p) => this.showPlayerVehicle(v, p),
-        toast: (text) => this.hud.toast(text, 1400),
-        onClose: () => {
-          this.garageOpen = false;
-          this.free = null;
-          this.refreshProfile();
-          this.menus.showSetup();
-        },
-      },
-    );
+    this.showroom = new Showroom(document.getElementById('showroom')!, {
+      preview: (v, p) => this.showPlayerVehicle(v, p),
+      toast: (text) => this.hud.toast(text, 1400),
+      changed: () => this.refreshProfile(),
+    });
     this.actors = new Actors(this.cfg.quality, 240, 8, await loadPedGeometries());
     this.scene.add(this.actors.group);
     this.mounted = await Mounted.load();
@@ -686,6 +681,8 @@ export class Game {
   private async startRace(opts: SetupOptions): Promise<void> {
     this.menus.options = { ...opts };
     this.menus.hideSetup();
+    this.showroom?.hide();
+    await this.showroom?.settle(); // a car that was only looked at goes back; the race is always in the chosen car
     this.menus.hideFinish();
     this.menus.hidePause();
     await this.ensureTrack(opts.track || this.currentTrackId);
@@ -1253,11 +1250,20 @@ export class Game {
     const heading = lerpAngle(pv.ph, pv.h, alpha);
     this.cameraRig.lookBack = this.keyboard.lookBack || this.debugLookBack;
     this.cameraRig.update(pv, this.carPos, heading, playerView.visual.rig, Math.max(dt, 0.0001));
-    if (this.garageOpen) {
-      // slow turntable around the player's car while the garage is open
-      const a = performance.now() / 4200;
-      this.cameraRig.camera.position.set(this.carPos.x + Math.sin(a) * 5.6, this.carPos.y + 2.1, this.carPos.z + Math.cos(a) * 5.6);
-      this.cameraRig.camera.lookAt(this.carPos.x, this.carPos.y + 0.7, this.carPos.z);
+    if (this.ui === 'setup') {
+      // the showroom: the camera circles the player's car, framed in the space the panels leave free (still, at a three-quarter view, with reduced motion)
+      const cam = this.cameraRig.camera;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const aspect = w / Math.max(1, h);
+      const hf = this.homeFrameNow(w, h);
+      const tanHalf = Math.tan((cam.fov * Math.PI) / 360);
+      const dist = homeDistance(hf, aspect, tanHalf);
+      const side = (hf.cx - 0.5) * 2 * dist * tanHalf * aspect; // metres to the right of the screen centre the car should sit
+      const lift = (hf.cy - 0.5) * 2 * dist * tanHalf; // and down; a negative value lifts the car up the screen
+      const a = prefersReducedMotion() ? 0.7 : performance.now() / 6500;
+      cam.position.set(this.carPos.x + Math.sin(a) * dist, this.carPos.y + 2.1, this.carPos.z + Math.cos(a) * dist);
+      cam.lookAt(this.carPos.x - Math.cos(a) * side, this.carPos.y + 0.7 + lift, this.carPos.z + Math.sin(a) * side);
     } else if (this.flyCam && this.currentTrackId.startsWith('world-')) {
       // looking around a city map: the camera is ours, the race carries on unseen
       this.free ??= { pos: new THREE.Vector3(), target: new THREE.Vector3() };
@@ -1268,11 +1274,6 @@ export class Game {
     } else if (this.free) {
       this.cameraRig.camera.position.copy(this.free.pos);
       this.cameraRig.camera.lookAt(this.free.target);
-    } else if (this.ui === 'setup' && !this.cfg.classic && !prefersReducedMotion()) {
-      // behind the stage menu: a slow aerial orbit round the grid, high enough to clear the rooftops
-      const a = performance.now() / 1000 * 0.08;
-      this.cameraRig.camera.position.set(this.carPos.x + Math.sin(a) * 52, this.carPos.y + 34, this.carPos.z + Math.cos(a) * 52);
-      this.cameraRig.camera.lookAt(this.carPos.x, this.carPos.y + 5, this.carPos.z);
     }
     this.atmosphere.follow(this.cameraRig.camera.position, this.carPos);
     this.world.update(performance.now() / 1000, race.sim, night);
@@ -1390,16 +1391,9 @@ export class Game {
     return { x: (this.ndc.x * 0.5 + 0.5) * window.innerWidth, y: (-this.ndc.y * 0.5 + 0.5) * window.innerHeight, visible: this.ndc.z < 1 && Math.abs(this.ndc.x) < 1.1 && Math.abs(this.ndc.y) < 1.1 };
   }
 
-  private openGarage(): void {
-    if (!this.garage) return;
-    this.menus.hideSetup();
-    this.garageOpen = true;
-    this.garage.show();
-  }
-
   private onLanguageChanged(): void {
     this.combatHud?.invalidate();
-    this.garage?.render();
+    this.showroom?.render();
     if (this.trackList.length > 0) this.refreshProfile();
     this.hud.refreshLangButtons();
     this.hud.invalidate();
@@ -1508,7 +1502,26 @@ export class Game {
     );
   }
 
-  /** Swaps the player's car for another car and paint (garage preview and the saved choice). */
+  private homeFrameAt = 0;
+  private homeFrameCur: HomeFrame = { cx: 0.5, cy: 0.5, fw: 1, fh: 1 };
+  private homeFrameGoal: HomeFrame = { cx: 0.5, cy: 0.5, fw: 1, fh: 1 };
+
+  /** Where the home screen's panels leave room for the car. Measured a few times a second, and eased so a longer car description never makes the camera jump. */
+  private homeFrameNow(w: number, h: number): HomeFrame {
+    const now = performance.now();
+    if (now - this.homeFrameAt > 300) {
+      this.homeFrameAt = now;
+      const rect = (id: string): Box | null => document.getElementById(id)?.getBoundingClientRect() ?? null;
+      this.homeFrameGoal = homeFrame(w, h, rect('showroom'), rect('cornerKeys'), rect('profileBar'));
+    }
+    const g = this.homeFrameGoal;
+    const c = this.homeFrameCur;
+    const k = prefersReducedMotion() ? 1 : 0.12;
+    this.homeFrameCur = { cx: c.cx + (g.cx - c.cx) * k, cy: c.cy + (g.cy - c.cy) * k, fw: c.fw + (g.fw - c.fw) * k, fh: c.fh + (g.fh - c.fh) * k };
+    return this.homeFrameCur;
+  }
+
+  /** Swaps the player's car for another car and paint (the showroom preview and the saved choice). */
   private async showPlayerVehicle(vehicle: string, paint: string): Promise<void> {
     const slot = this.race?.playerIndex ?? this.playerSlot;
     const old = this.views[slot];
@@ -1534,7 +1547,7 @@ export class Game {
     this.views[slot] = { visual, fx };
     this.shownVehicle = { id: vehicle, paint };
     this.applyPlayerLook(rig, paint);
-    // a race already built for the old car keeps its constants until the next one starts; the garage only previews
+    // a race already built for the old car keeps its constants until the next one starts; the showroom only previews
     this.cameraRig.snap();
   }
 

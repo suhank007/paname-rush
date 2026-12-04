@@ -118,10 +118,14 @@
       .chip.on { background: var(--yellow); color: var(--ink); }
       .chips.grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
       .chips.grid .chip { padding: 7px 2px; text-align: center; font-size: 14px; }
-      #profileBar { display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.07); }
-      #profileBar .pRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-      #pPoints { color: var(--yellow); font-size: 20px; letter-spacing: .04em; }
-      #pDaily { font-size: 13px; line-height: 1.3; }
+      #profileBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; padding: 8px 12px; border-radius: 14px; background: rgba(24,31,37,.88); border: 1px solid rgba(239,230,210,.16); box-shadow: 0 10px 30px rgba(0,0,0,.35); backdrop-filter: blur(10px); }
+      #profileBar .pRow { display: flex; align-items: center; gap: 12px; }
+      #profileBar .pBtns { display: flex; gap: 6px; }
+      #profileBar .chip { padding: 6px 12px; font-size: 13px; }
+      #profileBar .chips.mini { gap: 4px; }
+      #profileBar .chips.mini .chip { padding: 5px 9px; font-size: 12px; border-radius: 10px; }
+      #pPoints { color: var(--yellow); font-size: 20px; letter-spacing: .04em; white-space: nowrap; }
+      #pDaily { flex: 1 1 100%; font-size: 13px; line-height: 1.3; }
       #pDaily b { letter-spacing: .08em; font-size: 11px; opacity: .7; display: block; }
       #pDaily.done { opacity: .6; }
       #award { display: grid; gap: 3px; font-size: 14px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.06); }
@@ -152,6 +156,46 @@
       .foot .chip { padding: 5px 12px; font-size: 12px; }
       .foot a.credit { color: inherit; }
       .foot a.chip { color: inherit; text-decoration: none; }
+      /* ---------- Home: the showroom (car on the left, controls in the right corner, race setup behind a button) ---------- */
+      #setup.overlay { place-items: stretch; padding: 0; backdrop-filter: none; background: linear-gradient(90deg, rgba(10,14,18,.74) 0, rgba(10,14,18,.4) 32%, rgba(10,14,18,0) 60%), linear-gradient(0deg, rgba(10,14,18,.5) 0, rgba(10,14,18,0) 24%); }
+      #setup.show { display: block; }
+      #setup .homeLeft { position: absolute; left: max(16px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); bottom: max(12px, env(safe-area-inset-bottom)); width: min(400px, calc(100% - 32px)); display: flex; flex-direction: column; gap: 12px; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; padding: 2px; }
+      #setup .homeLeft::-webkit-scrollbar { display: none; }
+      #setup .homeLeft > * { flex: 0 0 auto; }
+      /* on a short screen the showroom card scrolls inside itself and START RACE stays in view */
+      #setup .homeLeft > #showroom { flex: 0 1 auto; min-height: 150px; overflow-y: auto; scrollbar-width: none; }
+      #setup .foot { margin-top: auto; }
+      #setup .homeBrand h1 { margin: 0; font-size: 29px; letter-spacing: .06em; white-space: nowrap; font-weight: 900; text-shadow: 0 3px 16px rgba(0,0,0,.65); }
+      #setup .homeBrand p { margin: 2px 0 0; opacity: .88; text-shadow: 0 2px 10px rgba(0,0,0,.7); }
+      #setup .startRow { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+      #setup .startRow .btn { font-size: 21px; padding: 14px 20px; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+      #setup .startRow .btn.secondary { font-size: 14px; padding: 14px 16px; white-space: nowrap; background: rgba(24,31,37,.88); border: 1px solid rgba(239,230,210,.2); }
+      #raceSummary { font-size: 12px; font-weight: 800; letter-spacing: .05em; opacity: .88; text-shadow: 0 2px 10px rgba(0,0,0,.8); text-transform: uppercase; }
+      #setup .homeRight { position: absolute; right: max(16px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); bottom: max(14px, env(safe-area-inset-bottom)); max-width: calc(100% - 460px); display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; gap: 12px; pointer-events: none; }
+      #setup .homeRight > * { pointer-events: auto; }
+      #setup .homeRight #cornerKeys { width: 300px; }
+      #raceOptions.overlay { z-index: 6; }
+      /* the race HUD (lap, position, standings, speed, minimap) would show through the see-through home screen */
+      body.home #hud > :not(#toast):not(#trackload), body.home #combat, body.home #touch { visibility: hidden; }
+      #raceOptions .card { width: min(740px, 100%); grid-template-columns: 1fr 1fr; gap: 14px 24px; }
+      #raceOptions .card > h2, #raceOptions .card > .btns { grid-column: 1 / -1; }
+      @media (max-width: 640px) { #raceOptions .card { grid-template-columns: 1fr; } }
+      @media (max-width: 760px) {
+        #setup.overlay { background: linear-gradient(0deg, rgba(10,14,18,.82) 0, rgba(10,14,18,.5) 55%, rgba(10,14,18,0) 100%); }
+        #setup .homeLeft { left: 12px; right: 12px; width: auto; top: auto; max-height: calc(100% - 118px); }
+        #setup .homeBrand { position: fixed; left: 14px; top: max(10px, env(safe-area-inset-top)); }
+        #setup .homeBrand h1 { font-size: 22px; }
+        #setup .startRow .btn { font-size: 18px; padding: 12px 14px; }
+        #setup .homeBrand p, #setup .homeBrand .studio { display: none; }
+        #setup .homeRight { left: 12px; right: 12px; top: calc(max(10px, env(safe-area-inset-top)) + 34px); bottom: auto; max-width: none; align-items: stretch; }
+        #setup .homeRight #cornerKeys { display: none; }
+        #profileBar { justify-content: space-between; }
+      }
+      @media (max-height: 560px) {
+        #setup .homeBrand h1 { font-size: 24px; }
+        #setup .homeBrand p, #setup .homeBrand .studio, #raceSummary, #setup .foot a.credit { display: none; }
+        #setup .startRow .btn { padding: 10px 16px; font-size: 18px; }
+      }
       .adslot { display: grid; place-items: center; width: 100%; min-height: 100px; max-height: 250px; border-radius: 12px; }
       .adslot[hidden] { display: none; }
       .adslot.demo { border: 2px dashed rgba(239,230,210,.35); color: rgba(239,230,210,.6); font-size: 12px; letter-spacing: .12em; font-weight: 800; }
@@ -289,28 +333,43 @@
       <div id="countdown"></div>
     </div>
 
-    <!-- race setup -->
+    <!-- home: the showroom (car, controls) with the race setup behind a button -->
     <div id="setup" class="overlay" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
-      <div class="card">
-        <div><h1 id="setupTitle" data-i18n="setup.title">FAST AND NOTORIOUS</h1><p data-i18n="setup.tagline">Arcade street racing across Paris</p><div class="studio"><img src="brand/bivonix-192.png" width="26" height="26" alt="" /><span data-i18n="studio.by">A game by Bivonix Studios</span></div></div>
-        <div id="profileBar"><div id="pDaily"></div><div class="pRow"><b id="pPoints"></b><span><button class="chip" id="btnControls" type="button" data-i18n="guide.open">CONTROLS</button> <button class="chip" id="btnSettings" type="button" data-i18n="settings.open">SETTINGS</button> <button class="chip" id="btnGarage" type="button" data-i18n="garage.open">GARAGE</button></span></div></div>
-        <div class="group stage"><label data-i18n="setup.stage">STAGE</label><div class="chips" id="optStage"></div></div>
-        <div class="group stage race-only"><label data-i18n="setup.route">ROUTE</label><div class="chips" id="optRoute"></div><div id="routeName"></div></div>
-        <div class="group classic"><label data-i18n="setup.track">TRACK</label><div class="chips grid" id="optTrack"></div><div id="trackName"></div></div>
-        <div class="group classic race-only"><label data-i18n="setup.laps">LAPS</label><div class="chips" id="optLaps"></div></div>
-        <div class="group classic race-only"><label data-i18n="setup.difficulty">DIFFICULTY</label><div class="chips" id="optDiff"></div></div>
-        <div class="group"><label data-i18n="setup.time">TIME OF DAY</label><div class="chips" id="optTod"></div></div>
-        <div class="group"><label data-i18n="setup.weather">WEATHER</label><div class="chips" id="optWeather"></div><div id="weatherHint"></div></div>
-        <div class="group classic race-only"><label data-i18n="setup.action">ACTION</label><div class="chips" id="optAction"></div></div>
-        <div class="group classic race-only"><label data-i18n="setup.insults">INSULTS</label><div class="chips" id="optInsults"></div><div id="insultHint"></div></div>
-        <div class="group"><label data-i18n="setup.language">LANGUAGE</label><div class="chips" data-langswitch></div></div>
-        <div class="btns"><button class="btn" id="btnStart" type="button" data-i18n="setup.start">START RACE</button></div>
+      <div class="homeLeft">
+        <div class="homeBrand"><h1 id="setupTitle" data-i18n="setup.title">FAST AND NOTORIOUS</h1><p data-i18n="setup.tagline">Arcade street racing across Paris</p><div class="studio"><img src="brand/bivonix-192.png" width="26" height="26" alt="" /><span data-i18n="studio.by">A game by Bivonix Studios</span></div></div>
+        <section id="showroom"></section>
+        <div class="startRow">
+          <button class="btn" id="btnStart" type="button" data-i18n="setup.start">START RACE</button>
+          <button class="btn secondary" id="btnRaceSetup" type="button" aria-haspopup="dialog" aria-controls="raceOptions" data-i18n="home.raceSetup">RACE SETUP</button>
+        </div>
+        <div id="raceSummary"></div>
         <div class="foot">
           <button class="chip" id="btnCredits" type="button" data-i18n="credits.open">CREDITS</button>
           <a class="chip" id="btnSupport" href="support.html" target="_blank" rel="noopener" data-i18n="footer.support">Support</a>
           <a class="credit" href="privacy.html" target="_blank" rel="noopener" data-i18n="footer.privacy">Privacy</a>
           <a class="credit" href="changelog.html" target="_blank" rel="noopener" data-i18n="footer.updates">Updates</a>
           <a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-i18n="credits.osm">Map data © OpenStreetMap contributors (ODbL)</a>
+        </div>
+      </div>
+      <div class="homeRight">
+        <div id="profileBar"><div id="pDaily"></div><div class="pRow"><b id="pPoints"></b><span class="pBtns"><button class="chip" id="btnControls" type="button" data-i18n="guide.open">CONTROLS</button> <button class="chip" id="btnSettings" type="button" data-i18n="settings.open">SETTINGS</button></span></div><div class="chips mini" data-langswitch></div></div>
+        <aside id="cornerKeys" aria-label="Controls"></aside>
+      </div>
+
+      <!-- race setup: a popup over the home screen -->
+      <div id="raceOptions" class="overlay" role="dialog" aria-modal="true" aria-labelledby="raceTitle">
+        <div class="card">
+          <h2 id="raceTitle" data-i18n="home.raceTitle">RACE SETUP</h2>
+          <div class="group stage"><label data-i18n="setup.stage">STAGE</label><div class="chips" id="optStage"></div></div>
+          <div class="group stage race-only"><label data-i18n="setup.route">ROUTE</label><div class="chips" id="optRoute"></div><div id="routeName"></div></div>
+          <div class="group classic"><label data-i18n="setup.track">TRACK</label><div class="chips grid" id="optTrack"></div><div id="trackName"></div></div>
+          <div class="group classic race-only"><label data-i18n="setup.laps">LAPS</label><div class="chips" id="optLaps"></div></div>
+          <div class="group classic race-only"><label data-i18n="setup.difficulty">DIFFICULTY</label><div class="chips" id="optDiff"></div></div>
+          <div class="group"><label data-i18n="setup.time">TIME OF DAY</label><div class="chips" id="optTod"></div></div>
+          <div class="group"><label data-i18n="setup.weather">WEATHER</label><div class="chips" id="optWeather"></div><div id="weatherHint"></div></div>
+          <div class="group classic race-only"><label data-i18n="setup.action">ACTION</label><div class="chips" id="optAction"></div></div>
+          <div class="group classic race-only"><label data-i18n="setup.insults">INSULTS</label><div class="chips" id="optInsults"></div><div id="insultHint"></div></div>
+          <div class="btns"><button class="btn" id="btnOptionsDone" type="button" data-i18n="home.done">DONE</button></div>
         </div>
       </div>
     </div>

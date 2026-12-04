@@ -78,6 +78,17 @@ async function boot(page: Page, query: string, quality: 'high' | 'low' = 'high')
   await page.waitForFunction(() => getComputedStyle(document.getElementById('loading')!).opacity === '0');
 }
 
+/** Route, time of day, weather and the rest are in a popup behind RACE SETUP on the home screen. */
+async function openRaceSetup(page: Page): Promise<void> {
+  await page.locator('#btnRaceSetup').click();
+  await expect(page.locator('#raceOptions')).toBeVisible();
+}
+
+async function closeRaceSetup(page: Page): Promise<void> {
+  await page.locator('#btnOptionsDone').click();
+  await expect(page.locator('#raceOptions')).toBeHidden();
+}
+
 const waitPhase = (page: Page, phase: string, timeout = 10_000): Promise<unknown> =>
   page.waitForFunction((p) => (window as unknown as { __paname: Api }).__paname.state().phase === p, phase, { timeout });
 
@@ -143,9 +154,13 @@ test('menus: setup options, countdown, pause, restart, back to setup', async ({ 
 
   await expect(page.locator('#setup')).toBeVisible();
   expect((await getState(page)).ui).toBe('setup');
+  await openRaceSetup(page);
   await page.locator('#optLaps .chip', { hasText: /^1$/ }).click();
   await page.locator('#optDiff .chip', { hasText: 'EASY' }).click();
   await page.locator('#optTod .chip', { hasText: 'NIGHT' }).click();
+  await closeRaceSetup(page);
+  await expect(page.locator('#raceSummary')).toContainText('NIGHT'); // the home screen says what the race will be
+  await expect(page.locator('#raceSummary')).toContainText('1 LAP');
   await page.screenshot({ path: 'docs/screenshots/phase2-setup.png' });
   await page.locator('#btnStart').click();
   await expect(page.locator('#setup')).toBeHidden();
@@ -189,8 +204,10 @@ test('French: setup, HUD and finish are in French from the start', async ({ page
   await boot(page, 'lang=fr&seed=6');
   await expect(page.locator('#setup')).toContainText('Course de rue arcade');
   await expect(page.locator('#btnStart')).toHaveText('DÉMARRER LA COURSE');
+  await openRaceSetup(page);
   await expect(page.locator('#optDiff .chip', { hasText: 'FACILE' })).toBeVisible();
   await page.locator('#optLaps .chip', { hasText: /^1$/ }).click();
+  await closeRaceSetup(page);
   await page.locator('#btnStart').click();
   await expect(page.locator('#lapText')).toHaveText('TOUR 1/1');
   await expect(page.locator('#posText')).toHaveText(/^\d+(er|e)$/);
@@ -388,8 +405,10 @@ test('the track list offers every baked arrondissement', async ({ page }) => {
   expect(chips).toContain('8th II');
   expect(chips[0]).toBe('1st');
   await page.locator('#setup').waitFor({ state: 'visible' });
+  await openRaceSetup(page);
   await page.locator('#optTrack .chip[data-value^="07-"]').click();
   await expect(page.locator('#trackName')).toContainText('Eiffel');
+  await closeRaceSetup(page);
   await page.locator('#langFr, [data-langswitch] .chip', { hasText: 'FRANÇAIS' }).first().click();
   await expect(page.locator('#optTrack .chip').first()).toHaveText('1er');
 });
@@ -611,32 +630,44 @@ test('saves: an old v1 setup save is upgraded and a corrupt save is backed up, n
   expect(backup).toBe('{not json');
 });
 
-test('garage: nine cars, buy one with points, drive it, punch with its glove; the choice is saved', async ({ page }) => {
+test('showroom: nine cars with arrows, a locked one needs points, buy one, drive it, punch with its glove; the choice is saved', async ({ page }) => {
   const errors = trackErrors(page);
   await page.addInitScript(() => {
     if (!localStorage.getItem('paname.save')) localStorage.setItem('paname.save', JSON.stringify({ version: 2, points: 1500 }));
   });
   await boot(page, 'lang=en&track=02');
   await page.waitForFunction(() => document.querySelectorAll('#optTrack .chip').length > 3);
-  await page.locator('#btnGarage').click();
-  await expect(page.locator('#garage')).toBeVisible();
-  await expect(page.locator('#garage .car')).toHaveCount(9);
-  // the Frost Jet costs 2400: not affordable; the Rally Four costs 500: it is
-  await page.locator('#garage .car .name span', { hasText: 'Frost Jet' }).click();
-  await expect(page.locator('#garage .car.view .btn')).toBeDisabled();
-  await expect(page.locator('#garage .car.view .btn')).toContainText('NEED 900');
-  await page.locator('#garage .car .name span', { hasText: 'Rally Four 01' }).click();
-  await expect(page.locator('#garage .car.view .stat')).toHaveCount(5); // speed, pick-up, grip, turning, drift
-  await page.locator('#garage .car.view .btn').click(); // buy
-  await expect(page.locator('#garage h2 b')).toHaveText('1000 pts');
-  await expect(page.locator('#garage .car.view .btn')).toContainText('IN USE');
-  await page.locator('#garage .panel > .btn').click(); // back
-  await expect(page.locator('#garage')).toBeHidden();
+  const saveOf = (): Promise<{ vehicle: string; vehicles: string[]; points: number }> =>
+    page.evaluate(() => JSON.parse(localStorage.getItem('paname.save')!) as { vehicle: string; vehicles: string[]; points: number });
+  await expect(page.locator('#showroom')).toBeVisible();
+  await expect(page.locator('#showroom .sr-dot')).toHaveCount(9);
+  await expect(page.locator('#showroom h2')).toHaveText('Strongarm 70');
+  await expect(page.locator('#showroom .sr-use')).toContainText('IN USE');
+  await expect(page.locator('#showroom .sr-stat')).toHaveCount(5); // speed, pick-up, grip, turning, drift
+  // the controls card is in the corner: the keys of the game, from the same table the keyboard uses
+  await expect(page.locator('#cornerKeys')).toContainText('Drift');
+  await expect(page.locator('#cornerKeys kbd', { hasText: 'Shift' })).toBeVisible();
+  // the arrows and the keyboard move through the cars; one that is free is chosen on arrival
+  await page.locator('#showroom .sr-nav[aria-label="Next car"]').click();
+  await expect(page.locator('#showroom h2')).toHaveText('Blower Coupe 70');
+  expect((await saveOf()).vehicle).toBe('charger');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('#showroom h2')).toHaveText('Strongarm 70');
+  // the Frost Jet costs 2400: not affordable; looking at it chooses nothing; the Rally Four costs 500: it is
+  await page.locator('#showroom .sr-dot[aria-label="Frost Jet"]').click();
+  await expect(page.locator('#showroom .sr-act .btn')).toBeDisabled();
+  await expect(page.locator('#showroom .sr-act .btn')).toContainText('NEED 900');
+  expect((await saveOf()).vehicle).toBe('chevelle');
+  await page.locator('#showroom .sr-dot[aria-label="Rally Four 01"]').click();
+  await page.locator('#showroom .sr-act .btn').click(); // buy
   await expect(page.locator('#pPoints')).toHaveText('1000 pts');
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('paname.save')!) as { vehicle: string; vehicles: string[]; points: number });
+  await expect(page.locator('#showroom .sr-use')).toContainText('IN USE');
+  const saved = await saveOf();
   expect(saved.vehicle).toBe('evo');
   expect(saved.vehicles).toContain('evo');
   expect(saved.points).toBe(1000);
+  // looking at a car you cannot have, then START RACE: the race is in the car you chose
+  await page.locator('#showroom .sr-dot[aria-label="Frost Jet"]').click();
   await page.locator('#btnStart').click();
   await waitPhase(page, 'racing');
   const s0 = await getState(page);
@@ -655,7 +686,7 @@ test('garage: nine cars, buy one with points, drive it, punch with its glove; th
   // it is still the chosen car after a reload
   await page.reload();
   await page.waitForFunction(() => (window as unknown as { __paname?: { ready: boolean } }).__paname?.ready === true, undefined, { timeout: 60_000 });
-  await page.locator('#optTrack .chip').first().waitFor();
+  await page.locator('#optTrack .chip').first().waitFor({ state: 'attached' }); // the chips are in the race setup popup
   expect((await getState(page)).vehicle).toBe('evo');
   expect(errors, errors.join('\n')).toEqual([]);
 });
@@ -699,7 +730,7 @@ test('settings: volume and options are saved, and the controls help is shown', a
   await expect(page.locator('#settings .help')).toContainText('Gamepad');
   await page.locator('#settings .btn').click();
   await expect(page.locator('#settings')).toBeHidden();
-  await expect(page.locator('#touch')).toBeVisible();
+  await expect(page.locator('#touch')).toHaveClass(/show/); // switched on; the buttons stay hidden behind the home screen until a race starts
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('paname.save')!) as { settings: { music: number; quality: string; touchControls: string } });
   expect(saved.settings.music).toBeCloseTo(0.2, 2);
   expect(saved.settings.quality).toBe('low');
@@ -749,8 +780,10 @@ test.describe('the Paris stage (Grand Prix)', () => {
     await expect(page.locator('#optTrack')).toBeHidden(); // no arrondissement grid
     await expect(page.locator('#btnStart')).toBeVisible();
     expect((await getState(page)).track).toBe('world-paris-gp'); // the grid of the first route is behind the menu
+    await openRaceSetup(page);
     await page.locator('#optRoute .chip', { hasText: 'Seine Loop' }).click();
     await page.waitForFunction(() => (window as unknown as { __paname: Api }).__paname.state().track === 'world-paris-seine', undefined, { timeout: 60_000 });
+    await closeRaceSetup(page);
     await page.locator('#btnStart').click();
     await expect(page.locator('#setup')).toBeHidden();
     await page.waitForFunction(() => (window as unknown as { __paname: Api }).__paname.state().ui === 'racing');
@@ -837,6 +870,7 @@ test.describe('the Paris stage (Grand Prix)', () => {
     await boot(page, 'stage=1');
     await expect(page.locator('#optRoute .chip')).toHaveText(['Paris Grand Tour', 'Seine Loop']);
     await expect(page.locator('#btnStart')).toBeVisible();
+    await openRaceSetup(page);
     await expect(page.locator('#optInsults')).toBeVisible();
     await page.locator('#optRoute .chip', { hasText: 'Seine Loop' }).click();
 
