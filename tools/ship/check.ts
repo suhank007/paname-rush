@@ -31,7 +31,7 @@ const rel = (p: string): string => relative(dist, p);
 const has = (f: string): boolean => existsSync(join(dist, f));
 
 // ---- required files
-for (const f of ['index.html', '404.html', '_headers', 'robots.txt', 'site.webmanifest', 'privacy.html', 'changelog.html', 'about.html', 'licenses.txt', 'og.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png']) {
+for (const f of ['index.html', '404.html', '_headers', 'robots.txt', 'site.webmanifest', 'privacy.html', 'changelog.html', 'about.html', 'support.html', 'support.js', 'support/paypal-qr.jpg', 'support/upi-qr.jpg', 'licenses.txt', 'og.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png']) {
   if (!has(f)) errors.push(`missing ${f}`);
 }
 const count = (dir: string, ext: string): number => (has(dir) ? readdirSync(join(dist, dir)).filter((f) => f.endsWith(ext)).length : 0);
@@ -86,6 +86,8 @@ ok.push(`first race download is about ${((dl(entry ?? '') + dl('textures/facade_
 // ---- placeholders that need the owner
 const privacy = has('privacy.html') ? readFileSync(join(dist, 'privacy.html'), 'utf8') : '';
 if (privacy.includes('__CONTACT_EMAIL__')) todo.push('privacy.html still says __CONTACT_EMAIL__: set CONTACT_EMAIL (the deploy script fills it in)');
+const supportPage = has('support.html') ? readFileSync(join(dist, 'support.html'), 'utf8') : '';
+if (/__(PAYPAL|UPI)_/.test(supportPage)) todo.push('support.html still has __PAYPAL_*/__UPI_* placeholders: the deploy script fills them in from .env.support');
 if (/__SITE_URL__/.test(html)) errors.push('index.html still contains __SITE_URL__ (the build did not run the site-url plugin)');
 if (!/rel="canonical"/.test(html)) todo.push('no canonical link: build with SITE_URL=https://your-domain so the social preview and canonical address are absolute');
 

@@ -27,6 +27,7 @@ const EN = {
   'footer.privacy': 'Privacy',
   'footer.updates': 'Updates',
   'footer.about': 'About',
+  'footer.support': 'Support',
   'ad.label': 'ADVERTISEMENT',
   'fatal.title': 'Fast and Notorious could not start',
 
@@ -260,6 +261,7 @@ const FR: Record<StringKey, string> = {
   'footer.privacy': 'Confidentialité',
   'footer.updates': 'Nouveautés',
   'footer.about': 'À propos',
+  'footer.support': 'Soutenir',
   'ad.label': 'PUBLICITÉ',
   'fatal.title': `Fast and Notorious n’a pas pu démarrer`,
 

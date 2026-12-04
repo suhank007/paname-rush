@@ -59,6 +59,10 @@ try {
   if (!(await page.textContent('body'))?.includes('goes live')) problems.push('changelog.html did not render');
   await page.goto(`${base}/about.html`, NAV);
   if (!(await page.textContent('body'))?.includes('Who made it')) problems.push('about.html did not render');
+  await page.goto(`${base}/support.html`, NAV);
+  const supportText = (await page.textContent('body')) ?? '';
+  if (!supportText.includes('Pay by UPI') || /__(PAYPAL|UPI)_/.test(supportText)) problems.push('support.html did not render or still has placeholders');
+  if ((await page.locator('img.qr').count()) !== 2 || !(await page.evaluate(() => [...document.querySelectorAll('img.qr')].every((i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0)))) problems.push('the Support page QR images did not load');
   ignoreConsole = true; // the browser logs the 404 below as a console error
   const res404 = await page.goto(`${base}/no-such-street`, NAV);
   if (res404?.status() !== 404) problems.push(`a missing path returned ${res404?.status()}, not 404`);

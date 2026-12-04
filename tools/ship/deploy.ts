@@ -1,6 +1,7 @@
 /**
  * Builds a release and publishes apps/game/dist to Vercel as a static site (production).
  *   CONTACT_EMAIL=you@example.com npm run deploy                 (project name defaults to paname-rush)
+ *   (the Support page's PayPal and UPI details come from .env.support, which is git-ignored: PAYPAL_URL, PAYPAL_EMAIL, UPI_ID, UPI_NAME)
  *   VERCEL_PROJECT=my-name SITE_URL=https://my-domain.example CONTACT_EMAIL=... npm run deploy
  *   add --dry-run to print the steps without building or uploading
  * Needs the Vercel CLI signed in (`vercel login`, one time). The build is made here and uploaded as it is: Vercel does not build the
@@ -11,6 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fillSupportPage, parseEnvFile, resolveSupportDetails, type SupportDetails } from './support-page';
 import { vercelJson } from './vercel-config';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -28,6 +30,22 @@ if (!/^https:\/\//.test(site)) {
 }
 const staging = join(root, '.vercel-deploy');
 
+/** The Support page's payment details live outside git (see support-page.ts): environment variables, or the git-ignored .env.support. */
+const readSupport = (): SupportDetails => {
+  const f = join(root, '.env.support');
+  const r = resolveSupportDetails(process.env, existsSync(f) ? parseEnvFile(readFileSync(f, 'utf8')) : {});
+  if (!r.details) {
+    console.error(`Missing ${r.missing.join(', ')} for the Support page: set them as environment variables or in .env.support (git-ignored, one KEY=VALUE per line).`);
+    process.exit(2);
+  }
+  if (r.problems.length > 0) {
+    console.error(`Support page details: ${r.problems.join('; ')}.`);
+    process.exit(2);
+  }
+  return r.details;
+};
+const support = dry ? undefined : readSupport();
+
 const run = (cmd: string, args: string[], opts: { cwd?: string; env?: NodeJS.ProcessEnv; capture?: boolean } = {}): string => {
   console.log(`\n$ ${cmd} ${args.join(' ')}`);
   if (dry) return '';
@@ -43,6 +61,11 @@ console.log('\nfilling in the contact address on the privacy page');
 if (!dry) {
   const f = join(root, 'apps/game/dist/privacy.html');
   writeFileSync(f, readFileSync(f, 'utf8').replaceAll('__CONTACT_EMAIL__', email));
+}
+console.log('\nfilling in the payment details on the support page');
+if (!dry && support) {
+  const f = join(root, 'apps/game/dist/support.html');
+  writeFileSync(f, fillSupportPage(readFileSync(f, 'utf8'), support));
 }
 run('npx', ['tsx', 'tools/ship/check.ts', '--strict']);
 run('npx', ['tsx', 'tools/ship/verify.ts']);

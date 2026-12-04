@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support · Fast and Notorious</title>
+<meta name="description" content="Fast and Notorious is free and has no ads. If you enjoy it, you can help keep it that way with a gift by PayPal, or by UPI in India. Supporting gives no advantage in the game.">
+<meta name="robots" content="index,follow">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #141a1f; color: #efe6d2; font: 16px/1.6 ui-rounded, 'Avenir Next', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  .brand { font-size: 14px; letter-spacing: .12em; text-transform: uppercase; margin: 0; opacity: .7; }
+  h1 { font-size: 30px; letter-spacing: .04em; margin: 4px 0 4px; }
+  h2 { font-size: 19px; margin: 0 0 6px; color: #f2c230; letter-spacing: .02em; }
+  p, li { opacity: .92; }
+  li { margin: 4px 0; }
+  a { color: #f2c230; }
+  nav { margin: 8px 0 20px; display: flex; gap: 16px; flex-wrap: wrap; }
+  section { border-top: 1px solid rgba(239,230,210,.18); padding-top: 14px; margin-top: 28px; }
+  .lede { font-size: 17px; }
+  .small { font-size: 13px; opacity: .65; }
+  .btn { display: inline-block; background: #f2c230; color: #141a1f; font-weight: 800; letter-spacing: .04em; text-decoration: none; padding: 12px 22px; border-radius: 12px; margin: 6px 0 10px; }
+  .btn:hover { filter: brightness(1.08); }
+  .row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  .row > div { flex: 1 1 260px; }
+  .qr { display: block; width: 100%; max-width: 280px; height: auto; border-radius: 12px; background: #fff; }
+  .field { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 6px 0 12px; }
+  .field .label { font-size: 13px; opacity: .65; width: 100%; margin-bottom: -4px; }
+  .field code { background: rgba(255,255,255,.1); padding: 6px 10px; border-radius: 8px; font-size: 16px; word-break: break-all; }
+  .copy { font: inherit; font-weight: 800; font-size: 14px; letter-spacing: .04em; background: rgba(255,255,255,.1); color: inherit; border: 2px solid transparent; border-radius: 10px; padding: 5px 14px; cursor: pointer; }
+  .copy:hover { background: rgba(255,255,255,.18); }
+  .copy:focus-visible, .btn:focus-visible { outline: 2px solid #f2c230; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+<p class="brand">Fast and Notorious</p>
+<h1>Support Fast and Notorious</h1>
+<nav><a href="./">← Play</a><a href="changelog.html">Updates</a><a href="about.html">About</a><a href="privacy.html">Privacy</a></nav>
+<p class="lede">Fast and Notorious is made by an independent studio. The game is free and has no ads. If you enjoy it, you can help keep it that way. Any amount helps.</p>
+
+<section id="paypal">
+  <h2>Pay with PayPal</h2>
+  <div class="row">
+    <div>
+      <a class="btn" href="__PAYPAL_URL__" target="_blank" rel="noopener">Pay with PayPal</a>
+      <p>On a phone, tap the button. On a computer, scan the code with your phone. Then type any amount.</p>
+      <div class="field">
+        <span class="label">Or send money in PayPal to this email</span>
+        <code id="paypalEmail">__PAYPAL_EMAIL__</code>
+        <button class="copy" type="button" data-copy="__PAYPAL_EMAIL__">Copy</button>
+      </div>
+    </div>
+    <div>
+      <img class="qr" src="support/paypal-qr.jpg" width="600" height="600" alt="PayPal QR code">
+    </div>
+  </div>
+</section>
+
+<section id="upi">
+  <h2>Pay by UPI (India)</h2>
+  <div class="row">
+    <div>
+      <a class="btn" href="upi://pay?pa=__UPI_ID__&amp;pn=__UPI_NAME_ENC__&amp;cu=INR&amp;tn=Fast%20and%20Notorious%20support">Pay with a UPI app</a>
+      <p>No app opened? Copy the UPI ID below and pay it from any UPI app, or scan the code with Google Pay, PhonePe, Paytm, BHIM or any UPI app, then type any amount. Any amount from ₹1 helps.</p>
+      <div class="field">
+        <span class="label">UPI ID</span>
+        <code id="upiId">__UPI_ID__</code>
+        <button class="copy" type="button" data-copy="__UPI_ID__">Copy</button>
+      </div>
+      <p><a href="support/upi-qr.jpg" download="fast-and-notorious-upi-qr.jpg">Save QR image</a></p>
+    </div>
+    <div>
+      <img class="qr" src="support/upi-qr.jpg" width="640" height="740" alt="UPI QR code">
+    </div>
+  </div>
+</section>
+
+<section id="where">
+  <h2>Where it goes</h2>
+  <p>It pays for the tools used to make the game, such as the voice and image tools, and it gives us more time to fix things and add cars and tracks.</p>
+</section>
+
+<section id="same">
+  <h2>What stays the same</h2>
+  <ul>
+    <li><b>No ads.</b> Before, during or after a race.</li>
+    <li><b>Free for everyone.</b> Nothing is locked behind a payment.</li>
+    <li><b>No pay-to-win.</b> Supporting gives no points, cars or other advantage.</li>
+    <li><b>No sign-up.</b> There are no accounts.</li>
+  </ul>
+</section>
+
+<section id="fine-print">
+  <p>It is a gift, not a purchase, and there is no receipt. Under 18? Ask a parent first. We will never ask you for a card number, a password or your UPI PIN. PayPal or your UPI app shows us your name and payment details. We keep them only in our payment account and never share them (see <a href="privacy.html">Privacy</a>).</p>
+  <p>Can't pay? Sharing the game with a friend helps too. Thank you for playing. <b>Bivonix Studios</b></p>
+</section>
+
+<p class="lede" style="margin-top:40px"><a href="./">Play Fast and Notorious ›</a></p>
+</main>
+<script src="support.js" defer></script>
+</body>
+</html>

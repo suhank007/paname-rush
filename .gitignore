@@ -26,3 +26,6 @@ data/world
 # the owner's reference sheets for the cars and police (57 MB of AI-generated renders of real cars with their badges and lettering): kept local; the traced silhouettes are in tools/blender/car_profiles.json
 Cars models
 tools/_probe.ts
+
+# the Support page's payment QR images and details: local only, filled in at deploy time (see tools/ship/deploy.ts)
+apps/game/public/support
