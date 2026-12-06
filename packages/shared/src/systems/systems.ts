@@ -221,6 +221,8 @@ export interface SystemsOptions {
   playerArmoured?: boolean;
   /** How eagerly the rival racers shoot at the player, 0 (never, the default) to about 1.1 (hard). */
   rivalFire?: number;
+  /** Zero armour destroys the player's car for good (`destroyed`) instead of spinning it out and patching it up (default false: the unit tests and the tools). */
+  wreckEndsRace?: boolean;
 }
 
 // tuning --------------------------------------------------------------------------------------------------------
@@ -300,9 +302,12 @@ export class Systems {
   weapon: WeaponKind = 'gun';
   /** Machine-gun rounds; `ammo` is the stun blaster's. */
   rounds = ROUNDS_START;
-  /** The player's armour, 0..100: bullets from the police wear it down; at zero the car spins out and is patched up. */
+  /** The player's armour, 0..100: bullets from the police wear it down; at zero the car spins out and is patched up (or, with `wreckEndsRace`, is destroyed). */
   armor = ARMOR_MAX;
   wrecks = 0;
+  /** With `wreckEndsRace`: the armour ran out and the car is destroyed. It stays true, takes no more damage and does not recover. */
+  destroyed = false;
+  private readonly wreckEnds: boolean;
   ammo = 24;
   rockets = ROCKETS_START;
   /** Where the machine gun is pointing relative to the car's heading (radians), for the turret; zero when it has not fired lately. */
@@ -362,6 +367,7 @@ export class Systems {
     this.weatherGrip = opts.weatherGrip ?? 1;
     this.policeParams = opts.policeParams ?? [];
     this.armourK = opts.playerArmoured ? 0.5 : 1;
+    this.wreckEnds = opts.wreckEndsRace ?? false;
     this.rivalFire = opts.rivalFire ?? 0;
     for (let i = 0; i < vehicles.length; i++) {
       this.rivalAim.push({ yaw: 0, firing: 0, kick: 0 });
@@ -869,8 +875,9 @@ export class Systems {
     }
   }
 
-  /** A bullet hits the player's car: a little speed and armour are lost; at zero armour the car spins and is patched up. */
+  /** A bullet hits the player's car: a little speed and armour are lost; at zero armour the car spins and is patched up (or is destroyed: see `wreckPlayer`). */
   private playerHit(dmg: number): void {
+    if (this.destroyed) return;
     const p = this.player;
     this.armor = Math.max(0, this.armor - dmg * this.armourK);
     this.armorT = 0;
@@ -878,18 +885,35 @@ export class Systems {
     p.vz *= 0.992;
     p.impact = Math.max(p.impact, 2);
     this.emit('hit', p.x, p.z, Math.round(this.armor));
-    if (this.armor <= 0) {
-      this.wrecks++;
+    if (this.armor <= 0) this.wreckPlayer(1.3, 30);
+  }
+
+  /**
+   * The armour ran out. Normally the car spins for `spinSeconds`, loses `nitroLoss` of its nitro and is patched up to 55 armour. With
+   * `wreckEndsRace` it is destroyed instead: `destroyed` goes true, once, and the game ends the race for the player.
+   */
+  private wreckPlayer(spinSeconds: number, nitroLoss: number): void {
+    const p = this.player;
+    this.wrecks++;
+    if (this.wreckEnds) {
+      this.destroyed = true;
+      this.armor = 0;
+    } else {
       this.armor = 55;
-      this.spin(p, 1.3);
-      p.nitro = Math.max(0, p.nitro - 30);
-      this.emit('wrecked', p.x, p.z, this.wrecks);
+      this.spin(p, spinSeconds);
+      p.nitro = Math.max(0, p.nitro - nitroLoss);
     }
+    this.emit('wrecked', p.x, p.z, this.wrecks);
+  }
+
+  /** Armour damage that does not come from a weapon in the world (the QA hook and the tests). Wrecks the car at zero like a bullet does. */
+  damagePlayer(dmg: number): void {
+    this.playerHit(dmg / this.armourK);
   }
 
   private stepDamage(dt: number): void {
     this.armorT += dt;
-    if (this.armorT > 4 && this.armor < ARMOR_MAX) this.armor = Math.min(ARMOR_MAX, this.armor + 5 * dt);
+    if (this.armorT > 4 && this.armor < ARMOR_MAX && !this.destroyed) this.armor = Math.min(ARMOR_MAX, this.armor + 5 * dt);
     for (const [id, e] of this.bulletHits) {
       e.t -= dt;
       if (e.t <= 0) this.bulletHits.delete(id);
@@ -1471,7 +1495,7 @@ export class Systems {
         bk.zapCd = Math.max(0, bk.zapCd - dt);
         if (bk.zap > 0) {
           bk.zap -= dt;
-          if (dist > TASER_REACH || !racing) bk.zap = 0;
+          if (dist > TASER_REACH || !racing || this.destroyed) bk.zap = 0;
           else {
             this.armor = Math.max(0, this.armor - TASER_DPS * dt * this.armourK);
             this.armorT = 0;
@@ -1479,10 +1503,7 @@ export class Systems {
             player.vz *= 1 - 0.55 * dt;
             player.impact = Math.max(player.impact, 1.2);
             if (this.armor <= 0) {
-              this.wrecks++;
-              this.armor = 55;
-              this.spin(player, 1.2);
-              this.emit('wrecked', player.x, player.z, this.wrecks);
+              this.wreckPlayer(1.2, 0);
               bk.zap = 0;
             }
           }

@@ -151,6 +151,9 @@
       table.results tr.you td { background: rgba(242,194,48,.18); color: var(--you); font-weight: 800; }
       table.results td.pos { width: 3em; font-weight: 800; }
       #headline { font-size: 26px; font-weight: 900; color: var(--you); letter-spacing: .04em; }
+      #finish.gameover #headline { color: #ff6b6b; }
+      #finishDetail { margin-top: 6px; font-size: 14px; opacity: .85; max-width: 34em; }
+      #finishDetail:empty { display: none; }
       .credit { opacity: .6; font-size: 12px; } .credit a { color: inherit; }
       .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
       .foot .chip { padding: 5px 12px; font-size: 12px; }
@@ -392,7 +395,7 @@
     <!-- finish -->
     <div id="finish" class="overlay" role="dialog" aria-modal="true" aria-labelledby="finishTitle">
       <div class="card">
-        <div><h2 id="finishTitle" data-i18n="finish.title">RACE FINISHED</h2><div id="headline"></div></div>
+        <div><h2 id="finishTitle" data-i18n="finish.title">RACE FINISHED</h2><div id="headline"></div><div id="finishDetail"></div></div>
         <table class="results" id="results"></table>
         <div id="award"></div>
         <div class="btns row">

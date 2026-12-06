@@ -46,6 +46,7 @@ interface Api {
   state(): State;
   input(frame: Record<string, unknown> | null): void;
   giveHeat(n: number): void;
+  damage(n: number): void;
   parkNextToPed(): void;
   turnAround(): void;
   lookBack(on: boolean): void;
@@ -936,4 +937,52 @@ test.describe('the Paris stage (Grand Prix)', () => {
     await expect(page.locator('#btnStart')).toHaveText('DÉMARRER LA COURSE');
     await expect(page.locator('#optStage .chip')).toHaveText(['PARIS']);
   });
+});
+
+test('game over: armour at zero destroys the car and ends the race with no points; the card is bilingual and Race again starts fresh', async ({ page }) => {
+  const errors = trackErrors(page);
+  await boot(page, 'start=1&laps=3&seed=3&lang=en&track=02&camera=1');
+  await waitPhase(page, 'racing');
+  expect((await getState(page)).combat.armor).toBe(100);
+
+  // a hard hit is not the end while armour is left
+  await api(page, 'damage', 60);
+  await advance(page, 2);
+  const hurt = await getState(page);
+  expect(hurt.ui).toBe('racing');
+  expect(hurt.combat.armor).toBeGreaterThan(0);
+  expect(hurt.combat.armor).toBeLessThanOrEqual(40);
+  await expect(page.locator('#finish')).toBeHidden();
+
+  // the armour runs out: the car is destroyed, the wreck plays out for a moment, then the card says GAME OVER
+  await api(page, 'damage', 100);
+  expect((await getState(page)).combat.armor).toBe(0);
+  expect((await getState(page)).ui).toBe('racing'); // not at once: the toast, the shake and the smoke come first
+  await advance(page, 4);
+  expect((await getState(page)).ui).toBe('finished');
+  const card = page.locator('#finish');
+  await expect(card).toBeVisible();
+  await expect(card).toHaveClass(/gameover/);
+  await expect(page.locator('#finish h2')).toHaveText('GAME OVER');
+  await expect(page.locator('#headline')).toHaveText('YOUR CAR WAS WRECKED');
+  await expect(page.locator('#finishDetail')).toContainText('scores no points');
+  await expect(page.locator('#finishDetail')).toContainText('of 8');
+  await expect(page.locator('#results')).toBeHidden(); // a wrecked race has no results table
+  await expect(page.locator('#award')).toBeHidden(); // and nothing is paid out
+  await page.screenshot({ path: 'docs/screenshots/phase11-game-over-en.png' });
+
+  // switch to French: the open card retranslates immediately
+  await page.locator('#finish [data-langswitch] .chip', { hasText: 'FRANÇAIS' }).click();
+  await expect(page.locator('#finish h2')).toHaveText('PARTIE TERMINÉE');
+  await expect(page.locator('#headline')).toHaveText('VOTRE VOITURE EST DÉTRUITE');
+  await expect(page.locator('#finishDetail')).toContainText('sur 8');
+
+  // race again: a fresh race with a whole car, and the card is the plain results card again next time
+  await page.locator('#btnAgain').click();
+  await expect(card).toBeHidden();
+  await page.waitForFunction(() => (window as unknown as { __paname: Api }).__paname.state().ui === 'racing');
+  const fresh = await getState(page);
+  expect(fresh.phase).toBe('countdown');
+  expect(fresh.combat.armor).toBe(100);
+  expect(errors, errors.join('\n')).toEqual([]);
 });

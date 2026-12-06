@@ -138,6 +138,8 @@ export interface PanameDebug {
   giveHeat(n: number): void;
   /** QA: shows the player's car as if it had `n` armour left (0..100); null goes back to the real value. Cosmetic only. */
   setArmor(n: number | null): void;
+  /** QA: takes `n` armour points off the player's car as a weapon would; at zero the car is destroyed and the game-over card follows. */
+  damage(n: number): void;
   /** QA: the unit direction of the sun right now (to aim a camera at it for the light shafts). */
   sunDir(): [number, number, number];
   /** QA: turns the sun-shaft pass on or off (to compare the same frame), optionally with another brightness. */
@@ -192,6 +194,8 @@ const CAMERA_KEYS: StringKey[] = ['cam.chase', 'cam.far', 'cam.hood', 'cam.top']
 /** Grip multiplier on wet roads. */
 const WET_GRIP = 0.82;
 const RESULTS_DELAY_TICKS = 100;
+/** From the moment the player's armour runs out to the game-over card: the wreck smokes and the shout and shake play out. */
+const GAME_OVER_DELAY_TICKS = 110;
 /** The bare city map (no route on it): only the fly-around preview (`?fly=1`) uses it. */
 const CITY_MAP = 'world-paris';
 /** A race route through the city (world-paris-gp, world-paris-seine): a track on a world map, not the bare map itself. */
@@ -305,6 +309,8 @@ export class Game {
   private acc = 0;
   private lastNow = 0;
   private finishShowTick: number | null = null;
+  /** The sim tick at which the game-over card shows (set when the player's car is destroyed). */
+  private gameOverTick: number | null = null;
 
   private fpsFrames = 0;
   private fpsClock = 0;
@@ -668,6 +674,7 @@ export class Game {
       rivalCars: roster,
       policeCars: POLICE_CARS.map((c) => c.id),
       rivalsShoot: true,
+      wreckEndsRace: true,
       sim: { weatherGrip: opts.weather === 'rain' ? WET_GRIP : 1 },
     });
     this.autopilot = new Autopilot(this.track, { skill: 0.95, drift: 'tight' }, carParams(playerCar));
@@ -681,6 +688,7 @@ export class Game {
     this.combatHud?.setEnabled(opts.action);
     this.applyAtmosphere(opts.tod, opts.weather);
     this.finishShowTick = null;
+    this.gameOverTick = null;
     this.acc = 0;
     this.cameraRig.snap();
     this.hud.invalidate();
@@ -887,6 +895,29 @@ export class Game {
     this.menus.showFinish(this.buildFinish);
   }
 
+  /**
+   * The player's car was destroyed: the race is over for them. Nothing is paid out (no points, no win, no daily challenge, no stats) and the
+   * rivals are not run on to their finish: the card says what happened and where the player was.
+   */
+  private showGameOver(): void {
+    this.gameOverTick = null;
+    this.finishShowTick = null;
+    this.awarded = true; // settleRace() must never pay out a wrecked race
+    this.awardView = undefined;
+    this.ui = 'finished';
+    this.menus.showFinish(this.buildGameOver);
+  }
+
+  private readonly buildGameOver = (): FinishData => {
+    const race = this.race;
+    const you = race.standings().find((s) => s.racer.isPlayer)!;
+    return {
+      headline: t('gameover.headline'),
+      gameOver: { title: t('gameover.title'), detail: t('gameover.detail', { pos: ordinal(you.position), n: race.racers.length }) },
+      rows: [],
+    };
+  };
+
   private readonly buildFinish = (): FinishData => {
     const race = this.race;
     const st = race.standings();
@@ -973,6 +1004,8 @@ export class Game {
       if (this.gamepad.sample(this.input) && this.gamepad.used && this.touch.visible && store.save.settings.touchControls === 'auto') this.applyTouchMode();
     }
     if (this.debugInput) Object.assign(this.input, this.debugInput);
+    // a destroyed car has no driver any more: it rolls to a stop while the wreck plays out (unless it had already crossed the line)
+    if (race.systems.destroyed && !race.playerRacer.finished) Object.assign(this.input, makeInput());
     race.step(this.input);
     if (this.useAutopilot && race.phase === 'racing') {
       // the autopilot cannot reverse out of a wedge (a rocket spin into a wall): put it back on the road, as the rivals are
@@ -987,6 +1020,10 @@ export class Game {
     for (const e of race.drainEvents()) this.onRaceEvent(e);
     this.onSystemEvents(race.systems.drainEvents());
     if (this.finishShowTick !== null && race.sim.tick >= this.finishShowTick) this.showResults();
+    // armour gone: the race is over for the player, unless the car had already crossed the line (a finish still wins)
+    if (race.playerRacer.finished) this.gameOverTick = null;
+    else if (race.systems.destroyed && this.gameOverTick === null) this.gameOverTick = race.sim.tick + GAME_OVER_DELAY_TICKS;
+    if (this.gameOverTick !== null && race.sim.tick >= this.gameOverTick) this.showGameOver();
   }
 
   /** Sounds, animations and the HUD react to what the combat systems did this tick. */
@@ -1048,7 +1085,7 @@ export class Game {
           break;
         case 'wrecked':
           this.audio.play('impact', 1.4);
-          this.hud.toast(t('toast.wrecked'), 1600);
+          this.hud.toast(t(this.race.systems.destroyed ? 'toast.destroyed' : 'toast.wrecked'), 1600);
           if (!store.save.settings.reduceMotion) this.cameraRig.addShake(1);
           break;
         case 'horseCall':
@@ -1795,6 +1832,9 @@ export class Game {
       },
       setArmor(n: number | null): void {
         self.debugArmor = n;
+      },
+      damage(n: number): void {
+        self.race.systems.damagePlayer(n);
       },
       setShafts(on: boolean, intensity?: number): void {
         if (!self.post) return;

@@ -34,6 +34,8 @@ export interface RaceConfig {
   policeCars?: readonly string[];
   /** The rivals shoot at the player with their roof gun and rocket pod (default false: the plain races and the unit tests). */
   rivalsShoot?: boolean;
+  /** Zero armour destroys the player's car (`systems.destroyed`) instead of spinning it out and patching it up (default false: the plain races and the unit tests). */
+  wreckEndsRace?: boolean;
   sim?: SimOptions;
 }
 
@@ -99,7 +101,7 @@ const RIVAL_FIRE: Record<Difficulty, number> = { easy: 0.4, normal: 0.75, hard: 
 export class Race {
   readonly sim: Sim;
   readonly track: Track;
-  readonly cfg: Required<Omit<RaceConfig, 'sim' | 'playerTune' | 'playerCar' | 'rivalCars' | 'policeCars' | 'rivalsShoot'>>;
+  readonly cfg: Required<Omit<RaceConfig, 'sim' | 'playerTune' | 'playerCar' | 'rivalCars' | 'policeCars' | 'rivalsShoot' | 'wreckEndsRace'>>;
   readonly racers: Racer[] = [];
   readonly playerIndex: number;
   /** Pedestrians, cartoon weapons, melee, heat and police, wrong-way detection. */
@@ -193,6 +195,7 @@ export class Race {
       weatherGrip: config.sim?.weatherGrip ?? 1,
       policeParams: (config.policeCars ?? []).map((id) => carParams(id)),
       rivalFire: config.rivalsShoot ? RIVAL_FIRE[config.difficulty] : 0,
+      wreckEndsRace: config.wreckEndsRace ?? false,
       playerArmoured: config.playerCar ? (CAR_SPECS.find((c) => c.id === config.playerCar)?.armoured ?? false) : false,
     });
   }

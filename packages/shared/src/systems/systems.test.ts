@@ -739,3 +739,51 @@ describe('rivals that shoot', () => {
     expect(count('hard')).toBeGreaterThan(count('easy'));
   });
 });
+
+describe('a wrecked car', () => {
+  const wreckedRace = (wreckEndsRace: boolean): Race => {
+    const race = new Race(track, { laps: 3, difficulty: 'normal', seed: 3, wreckEndsRace });
+    const idle = makeInput();
+    for (let i = 0; i < 200; i++) race.step(idle);
+    return race;
+  };
+
+  it('is spun out and patched up when the option is off (the plain races and the tools)', () => {
+    const sys = wreckedRace(false).systems;
+    sys.damagePlayer(100);
+    expect(sys.wrecks).toBe(1);
+    expect(sys.armor).toBe(55);
+    expect(sys.destroyed).toBe(false);
+  });
+
+  it('is destroyed for good when the option is on: armour stays at zero and `wrecked` is told once', () => {
+    const race = wreckedRace(true);
+    const sys = race.systems;
+    sys.drainEvents();
+    sys.damagePlayer(60);
+    expect(sys.armor).toBe(40);
+    expect(sys.destroyed).toBe(false); // a hard hit is not the end while armour is left
+    sys.damagePlayer(60);
+    expect(sys.destroyed).toBe(true);
+    expect(sys.armor).toBe(0);
+    expect(sys.wrecks).toBe(1);
+    sys.damagePlayer(50); // a destroyed car cannot be wrecked a second time
+    expect(sys.wrecks).toBe(1);
+    expect(sys.drainEvents().filter((e) => e.type === 'wrecked')).toHaveLength(1);
+  });
+
+  it('does not heal: armour stays at zero however long the race goes on', () => {
+    const race = wreckedRace(true);
+    race.systems.damagePlayer(500);
+    const idle = makeInput();
+    for (let i = 0; i < 60 * 12; i++) race.step(idle); // well past the 4 s a hurt car waits before it recovers
+    expect(race.systems.destroyed).toBe(true);
+    expect(race.systems.armor).toBe(0);
+  });
+
+  it('the damage hook speaks in armour points: 30 takes the armour from 100 to 70', () => {
+    const sys = wreckedRace(true).systems;
+    sys.damagePlayer(30);
+    expect(sys.armor).toBe(70);
+  });
+});

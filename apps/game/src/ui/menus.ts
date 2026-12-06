@@ -33,6 +33,8 @@ export interface AwardView {
 export interface FinishData {
   award?: AwardView;
   headline: string;
+  /** The race ended because the player's car was destroyed: the card gets its own title and a line of detail, and no results table. */
+  gameOver?: { title: string; detail: string };
   rows: Array<{ pos: number; name: string; you: boolean; time: string; best: string }>;
 }
 
@@ -363,6 +365,11 @@ export class Menus {
   }
 
   private renderFinish(data: FinishData): void {
+    const over = data.gameOver;
+    this.finish.classList.toggle('gameover', over !== undefined);
+    el('finishTitle').textContent = over ? over.title : t('finish.title');
+    el('finishDetail').textContent = over ? over.detail : '';
+    el('results').style.display = over ? 'none' : '';
     el('headline').textContent = data.headline;
     const award = el('award');
     award.replaceChildren();
