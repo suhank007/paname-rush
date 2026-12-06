@@ -165,7 +165,20 @@ export const WORLD_SCHEMA_ID = 'paname.world/1' as const;
 export const WorldManifestSchema = z.object({
   schema: z.literal(WORLD_SCHEMA_ID),
   chunkSize: z.number().positive(),
-  chunks: z.array(z.object({ x: z.number(), z: z.number(), file: z.string(), bytes: z.number() })),
+  chunks: z.array(
+    z.object({
+      x: z.number(),
+      z: z.number(),
+      file: z.string(),
+      bytes: z.number(),
+      /**
+       * Only in a build that bundles its chunks (tools/ship/crazygames.ts, for hosts that cap the file count): `file` is then a pack holding
+       * several chunks, and this chunk is the `len` bytes that start at `off`. Absent, `file` is the chunk on its own.
+       */
+      off: z.number().int().nonnegative().optional(),
+      len: z.number().int().positive().optional(),
+    }),
+  ),
   props: z.object({
     tree: PropList.default([]),
     lamp: PropList.default([]),

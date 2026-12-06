@@ -69,6 +69,7 @@ import { LoadGate } from './world/loadGate';
 import { MotionFx, prefersReducedMotion } from './ui/motion';
 import { PostFx } from './render/post';
 import { landmarkNear, LANDMARK_NAMES } from './ui/motionMath';
+import { platform } from './platform/crazygames';
 
 export type UiState = 'setup' | 'racing' | 'paused' | 'finished';
 
@@ -289,7 +290,17 @@ export class Game {
   private hitFlash = 0;
   private headlight: THREE.SpotLight | null = null;
 
-  private ui: UiState = 'setup';
+  private screen: UiState = 'setup';
+  private get ui(): UiState {
+    return this.screen;
+  }
+  /** Every change of screen comes through here, so a host (CrazyGames) hears when the player starts and stops playing. */
+  private set ui(next: UiState) {
+    const was = this.screen;
+    this.screen = next;
+    if (was !== 'racing' && next === 'racing') platform.gameplayStart();
+    else if (was === 'racing' && next !== 'racing') platform.gameplayStop();
+  }
   private useAutopilot: boolean;
   private acc = 0;
   private lastNow = 0;

@@ -62,6 +62,7 @@ The language (English / Français) can be switched on every menu and with the EN
 | `npm run assets:facade-kit` | rebuilds the facade kit atlas (shopfronts, upper floors, night windows) from the generated sheets in `assets/incoming/higgsfield/facades/`, and the WebP files the game loads |
 | `npm run assets:blender-peds` | rebuilds the eight pedestrians (headless Blender); `npm run assets:check-props` validates props and pedestrians |
 | `npm run ship:check` / `ship:verify` / `deploy` | release readiness check, the built game in real Chrome under its production headers, and the Vercel upload: see [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md) |
+| `CONTACT_EMAIL=... npm run ship:crazygames` | a separate build in `dist-crazygames/` for CrazyGames (1,500-file limit): the map chunks are bundled into packs, no Support page; the Vercel build is not touched: see [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md) section 6 |
 | `npm run city:fetch -- --area pilot\|paris` / `city:build -- --area ...` / `city:render -- --glb ... --preview ...` | Open Paris (Phase 9): downloads IGN open data and builds the whole-city 3D model, then assembles and renders it in Blender: see [docs/PHASE9_PLAN.md](docs/PHASE9_PLAN.md) |
 | `npm run i18n:export` | writes `docs/FRENCH_REVIEW.md` for a native French review |
 | `npm run assets:sync` | copies model, liveries, facade kit, Draco decoder and test track into the game |

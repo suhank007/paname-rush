@@ -4,7 +4,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['**/dist/**', '.vercel-deploy/**', '**/node_modules/**', 'apps/game/public/**', 'assets/**', 'data/**', 'test-results/**', 'playwright-report/**'],
+    ignores: ['**/dist/**', 'dist-crazygames/**', '.vercel-deploy/**', '**/node_modules/**', 'apps/game/public/**', 'assets/**', 'data/**', 'test-results/**', 'playwright-report/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

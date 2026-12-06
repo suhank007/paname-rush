@@ -199,6 +199,36 @@ test('menus: setup options, countdown, pause, restart, back to setup', async ({ 
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
+test('CrazyGames SDK: the game says when the player starts and stops playing', async ({ page }) => {
+  const errors = trackErrors(page);
+  // a stand-in for the script that the CrazyGames build loads before the game; every other test here runs without one, as the Vercel site does
+  await page.addInitScript(
+    "window.__sdkLog = []; window.CrazyGames = { SDK: { environment: 'local', init: () => Promise.resolve(), game: { gameplayStart: () => window.__sdkLog.push('start'), gameplayStop: () => window.__sdkLog.push('stop') } } };",
+  );
+  await boot(page, 'lang=en&seed=5');
+  const told = (): Promise<string[]> => page.evaluate(() => (window as unknown as { __sdkLog: string[] }).__sdkLog);
+  await page.locator('body').click();
+  expect(await told()).toEqual([]); // the home screen is not play
+
+  await page.locator('#btnStart').click();
+  await waitPhase(page, 'racing');
+  expect(await told()).toEqual(['start']);
+
+  await page.keyboard.press('KeyP');
+  await expect(page.locator('#pause')).toBeVisible();
+  expect(await told()).toEqual(['start', 'stop']);
+  await page.locator('#btnResume').click();
+  await expect(page.locator('#pause')).toBeHidden();
+  expect(await told()).toEqual(['start', 'stop', 'start']);
+
+  // leaving for the setup screen from the pause menu is not a second stop: the race had already stopped
+  await page.keyboard.press('KeyP');
+  await page.locator('#btnPauseSetup').click();
+  await expect(page.locator('#setup')).toBeVisible();
+  expect(await told()).toEqual(['start', 'stop', 'start', 'stop']);
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
 test('French: setup, HUD and finish are in French from the start', async ({ page }) => {
   const errors = trackErrors(page);
   await boot(page, 'lang=fr&seed=6');

@@ -37,6 +37,7 @@
     "ship:check": "tsx tools/ship/check.ts",
     "ship:verify": "tsx tools/ship/verify.ts",
     "ship:serve": "tsx tools/ship/serve-dist.ts",
+    "ship:crazygames": "tsx tools/ship/crazygames.ts",
     "deploy": "tsx tools/ship/deploy.ts",
     "i18n:export": "tsx tools/i18n/export-strings.ts",
     "city:fetch": "tsx tools/city/fetch.ts",

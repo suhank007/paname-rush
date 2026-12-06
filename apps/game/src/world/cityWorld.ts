@@ -4,6 +4,7 @@ import { decodeChunk, FreeGround, HeightField, WorldManifestSchema, type ChunkDa
 import type { Quality } from '../core/config';
 import { buildBoats, type BoatSpot, type Boats } from './boats';
 import { addLandmarks, createFacadeMaterial, createWaterMaterial, mergeChunk, toGeometry, type CityHandle, type DistrictWorld } from './districtWorld';
+import { PackCache } from './chunkPacks';
 import { fetchBytes } from './fetchBytes';
 import { buildTerrainApron, buildTerrainTile } from './terrain';
 import { loadFacadeKitImages, paverTexture } from './textures';
@@ -22,8 +23,11 @@ interface Entry {
   iz: number;
   x: number;
   z: number;
-  /** The chunk file, absent for a cell that only has ground. */
+  /** The chunk file, absent for a cell that only has ground. In a build that bundles its chunks this is the pack the chunk sits in. */
   file: string | null;
+  /** Where the chunk starts in its pack and how long it is; null when `file` is the chunk on its own. */
+  off: number | null;
+  len: number | null;
 }
 
 interface Live {
@@ -44,6 +48,8 @@ const BUILDS_PER_FRAME = 1;
 const RETRY_AFTER = 8;
 /** A chunk file is 40 to 100 KB: if one has not arrived in this long the connection has stalled, and the request is dropped and counted as failed, milliseconds. */
 const FETCH_TIMEOUT = 8000;
+/** A pack (the chunk files of one square of the map, up to about half a MB) gets longer than a single chunk file to arrive, milliseconds. */
+const PACK_FETCH_TIMEOUT = 20000;
 
 interface SceneFile {
   boats?: BoatSpot[];
@@ -115,12 +121,20 @@ export async function loadCityWorld(track: Track, id: string, quality: Quality, 
     const key = `${ix}_${iz}`;
     let e = entries.get(key);
     if (!e) {
-      e = { key, ix, iz, x: (ix + 0.5) * size, z: (iz + 0.5) * size, file: null };
+      e = { key, ix, iz, x: (ix + 0.5) * size, z: (iz + 0.5) * size, file: null, off: null, len: null };
       entries.set(key, e);
     }
     return e;
   };
-  for (const c of manifest.chunks) at(Math.floor(c.x / size), Math.floor(c.z / size)).file = c.file;
+  for (const c of manifest.chunks) {
+    const e = at(Math.floor(c.x / size), Math.floor(c.z / size));
+    e.file = c.file;
+    // both or neither: a half-described pack entry is read as a chunk file of its own, which then fails loudly rather than reading the wrong bytes
+    if (c.off !== undefined && c.len !== undefined) {
+      e.off = c.off;
+      e.len = c.len;
+    }
+  }
   const fx1 = field.meta.x0 + (field.meta.nx - 1) * field.meta.step;
   const fz1 = field.meta.z0 + (field.meta.nz - 1) * field.meta.step;
   for (let iz = Math.floor(field.meta.z0 / size); iz <= Math.floor(fz1 / size); iz++) for (let ix = Math.floor(field.meta.x0 / size); ix <= Math.floor(fx1 / size); ix++) at(ix, iz);
@@ -138,13 +152,14 @@ export async function loadCityWorld(track: Track, id: string, quality: Quality, 
   const ready: Array<{ e: Entry; data: ChunkData | null }> = [];
   const failedAt = new Map<string, number>();
   let clock = 0;
+  const packs = new PackCache((url) => fetchBytes(url, PACK_FETCH_TIMEOUT));
 
   const fetchChunk = (e: Entry): Promise<ChunkData | null> => {
     let p = inflight.get(e.key);
     if (!p) {
       const file = e.file;
       const raw: Promise<ChunkData | null> = file
-        ? fetchBytes(new URL(file, base).href, FETCH_TIMEOUT)
+        ? (e.off !== null && e.len !== null ? packs.slice(new URL(file, base).href, e.off, e.len) : fetchBytes(new URL(file, base).href, FETCH_TIMEOUT))
             .then((b) => inflateIfGzip(b))
             .then((b) => decodeChunk(b))
             .then((data) => {
